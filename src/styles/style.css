@@ -2293,9 +2293,8 @@ html:not(.js) .menu__foot { padding-top: clamp(1.25rem, 3vh, 1.75rem); }
         column-gap: var(--gap);
         align-items: start;
     }
-    /* The portrait is dropped a step below the text it sits beside —
-       asymmetry that still lands on the grid. */
-    .about__aside { grid-column: 1 / span 4; margin-top: 3.5rem; }
+    /* The portrait's top edge lines up with the top of the lede beside it. */
+    .about__aside { grid-column: 1 / span 4; }
     .about__text  { grid-column: 6 / span 7; }
     .about__portrait { max-width: none; }
 }
