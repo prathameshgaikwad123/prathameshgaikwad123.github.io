@@ -118,12 +118,6 @@ export default function About() {
                                         decoding="async"
                                     />
                                 </span>
-                                <figcaption className="cap">
-                                    <span className="cap__no num">Fig. 07</span>
-                                    <span className="cap__text">
-                                        {SITE.name} · {SITE.place}
-                                    </span>
-                                </figcaption>
                             </figure>
                         </div>
 
