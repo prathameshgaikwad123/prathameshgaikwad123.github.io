@@ -1988,9 +1988,9 @@ html:not(.js) .menu__foot { padding-top: clamp(1.25rem, 3vh, 1.75rem); }
 .beh__count { grid-column: 1 / -1; margin-top: 1rem; }
 
 @media (min-width: 48rem) {
-    .beh__tag       { grid-column: 1 / span 3; }
-    .beh__statement { grid-column: 4 / span 6; margin-top: 0; }
-    .beh__count     { grid-column: 11 / span 2; margin-top: 0; }
+    .beh__tag       { grid-column: 1 / span 4; }
+    .beh__statement { grid-column: 1 / span 8; }
+    .beh__count     { grid-column: 10 / -1; margin-top: 0; align-self: end; justify-self: end; }
 }
 
 .beh__stage {
@@ -2233,12 +2233,8 @@ html:not(.js) .menu__foot { padding-top: clamp(1.25rem, 3vh, 1.75rem); }
 .about__statement { grid-column: 1 / -1; margin-top: 1.25rem; }
 
 @media (min-width: 48rem) {
-    .about__tag       { grid-column: 1 / span 3; }
-    .about__statement { grid-column: 4 / -1; margin-top: 0; }
-}
-
-@media (min-width: 62rem) {
-    .about__statement { grid-column: 5 / -1; }
+    .about__tag       { grid-column: 1 / span 4; }
+    .about__statement { grid-column: 1 / span 10; }
 }
 
 .about__body {
@@ -2356,9 +2352,9 @@ html:not(.js) .menu__foot { padding-top: clamp(1.25rem, 3vh, 1.75rem); }
 .quests__lead { grid-column: 1 / -1; margin-top: 1.25rem; max-width: 46ch; }
 
 @media (min-width: 48rem) {
-    .quests__tag       { grid-column: 1 / span 3; }
-    .quests__statement { grid-column: 4 / span 6; margin-top: 0; }
-    .quests__lead      { grid-column: 4 / span 6; margin-top: 1.5rem; }
+    .quests__tag       { grid-column: 1 / span 4; }
+    .quests__statement { grid-column: 1 / span 8; }
+    .quests__lead      { grid-column: 1 / span 6; margin-top: 1.5rem; }
 }
 
 .quests__rail {
