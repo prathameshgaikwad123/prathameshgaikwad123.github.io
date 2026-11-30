@@ -1592,8 +1592,8 @@ html:not(.js) .menu__foot { padding-top: clamp(1.25rem, 3vh, 1.75rem); }
     position: relative;
     display: flex;
     flex-direction: column;
-    min-height: 100vh;
-    min-height: 100svh;
+    min-height: 82vh;
+    min-height: 82svh;
     padding-top: calc(var(--bar) + clamp(1.5rem, 5vh, 3rem));
     padding-bottom: 0;
     overflow: hidden;
@@ -1733,6 +1733,9 @@ html:not(.js) .menu__foot { padding-top: clamp(1.25rem, 3vh, 1.75rem); }
 
 /* ====== 9. SELECTED WORK =========================================== */
 
+/* Hero already ends in its own breathing room, so the work band starts closer. */
+#work.band { padding-top: clamp(2rem, 4vw, 3.5rem); padding-bottom: 0; }
+
 .work__tag { grid-column: 1 / -1; }
 
 .work__statement { grid-column: 1 / -1; margin-top: 1.25rem; }
@@ -1767,7 +1770,7 @@ html:not(.js) .menu__foot { padding-top: clamp(1.25rem, 3vh, 1.75rem); }
     position: relative;
 
     width: 100%;
-    margin-top: clamp(0.25rem, 1vw, 0.75rem);
+    margin-top: 0;
     aspect-ratio: 16 / 10;
     max-height: 82svh;
     overflow: hidden;
