@@ -19,7 +19,7 @@ export default function Work() {
                     <h2 className="statement work__statement" id="work-title" data-reveal="">
 
                         <Words
-                            text={'Work across interfaces, websites, brand systems and digital\u00A0communication.'}
+                            text={'Things I\u2019ve designed, built and\u00A0shipped.'}
                             className="sw"
                             inner
                         />

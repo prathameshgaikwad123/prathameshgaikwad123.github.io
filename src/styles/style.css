@@ -1767,7 +1767,7 @@ html:not(.js) .menu__foot { padding-top: clamp(1.25rem, 3vh, 1.75rem); }
     position: relative;
 
     width: 100%;
-    margin-top: clamp(1.75rem, 3.5vw, 2.75rem);
+    margin-top: clamp(0.25rem, 1vw, 0.75rem);
     aspect-ratio: 16 / 10;
     max-height: 82svh;
     overflow: hidden;
