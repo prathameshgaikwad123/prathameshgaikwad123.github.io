@@ -4121,7 +4121,7 @@ body, main, section, header, footer, article, figure, p, h1, h2, h3, h4, li,
 
 .tag--end { justify-content: center; }
 
-img, video, svg { margin-inline: auto; }
+img, video { margin-inline: auto; }
 
 .grid > * { grid-column: 1 / -1 !important; justify-self: center; }
 .grid { justify-items: center; }
@@ -4377,3 +4377,33 @@ img, video, svg { margin-inline: auto; }
     .menu__col:has(a[data-tag="behance"]:is(:active, :focus-visible)) .eyebrow::after { content: ' / behance'; }
     .menu__col:has(a[data-tag="résumé"]:is(:active, :focus-visible)) .eyebrow::after { content: ' / résumé'; }
 }
+
+/* ====== DESKTOP TIDY ================================================= */
+/* Reading widths that the centring pass had let run edge to edge. */
+.about__lede { margin-inline: auto; }
+.sub__head .sub__title { max-width: 34ch; }
+.grid > .quests__lead { max-width: 46ch; margin-inline: auto; }
+.practice__copy { max-width: 56ch; margin-inline: auto; }
+.chart { max-width: 46rem; margin-inline: auto; }
+.quest__note { align-self: start; margin-inline: auto; }
+.sub__head .tag { order: -1; }
+.practice__copy, .quests__lead, .about__lede, .prose p, .case-hero__lead { text-wrap: balance; }
+
+/* ====== CASE STUDY HERO, DESKTOP ===================================== */
+.breadcrumb svg { margin-inline: 0; }
+.case-hero > .breadcrumb { justify-self: start; }
+.case-hero__category { justify-content: center; }
+@media (min-width: 62rem) {
+    .case-hero__title { grid-column: 1 / -1; justify-self: center; text-align: center; max-width: 22ch; }
+    .case-hero__lead { grid-column: 1 / -1; justify-self: center; text-align: center; max-width: 46ch; margin-top: clamp(1.25rem, 2.4vw, 2rem); }
+    /* Five facts: wrap and centre each row instead of orphaning the last. */
+    .case-facts { display: flex; flex-wrap: wrap; justify-content: center; }
+    .case-facts__item { flex: 0 1 25%; min-width: 14rem; padding-inline: 1rem; }
+}
+.case-figure figcaption { justify-content: center; text-align: center; }
+
+/* Gem Opalus chapters: title over text, both centred, no hyphen breaks. */
+.gem-panel__intro { grid-template-columns: minmax(0, 1fr) !important; justify-items: center; text-align: center; }
+.gem-panel__title { max-width: 24ch; margin-inline: auto; }
+.gem-panel__text { max-width: 60ch; margin-inline: auto; text-align: center !important; hyphens: manual !important; -webkit-hyphens: manual !important; text-wrap: balance; }
+.case-gem__traits > * { padding-inline: 0.75rem; }
