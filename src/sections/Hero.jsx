@@ -25,23 +25,22 @@ const LINE = STATEMENT.map((word) => word.text).join('');
 export default function Hero({ ready = false }) {
     const { typed, typing } = useTypewriter(LINE, ready);
 
-    /* The scroll cue only arrives once the line has finished typing. */
+    /* The scroll cue arrives while the last few letters are still landing. */
     const [cue, setCue] = useState(false);
     const seen = useRef(false);
     useEffect(() => {
-        if (!ready) return undefined;
+        if (!ready) return;
         if (!motionOK()) {
             setCue(true);
-            return undefined;
+            return;
         }
         if (typing) {
             seen.current = true;
-            return undefined;
+            if (typed >= LINE.length - 4) setCue(true);
+            return;
         }
-        if (!seen.current) return undefined;
-        const t = window.setTimeout(() => setCue(true), 0);
-        return () => window.clearTimeout(t);
-    }, [ready, typing]);
+        if (seen.current) setCue(true);
+    }, [ready, typing, typed]);
 
     return (
         <section className="hero" aria-labelledby="hero-title">
