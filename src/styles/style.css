@@ -4529,3 +4529,65 @@ img, video { margin-inline: auto; }
     .case-facts { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; }
     .case-facts__item { flex: 0 1 33.333%; min-width: 11rem; padding-inline: 1rem; }
 }
+
+/* ====== HERO MOSAIC: a quiet grid of the work around the headline ====== */
+.mosaic {
+    position: absolute;
+    z-index: 0;
+    inset: calc(var(--bar) + 0.5rem) var(--gutter, 1.5rem) 5rem;
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-template-rows: repeat(5, minmax(0, 1fr));
+    row-gap: clamp(0.5rem, 1vw, 1rem);
+    column-gap: clamp(0.5rem, 1vw, 1rem);
+    pointer-events: none;
+}
+.mosaic__tile {
+    position: relative;
+    display: block;
+    grid-column: var(--c);
+    grid-row: var(--r);
+    height: 100%;
+    overflow: hidden;
+    background: var(--paper-2, #f1f1f1);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.07);
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.96);
+    pointer-events: auto;
+    transition: opacity 0.9s var(--ease, ease) var(--d, 0ms), transform 0.9s var(--ease, ease) var(--d, 0ms);
+}
+.mosaic__tile.is-on { opacity: 1; transform: none; }
+.mosaic__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s var(--ease, ease); }
+.mosaic__img--prev { z-index: 0; }
+.mosaic__img--in { z-index: 1; animation: mosaic-in 1s ease both; }
+@keyframes mosaic-in { from { opacity: 0; } to { opacity: 1; } }
+.mosaic__tile:hover .mosaic__img { transform: scale(1.06); }
+.mosaic__name {
+    position: absolute;
+    z-index: 2;
+    left: 0.5rem;
+    bottom: 0.4rem;
+    padding: 0.15rem 0.4rem;
+    font-size: var(--t-micro);
+    font-weight: 500;
+    background: var(--paper);
+    color: var(--ink);
+    opacity: 0;
+    transform: translateY(0.25rem);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.mosaic__tile:hover .mosaic__name { opacity: 1; transform: none; }
+.mosaic__tile:not(a) { pointer-events: none; }
+
+/* On a phone: three columns, only the slots that have a phone position. */
+@media (max-width: 47.99rem) {
+    .mosaic { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(6, minmax(0, 1fr)); bottom: 4.5rem; }
+    .mosaic__tile { grid-column: var(--mc, auto); grid-row: var(--mr, auto); }
+    .mosaic__tile--wide { display: none; }
+    .mosaic__name { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mosaic__tile { opacity: 1; transform: none; transition: none; }
+    .mosaic__img--in { animation: none; }
+}
