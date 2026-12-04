@@ -422,7 +422,7 @@ const tick = () => {
   const si = Math.round(shown);
   if (si !== shownInt) { shownInt = si; numEl.textContent = si; }
   const p = clamp(landed / N, 0, 1);
-  SFX.humSet(p);
+  if (landed < N) SFX.humSet(p); else SFX.humStop();               // the hum belongs to the filling: it ends the moment the last coin is in
   const ik = clamp((simT - .25) / .7, 0, 1);                       // the jar's light comes up just after the first coin
   if (!finishing) { setOp(glowGold, (.12 + .5 * p) * ik); setOp(pulseEl, (.16 + .2 * p + .55 * pulseV) * ik); }
   setOp(rimGlowEl, (.22 + .78 * rimGlow) * ik);

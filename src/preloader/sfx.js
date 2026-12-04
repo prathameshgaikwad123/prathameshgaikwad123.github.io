@@ -104,8 +104,8 @@ export const SFX = (() => {
     },
     humStop() {
       if (!hum) return; const t = ac.currentTime, h = hum; hum = null;
-      h.g.gain.cancelScheduledValues(t); h.g.gain.setTargetAtTime(0.0001, t, .12); h.sg.gain.setTargetAtTime(0.0001, t, .1);
-      setTimeout(() => [h.o1, h.o2, h.o3, h.sh].forEach(n => { try { n.stop(); } catch (e) {} }), 900);
+      for (const gn of [h.g, h.sg]) { gn.gain.cancelScheduledValues(t); gn.gain.setValueAtTime(gn.gain.value, t); gn.gain.linearRampToValueAtTime(0.0001, t + .18); }   // a short, clean fade: no tail left to ring on
+      setTimeout(() => [h.o1, h.o2, h.o3, h.sh].forEach(n => { try { n.stop(); n.disconnect(); } catch (e) {} }), 320);
     },
     // jar is full: thump + glassy arpeggio
     complete() {
