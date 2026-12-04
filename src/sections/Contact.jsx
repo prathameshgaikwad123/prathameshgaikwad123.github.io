@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { SITE } from '../data/site.js';
 import { BackToTop } from '../components/Chrome.jsx';
-import GiantName from '../components/GiantName.jsx';
 import Presence from '../components/Presence.jsx';
 import Shelf from '../components/Shelf.jsx';
 import { IconDownload, IconExternal, IconGitHub, IconLinkedIn, IconPin } from '../components/Icons.jsx';
@@ -176,7 +175,7 @@ export default function Contact() {
                     </footer>
 
                     <div className="contact__giant" aria-hidden="true">
-                        <GiantName name={SITE.name} />
+                        <span>{SITE.name}</span>
                     </div>
                 </div>
             </div>

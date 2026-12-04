@@ -4245,6 +4245,13 @@ img, video { margin-inline: auto; }
         margin-top: clamp(1.5rem, 3vw, 2.5rem); overflow: hidden;
         user-select: none;
     }
+    .contact__giant span {
+        display: block; white-space: nowrap; font-family: var(--font-display); font-weight: 500;
+        font-size: calc(100cqw / 8.95); line-height: 0.82; height: 0.6em; overflow: hidden; letter-spacing: -0.055em;
+        background-image: linear-gradient(to bottom, var(--rule) 15%, transparent 92%);
+        -webkit-background-clip: text; background-clip: text; color: transparent;
+        -webkit-text-fill-color: transparent;
+    }
 }
 
 @keyframes contact-ping {
@@ -4263,6 +4270,7 @@ img, video { margin-inline: auto; }
 @media (min-width: 48em) {
     .close__type > .grid > .contact__foot { justify-content: space-between !important; text-align: left; }
 }
+@media (min-width: 48em) { .contact__giant span { margin-left: -0.045em; } }
 
 
 /* ====== DESKTOP FOOTER: STRIP ======================================= */
@@ -4522,46 +4530,6 @@ img, video { margin-inline: auto; }
     .case-facts__item { flex: 0 1 33.333%; min-width: 11rem; padding-inline: 1rem; }
 }
 
-/* ====== GIANT NAME: the weight swells under the cursor ====== */
-@media (min-width: 48em) {
-    .contact__giant { overflow: visible; }
-    .giant {
-        position: relative;
-        display: block;
-        width: 100%;
-        padding-top: 2rem;
-        cursor: default;
-        user-select: none;
-        overflow: hidden;
-        container-type: inline-size;
-        -webkit-mask-image: linear-gradient(to bottom, #000 55%, rgba(0,0,0,0.25) 100%);
-        mask-image: linear-gradient(to bottom, #000 55%, rgba(0,0,0,0.25) 100%);
-    }
-    .giant__row {
-        display: flex;
-        width: max-content;
-        white-space: nowrap;
-        font-family: var(--font-display);
-        font-weight: 400;
-        font-size: calc(100cqw / 9);
-        line-height: 0.86;
-        letter-spacing: -0.055em;
-        height: 0.78em;
-        margin-left: -0.04em;
-    }
-    .giant__l, .giant__sp {
-        --w: 0;
-        display: block;
-        flex: none;
-        text-align: center;
-        overflow: visible;
-        color: color-mix(in srgb, var(--ink) calc(var(--w) * 100%), var(--rule-2));
-        will-change: transform;
-    }
-    .giant__stop { color: color-mix(in srgb, var(--flow) calc(var(--w) * 100%), var(--rule-2)) !important; }
-}
-/* The name sits on the bottom edge of the page and fades into it. */
-@media (min-width: 48em) { .band.close { padding-bottom: 0.5rem; } }
 /* Tablet: the footer bar wraps as whole items instead of breaking words. */
 @media (min-width: 48em) and (max-width: 61.99em) {
     .contact__foot { flex-wrap: wrap; row-gap: 0.75rem; }
