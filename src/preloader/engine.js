@@ -187,18 +187,17 @@ function spawn() {
   const ex = clamp(LW + (RW - LW) * (i + .5) / 3 + rand(-16, 16), 302, 398);
   const y0 = -OY / S - 60 - rand(0, 50);
   const c = {
-    state: 'fall', ex, off0: rand(-1, 1) * (W / 2 / S) * .95, y0, x: ex, y: y0, vy: V0 + rand(0, 260), sc: rand(.92, 1.1),
+    state: 'fall', ex, y0, x: ex, y: y0, vy: V0 + rand(0, 260), sc: rand(.92, 1.1),
     rot: rand(-.5, .5), spin: rand(-6, 6), ph: rand(0, 6.28), phs: rand(9, 19) * (Math.random() < .5 ? -1 : 1),
     st: [rand(-10, -5), rand(-2, 2), rand(5, 10)], crossed: false, body: null, flip: Math.random() < .5
   };
   coins.push(c); spawned++;
 }
-/* the funnel: coins start spread across the whole top of the screen and are drawn in towards the jar mouth,
-   so the pour reads as a wide swirl that narrows into a single stream */
-const funnelX = (c) => c.ex + c.off0 * Math.pow(1 - clamp((c.y - c.y0) / (RIM - c.y0), 0, 1), 2.3);
+/* coins fall straight down under gravity, like droplets: nothing pulls them sideways */
+const funnelX = (c) => c.ex;
 function spawnDecor() {
-  const y0 = -OY / S - 40 - rand(0, 120);
-  decor.push({ ex: CX + rand(-16, 16), off0: rand(-1, 1) * (W / 2 / S) * 1.05, y0, x: 0, y: y0, vy: V0 * .5 + rand(0, 160), sc: rand(.85, 1.2),
+  const y0 = -OY / S - 40 - rand(0, 260);
+  decor.push({ ex: CX + rand(-34, 34), y0, x: 0, y: y0, vy: V0 + rand(0, 260), sc: rand(.9, 1.1),
     rot: rand(-.6, .6), spin: rand(-5, 5), ph: rand(0, 6.28), phs: rand(8, 17) * (Math.random() < .5 ? -1 : 1) });
 }
 function toBody(c) {
@@ -243,10 +242,10 @@ function update(dt) {
     if (ac0 < .72 && Math.abs(Math.cos(c.ph)) >= .72 && c.y > -OY / S + 30 && Math.random() < .55) { glints.push({ x: c.x + rand(-8, 8), y: c.y + rand(-10, 10), t: 0, life: rand(.28, .42), size: rand(11, 20) }); if (Math.random() < .3) SFX.glint(); }
     if (c.y > RIM + 6) toBody(c);
   }
-  if (spawned > 0 && spawned < N) { decorAcc += dt * (lowFx ? 150 : 210); while (decorAcc >= 1) { decorAcc -= 1; if (decor.length < (lowFx ? 130 : 190)) spawnDecor(); } }
+  if (spawned > 0 && spawned < N) { decorAcc += dt * (lowFx ? 38 : 62); while (decorAcc >= 1) { decorAcc -= 1; if (decor.length < (lowFx ? 50 : 80)) spawnDecor(); } }
   for (let i = decor.length - 1; i >= 0; i--) {
-    const d = decor[i]; d.vy += G * .5 * dt; d.y += d.vy * dt; d.x = funnelX(d); d.ph += d.phs * dt; d.rot += d.spin * dt;
-    if (d.y > RIM - 20) decor.splice(i, 1);
+    const d = decor[i]; d.vy += G * dt; d.y += d.vy * dt; d.x = funnelX(d); d.ph += d.phs * dt; d.rot += d.spin * dt;
+    if (d.y > RIM + 50) decor.splice(i, 1);
   }
   const steps = clamp(Math.round(dt * (lowFx ? 100 : 180)), 1, lowFx ? 3 : 6);
   for (let i = 0; i < steps; i++) {
@@ -380,8 +379,8 @@ function render() {
   for (const c of coins) if (c.state === 'fall') drawStreaks(c);
   ctx.globalCompositeOperation = 'source-over';
   for (const d of decor) {                                        // the swirl: fades into the stream near the jar mouth
-    const k = clamp((d.y - d.y0) / (RIM - d.y0), 0, 1); ctx.globalAlpha = clamp(Math.min(k * 5, (1 - k) * 4), 0, .95);
-    d.dsc = d.sc * (1.55 - .85 * k); drawFalling(d);       // larger up in the swirl, smaller as it converges
+    ctx.globalAlpha = d.y > RIM + 8 ? clamp(1 - (d.y - RIM - 8) / 40, 0, 1) : 1;                 // they only vanish once inside the jar
+    drawFalling(d);
   }
   ctx.globalAlpha = 1;
   for (const c of coins) if (c.state === 'fall') drawFalling(c);
