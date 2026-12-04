@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { SITE } from '../data/site.js';
-import { SiteFoot } from '../components/Chrome.jsx';
+import { BackToTop } from '../components/Chrome.jsx';
+import Presence from '../components/Presence.jsx';
 import Shelf from '../components/Shelf.jsx';
 import { IconDownload, IconExternal, IconGitHub, IconLinkedIn, IconPin } from '../components/Icons.jsx';
 import useScrollEffect from '../hooks/useScrollEffect.js';
@@ -108,6 +109,15 @@ export default function Contact() {
                     <MailAddress />
 
                     <div className="contact__cols">
+                        <div className="contact__brand" data-reveal="">
+                            <p className="contact__mono" aria-hidden="true">
+                                PG<span className="contact__mono-dot">.</span>
+                            </p>
+                            <p className="contact__tagline">{SITE.role}</p>
+                            <p className="contact__disc">{SITE.disciplines}</p>
+                            <span className="contact__dash" aria-hidden="true" />
+                        </div>
+
                         <div data-reveal="">
                             <h3 className="contact__label">Areas of interest</h3>
                             <ul className="contact__interests">
@@ -153,7 +163,29 @@ export default function Contact() {
                         </div>
                     </div>
 
-                    <SiteFoot />
+                    <footer className="site-foot contact__foot">
+                        <p className="contact__copy">
+                            {`© ${new Date().getFullYear()} ${SITE.name}`}
+                        </p>
+                        <p className="contact__where">
+                            <span className="contact__where-place">
+                                <IconPin />
+                                {SITE.place}
+                            </span>
+                            <span className="contact__where-live">
+                                <span className="contact__dot" aria-hidden="true" />
+                                Available worldwide
+                            </span>
+                        </p>
+                        <div className="contact__foot-end">
+                            <BackToTop />
+                            <Presence />
+                        </div>
+                    </footer>
+
+                    <div className="contact__giant" aria-hidden="true">
+                        <span>{SITE.name}</span>
+                    </div>
                 </div>
             </div>
         </section>

@@ -4190,43 +4190,122 @@ img, video, svg { margin-inline: auto; }
 .contact__label, .menu__col .eyebrow, .menu__col, .menu__col * { text-align: left; justify-content: flex-start; }
 .menu__col .eyebrow { margin-inline: 0; align-self: flex-start; }
 
-/* Desktop contact footer: a slim full-width rule under the email, then
-   Areas of interest on the left edge (under the logo) and Elsewhere on the
-   right edge (under the menu button). */
+/* Hidden on phones, where the menu button is always in reach and the
+   two-column row stays as it is. */
+.contact__brand, .contact__nav, .contact__giant, .contact__copy,
+.contact__where, .contact__navlist { }
+.contact__brand, .contact__nav, .contact__giant, .contact__copy, .contact__where { display: none; }
+.contact__foot-end { display: contents; }
+
+
+
+/* ====== DESKTOP FOOTER ============================================== */
 @media (min-width: 48em) {
-    .contact__cols {
-        max-width: none;
-        margin-inline: 0;
-        grid-template-columns: 1fr 1fr;
-        padding-top: clamp(1.5rem, 3vw, 2.5rem);
-        border-top: 1px solid currentColor;
-        border-top-color: var(--rule);
+
+    /* Top: statement and email on the left, the shelf on the right, a
+       hairline between. */
+    .close__type > .grid { align-items: stretch; row-gap: 0; justify-items: stretch; }
+    .close__type .contact__statement,
+    .close__type .contact__mail-wrap,
+    .close__type .shelf { margin: 0; text-align: left; }
+    .close__type > .grid > .contact__statement {
+        grid-column: 1 / span 7 !important; grid-row: 1 !important; align-self: end; justify-self: start;
     }
-    .contact__cols > *:nth-child(1) { justify-self: start; }
-    .contact__cols > *:nth-child(2) { justify-self: end; }
-    .contact__cols > *:nth-child(2),
-    .contact__cols > *:nth-child(2) * { text-align: right; }
-    .contact__cols > *:nth-child(2) .contact__links { align-items: flex-end; }
-    .contact__cols > *:nth-child(2) .contact__links a,
-    .contact__cols > *:nth-child(2) .contact__links span { justify-content: flex-end; }
-    .contact__cols .contact__label { border-bottom: 0; }
+    .close__type > .grid > .contact__mail-wrap {
+        grid-column: 1 / span 7 !important; grid-row: 2; align-self: start; justify-self: start;
+        padding-top: clamp(1.25rem, 2.4vw, 2rem);
+    }
+    .contact__mail { font-size: clamp(1.5rem, 3.2vw, 2.875rem); }
+
+    .close__type > .grid > .shelf {
+        grid-column: 9 / -1 !important; grid-row: 1 / span 2 !important;
+        align-self: stretch; justify-self: stretch;
+        display: grid; justify-content: center; align-content: end;
+        border-left: 1px solid var(--rule);
+        padding-left: clamp(1rem, 3vw, 3rem);
+    }
+
+    /* Four columns: brand, navigate, areas, elsewhere. */
+    .contact__cols {
+        grid-template-columns: 1.7fr 1fr 1.1fr auto !important;
+        gap: clamp(1.5rem, 3vw, 3rem) !important;
+        margin-top: clamp(3rem, 6vw, 5rem) !important;
+        padding-top: clamp(2rem, 3.5vw, 3rem) !important;
+    }
+    .contact__cols > * { grid-column: auto !important; justify-self: start; width: auto; }
+    .contact__cols > .contact__brand { display: block; order: 1; }
+    .contact__cols > .contact__nav   { display: block; order: 2; }
+    .contact__cols > *:nth-child(2):not(.contact__nav) { order: 3; }
+    .contact__cols > *:last-child { order: 4; justify-self: end; }
+    .contact__cols, .contact__cols * { text-align: left; }
+    .contact__cols > *:last-child, .contact__cols > *:last-child * { text-align: right; }
+    .contact__cols > *:last-child .contact__links { align-items: flex-end; }
+    .contact__cols > *:last-child .contact__links a,
+    .contact__cols > *:last-child .contact__links span { justify-content: flex-end; }
+
+    .contact__label {
+        font-size: 0.6875rem; letter-spacing: 0.14em; text-transform: uppercase;
+        color: var(--ink); margin-bottom: 1.25rem;
+    }
+    .contact__navlist { display: flex; flex-direction: column; gap: 0.0625rem; align-items: flex-start; }
+
+    .contact__mono {
+        font-family: var(--font-display); font-weight: 500;
+        font-size: clamp(2.75rem, 4.6vw, 4rem); line-height: 1; letter-spacing: -0.06em;
+        color: var(--ink);
+    }
+    .contact__mono-dot { color: var(--flow); }
+    .contact__tagline { margin-top: 1.25rem; font-size: var(--t-body); line-height: 1.35; color: var(--ink); max-width: 20ch; }
+    .contact__disc { margin-top: 0.5rem; font-size: var(--t-small); line-height: 1.5; color: var(--ink-3); max-width: 28ch; }
+    .contact__dash { display: block; width: 2rem; height: 2px; background: var(--flow); margin-top: 1.5rem; }
+
+    /* Bottom bar. */
+    .contact__foot { align-items: center; margin-top: clamp(2.5rem, 5vw, 4rem) !important; flex-wrap: nowrap; }
+    .contact__foot .contact__copy, .contact__foot .contact__where { display: flex; }
+    .contact__copy { margin: 0; }
+    .contact__where { align-items: center; gap: 0; margin: 0; }
+    .contact__where-place, .contact__where-live { display: inline-flex; align-items: center; gap: 0.5rem; }
+    .contact__where-place svg { width: 0.875rem; height: 0.875rem; }
+    .contact__where-place { padding-right: 1.25rem; margin-right: 1.25rem; border-right: 1px solid var(--rule); }
+    .contact__dot { width: 0.4375rem; height: 0.4375rem; border-radius: 50%; background: #1FA463; box-shadow: 0 0 0 0 rgba(31,164,99,0.5); animation: contact-ping 2.4s ease-out infinite; }
+    .contact__foot-end { display: flex; align-items: center; gap: 1.5rem; }
+
+    /* The name, set huge and fading out into the page edge. */
+    .contact__giant {
+        display: block; grid-column: 1 / -1; container-type: inline-size;
+        margin-top: clamp(1.5rem, 3vw, 2.5rem); overflow: hidden;
+        user-select: none;
+    }
+    .contact__giant span {
+        display: block; white-space: nowrap; font-family: var(--font-display); font-weight: 500;
+        font-size: calc(100cqw / 8.95); line-height: 0.82; height: 0.6em; overflow: hidden; letter-spacing: -0.055em;
+        background-image: linear-gradient(to bottom, var(--rule) 15%, transparent 92%);
+        -webkit-background-clip: text; background-clip: text; color: transparent;
+        -webkit-text-fill-color: transparent;
+    }
 }
 
-/* Navigate column: centre of the desktop footer row. Hidden on phones,
-   where the menu button is always in reach and the two-column row stays. */
-.contact__nav { display: none; }
-@media (min-width: 48em) {
-    .contact__cols { grid-template-columns: 1fr auto 1fr; }
-    .contact__nav { display: block; justify-self: center; }
-    .contact__cols > .contact__nav,
-    .contact__cols > .contact__nav * { text-align: center; }
-    .contact__cols > *:nth-child(3) { justify-self: end; }
-    .contact__cols > *:nth-child(3),
-    .contact__cols > *:nth-child(3) * { text-align: right; }
-    .contact__cols > *:nth-child(3) .contact__links { align-items: flex-end; }
-    .contact__cols > *:nth-child(3) .contact__links a,
-    .contact__cols > *:nth-child(3) .contact__links span { justify-content: flex-end; }
-    .contact__navlist { display: flex; flex-direction: column; gap: 0.0625rem; align-items: center; }
-    .contact__navlist a { font-size: var(--t-small); line-height: 1.55; color: var(--ink); transition: color var(--t-fast) var(--ease-io); }
-    .contact__navlist a:hover, .contact__navlist a:focus-visible { color: var(--signal); }
+@keyframes contact-ping {
+    0%   { box-shadow: 0 0 0 0 rgba(31,164,99,0.45); }
+    70%  { box-shadow: 0 0 0 7px rgba(31,164,99,0); }
+    100% { box-shadow: 0 0 0 0 rgba(31,164,99,0); }
 }
+@media (prefers-reduced-motion: reduce) { .contact__dot { animation: none; } }
+
+@media (min-width: 48em) {
+    .close__type > .grid > .contact__cols,
+    .close__type > .grid > .contact__foot,
+    .close__type > .grid > .contact__giant { justify-self: stretch !important; width: 100%; max-width: none; margin-inline: 0; }
+    .contact__cols .contact__label { border: 0; padding: 0; }
+    .contact__cols .contact__label::after, .contact__cols .contact__label::before { display: none; }
+}
+@media (min-width: 48em) {
+    .contact__cols { border-top: 1px solid var(--rule); }
+    .contact__links > span { display: none; }
+}
+
+@media (min-width: 48em) {
+    .close__type > .grid > .contact__foot { justify-content: space-between !important; text-align: left; }
+    .contact__foot .contact__where { margin-inline: auto; }
+}
+@media (min-width: 48em) { .contact__giant span { margin-left: -0.045em; } }
