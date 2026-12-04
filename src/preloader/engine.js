@@ -187,18 +187,25 @@ function spawn() {
   const ex = clamp(LW + (RW - LW) * (i + .5) / 3 + rand(-16, 16), 302, 398);
   const y0 = -OY / S - 60 - rand(0, 50);
   const c = {
-    state: 'fall', ex, y0, x: ex, y: y0, vy: V0 + rand(0, 260), sc: rand(.92, 1.1),
+    state: 'fall', ex, y0, x: ex + rand(-1, 1) * (W / 2 / S) * .95, y: y0, vy: V0 + rand(0, 260), sc: rand(.92, 1.1),
     rot: rand(-.5, .5), spin: rand(-6, 6), ph: rand(0, 6.28), phs: rand(9, 19) * (Math.random() < .5 ? -1 : 1),
     st: [rand(-10, -5), rand(-2, 2), rand(5, 10)], crossed: false, body: null, flip: Math.random() < .5
   };
-  coins.push(c); spawned++;
+  aim(c); coins.push(c); spawned++;
 }
 /* coins fall straight down under gravity, like droplets: nothing pulls them sideways */
-const funnelX = (c) => c.ex;
+/* A coin is thrown from somewhere along the wide top edge with a steady sideways speed, aimed so that it
+   reaches the jar's mouth. After that only gravity acts on it. A steady sideways speed under accelerating
+   gravity draws the curved, trumpet-shaped funnel — and each coin simply falls, nothing pulls it. */
+function aim(c) {
+  const dy = RIM - c.y0, T = (-c.vy + Math.sqrt(c.vy * c.vy + 2 * G * dy)) / G;
+  c.vx = (c.ex - c.x) / T;
+}
 function spawnDecor() {
-  const y0 = -OY / S - 40 - rand(0, 260);
-  decor.push({ ex: CX + rand(-34, 34), y0, x: 0, y: y0, vy: V0 + rand(0, 260), sc: rand(.9, 1.1),
+  const y0 = -OY / S - 40 - rand(0, 260), ex = CX + rand(-26, 26);
+  decor.push({ ex, y0, x: ex + rand(-1, 1) * (W / 2 / S) * 1.02, y: y0, vy: V0 + rand(0, 260), sc: rand(.9, 1.1),
     rot: rand(-.6, .6), spin: rand(-5, 5), ph: rand(0, 6.28), phs: rand(8, 17) * (Math.random() < .5 ? -1 : 1) });
+  aim(decor[decor.length - 1]);
 }
 function toBody(c) {
   c.kind = viewOf(c);
@@ -208,7 +215,7 @@ function toBody(c) {
     density: .003, sleepThreshold: 45, angle: c.rot - Math.PI / 2
   });
   body.coin = c;
-  Body.setVelocity(body, { x: rand(-.9, .9), y: Math.min(c.vy, 900) / 60 });
+  Body.setVelocity(body, { x: clamp(c.vx / 60, -4, 4) + rand(-.9, .9), y: Math.min(c.vy, 900) / 60 });
   Body.setAngularVelocity(body, rand(-.1, .1));
   Composite.add(engine.world, body);
   c.body = body; c.state = 'body'; landed++; lastEnter = simT;
@@ -238,13 +245,13 @@ function update(dt) {
   for (const d of dust) { d.x += d.vx * dt; d.y += d.vy * dt; d.ph += d.sp * dt; if (d.y < 100) { d.y = 450; d.x = rand(140, 560); } }
   for (const c of coins) if (c.body && !c.spilled && (c.body.position.x < LW - 3 || c.body.position.x > RW + 3) && c.body.position.y > RIM - 40) spill(c);
   for (const c of coins) if (c.state === 'fall') {
-    const ac0 = Math.abs(Math.cos(c.ph)); c.vy += G * dt; c.y += c.vy * dt; c.x = funnelX(c); c.ph += c.phs * dt; c.rot += c.spin * dt;
+    const ac0 = Math.abs(Math.cos(c.ph)); c.vy += G * dt; c.y += c.vy * dt; c.x += c.vx * dt; c.ph += c.phs * dt; c.rot += c.spin * dt;
     if (ac0 < .72 && Math.abs(Math.cos(c.ph)) >= .72 && c.y > -OY / S + 30 && Math.random() < .55) { glints.push({ x: c.x + rand(-8, 8), y: c.y + rand(-10, 10), t: 0, life: rand(.28, .42), size: rand(11, 20) }); if (Math.random() < .3) SFX.glint(); }
     if (c.y > RIM + 6) toBody(c);
   }
-  if (spawned > 0 && spawned < N) { decorAcc += dt * (lowFx ? 38 : 62); while (decorAcc >= 1) { decorAcc -= 1; if (decor.length < (lowFx ? 50 : 80)) spawnDecor(); } }
+  if (spawned > 0 && spawned < N) { decorAcc += dt * (lowFx ? 80 : 130); while (decorAcc >= 1) { decorAcc -= 1; if (decor.length < (lowFx ? 90 : 150)) spawnDecor(); } }
   for (let i = decor.length - 1; i >= 0; i--) {
-    const d = decor[i]; d.vy += G * dt; d.y += d.vy * dt; d.x = funnelX(d); d.ph += d.phs * dt; d.rot += d.spin * dt;
+    const d = decor[i]; d.vy += G * dt; d.y += d.vy * dt; d.x += d.vx * dt; d.ph += d.phs * dt; d.rot += d.spin * dt;
     if (d.y > RIM + 50) decor.splice(i, 1);
   }
   const steps = clamp(Math.round(dt * (lowFx ? 100 : 180)), 1, lowFx ? 3 : 6);
