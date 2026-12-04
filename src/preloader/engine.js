@@ -59,7 +59,7 @@ const SRC = {}, SPR = {}, SPRD = {};
 
 function stageHTML() {
   return `
-<div class="pre__cam" data-pre="cam"><div class="pre__layer" data-pre="layer" style="opacity:0;--pre-front:url(${frontUrl})">
+<div class="pre__cam" data-pre="cam"><div class="pre__layer" data-pre="layer" style="--pre-front:url(${frontUrl})">
   <div class="pre__glow" data-pre="glow"></div>
   <div class="pre__glow pre__glow--gold" data-pre="glowGold"></div>
   <div class="pre__pulse" data-pre="pulse"></div>
@@ -422,8 +422,9 @@ const tick = () => {
   if (si !== shownInt) { shownInt = si; numEl.textContent = si; }
   const p = clamp(landed / N, 0, 1);
   SFX.humSet(p);
-  if (!finishing) { setOp(glowGold, .12 + .5 * p); setOp(pulseEl, .16 + .2 * p + .55 * pulseV); }
-  setOp(rimGlowEl, .22 + .78 * rimGlow);
+  const ik = clamp((simT - .25) / .7, 0, 1);                       // the jar's light comes up just after the first coin
+  if (!finishing) { setOp(glowGold, (.12 + .5 * p) * ik); setOp(pulseEl, (.16 + .2 * p + .55 * pulseV) * ik); }
+  setOp(rimGlowEl, (.22 + .78 * rimGlow) * ik);
   if (shake > .02) {
     const sx = (Math.random() - .5) * 2 * shake * S, sy = (Math.random() - .5) * shake * S;
     for (const el of jarParts) el.style.transform = `translate3d(${sx.toFixed(2)}px,${sy.toFixed(2)}px,0)`;
@@ -505,14 +506,17 @@ export function mountPreloader(hostEl, callbacks = {}) {
     ro.observe(host);
 
     gsap.ticker.add(tick); ticking = true;
+    /* the first thing on screen is motion, not a picture: a coin is already falling at frame one, and the jar,
+       its light and the counter ease in a moment later */
+    prog.v = .03; spawn(); { const f = coins[0]; f.y = f.y0 = -OY / S - 14; f.vy = V0 + 220; }
+    gsap.set([jarParts[0], jarParts[1], jarParts[2], jarParts[3]], { opacity: 0 });
     master = gsap.timeline();
-    master.fromTo(layer, { opacity: 0 }, { opacity: 1, duration: .7, ease: 'power2.out' }, 0)
-          .fromTo(hudEls, { opacity: 0, y: -8 }, { opacity: 1, y: 0, duration: .7, ease: 'power2.out' }, .1)
-          .fromTo(glow, { opacity: .3, scale: 1 }, { opacity: .5, scale: 1.06, duration: 1.6, yoyo: true, repeat: -1, ease: 'sine.inOut' }, 0)
-          .to(prog, { v: 1, duration: DURATION, ease: 'power1.inOut' }, .45)
-          ;
+    master.to([jarParts[0], jarParts[1], jarParts[2], jarParts[3]], { opacity: 1, duration: .6, ease: 'power2.out' }, .25)
+          .fromTo(hudEls, { opacity: 0, y: -8 }, { opacity: 1, y: 0, duration: .6, ease: 'power2.out' }, .35)
+          .fromTo(glow, { opacity: 0, scale: 1 }, { opacity: .3, duration: .8, ease: 'power2.out' }, .2)
+          .fromTo(glow, { opacity: .3, scale: 1 }, { opacity: .5, scale: 1.06, duration: 1.6, yoyo: true, repeat: -1, ease: 'sine.inOut' }, 1.0)
+          .to(prog, { v: 1, duration: DURATION, ease: 'power1.inOut' }, .3);
     if (!lowFx) master.to(cam, { scale: 1.1, duration: DURATION + 1.6, ease: 'power1.inOut' }, .2);   // slow push-in (skipped on phones: it re-rasters every layer)
-    prog.v = 0;
     return true;
   });
 }
