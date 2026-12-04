@@ -4338,73 +4338,42 @@ img, video, svg { margin-inline: auto; }
     .contact__links a:hover svg, .contact__links a:focus-visible svg { color: var(--flow); }
 }
 
-/* Menu drawer, phones: the four links are bricks of the wall above them,
-   laid in running bond (the seam in row two sits off the seam in row one).
-   Each brick drops into place when the menu opens, and the one you touch
-   gets a cursor and a tag, like the little crew on the wall. The email is
+/* Menu drawer, phones: the four links as a quiet 2 x 2, divided only by a
+   hairline cross. No boxes. Pressing one tints its cell, and the word
+   "Elsewhere" above it adds the name: "Elsewhere / github". The email is
    left out here; wider screens keep the written list. */
 .menu__ico { display: none; }
 @media (max-width: 47.99rem) {
     .menu__links {
         display: grid !important;
-        grid-template-columns: repeat(10, minmax(0, 1fr)) !important;
-        gap: 0.3125rem !important;
-        padding-top: 0.25rem;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 0 !important;
+        margin-top: 0.25rem;
     }
     .menu__links .menu__li--mail { display: none; }
-    .menu__links > li:nth-child(1) { grid-column: 1 / span 4; }
-    .menu__links > li:nth-child(2) { grid-column: 5 / span 6; }
-    .menu__links > li:nth-child(4) { grid-column: 1 / span 6; }
-    .menu__links > li:nth-child(5) { grid-column: 7 / span 4; }
     .menu__links > li { min-width: 0; }
+    .menu__links > li:nth-child(1) { border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+    .menu__links > li:nth-child(2) { border-bottom: 1px solid var(--rule); }
+    .menu__links > li:nth-child(4) { border-right: 1px solid var(--rule); }
 
     .menu__small {
-        position: relative;
         justify-content: center !important;
         align-items: center;
-        min-height: 3rem;
-        color: var(--ink);
-        border: 1px solid var(--rule);
-        border-bottom-width: 3px;
-        border-radius: 0.1875rem;
-        background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(0, 0, 0, 0.035));
-        background-color: var(--paper-2);
-        transition: transform var(--t-fast) var(--ease-io), background-color var(--t-fast) var(--ease-io), color var(--t-fast) var(--ease-io), border-color var(--t-fast) var(--ease-io);
+        min-height: 3.75rem;
+        color: var(--ink-2);
+        transition: background-color var(--t-fast) var(--ease-io), color var(--t-fast) var(--ease-io);
     }
-    .menu__small:active, .menu__small:focus-visible { background-image: none; background-color: var(--ink); border-color: var(--ink); color: var(--paper); transform: translateY(2px); }
+    .menu__small:active, .menu__small:focus-visible { background-color: var(--paper-2); color: var(--ink); }
 
-    .menu__ico { display: inline-flex; align-items: center; justify-content: center; }
-    .menu__ico svg { width: 1.375rem; height: 1.375rem; stroke-width: 1.9; }
-    .menu__ico--bee { font-family: var(--font-display); font-weight: 700; font-size: 1.1875rem; letter-spacing: -0.04em; line-height: 1; }
+    .menu__ico { display: inline-flex; align-items: center; justify-content: center; transition: transform var(--t-fast) var(--ease); }
+    .menu__small:active .menu__ico, .menu__small:focus-visible .menu__ico { transform: scale(0.9); }
+    .menu__ico svg { width: 1.375rem; height: 1.375rem; stroke-width: 1.8; }
+    .menu__ico--bee { font-family: var(--font-display); font-weight: 600; font-size: 1.1875rem; letter-spacing: -0.04em; line-height: 1; }
     .menu__word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-    /* The crew member: a cursor and a tag naming the brick. */
-    .menu__small::before, .menu__small::after { position: absolute; pointer-events: none; opacity: 0; transition: opacity var(--t-fast) var(--ease-io), transform var(--t-fast) var(--ease-io); z-index: 2; }
-    .menu__small::before {
-        content: ''; width: 0.75rem; height: 0.9375rem; right: 0.75rem; bottom: -0.5rem;
-        filter: drop-shadow(0 0 0.5px #fff) drop-shadow(0 0 0.5px #fff) drop-shadow(0 0 0.5px #fff);
-        background: #000; clip-path: polygon(0 0, 0 100%, 28% 76%, 48% 100%, 62% 92%, 43% 70%, 75% 68%);
-        transform: translate(-0.375rem, 0.375rem);
-    }
-    .menu__small::after {
-        content: attr(data-tag); right: 0; top: -1.625rem;
-        padding: 0.1875rem 0.5rem; border-radius: 0.3125rem;
-        background: #000; color: #fff; font-size: 0.6875rem; font-weight: 600; line-height: 1.2; letter-spacing: 0.01em; white-space: nowrap;
-        transform: translateY(0.25rem);
-    }
-    .menu__small:active::before, .menu__small:focus-visible::before,
-    .menu__small:active::after, .menu__small:focus-visible::after { opacity: 1; transform: none; }
-}
-
-/* Laying the courses: bottom row first, as a mason would. */
-@media (max-width: 47.99rem) and (prefers-reduced-motion: no-preference) {
-    @keyframes brick-lay {
-        from { opacity: 0; transform: translateY(-0.875rem) rotate(-1.5deg); }
-        70%  { opacity: 1; transform: translateY(0.125rem) rotate(0); }
-        to   { opacity: 1; transform: none; }
-    }
-    body[data-menu-status="open"] .menu__links > li:nth-child(4) .menu__small { animation: brick-lay 0.5s var(--ease) 0.55s both; }
-    body[data-menu-status="open"] .menu__links > li:nth-child(5) .menu__small { animation: brick-lay 0.5s var(--ease) 0.65s both; }
-    body[data-menu-status="open"] .menu__links > li:nth-child(1) .menu__small { animation: brick-lay 0.5s var(--ease) 0.8s both; }
-    body[data-menu-status="open"] .menu__links > li:nth-child(2) .menu__small { animation: brick-lay 0.5s var(--ease) 0.9s both; }
+    .menu__col .eyebrow::after { color: var(--ink); transition: opacity var(--t-fast) var(--ease-io); }
+    .menu__col:has(a[data-tag="linkedin"]:is(:active, :focus-visible)) .eyebrow::after { content: ' / linkedin'; }
+    .menu__col:has(a[data-tag="github"]:is(:active, :focus-visible)) .eyebrow::after { content: ' / github'; }
+    .menu__col:has(a[data-tag="behance"]:is(:active, :focus-visible)) .eyebrow::after { content: ' / behance'; }
+    .menu__col:has(a[data-tag="résumé"]:is(:active, :focus-visible)) .eyebrow::after { content: ' / résumé'; }
 }
