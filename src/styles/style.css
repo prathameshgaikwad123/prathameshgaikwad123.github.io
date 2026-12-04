@@ -4516,3 +4516,10 @@ img, video { margin-inline: auto; }
     .case-block__body { max-width: 52rem; }
     .case-block__body--wide { max-width: none; }
 }
+
+/* Case facts: one row, so a fifth item (Live sites) sits with the rest instead of orphaned below. */
+@media (min-width: 62em) {
+    .case-facts { flex-wrap: nowrap; align-items: flex-start; }
+    .case-facts__item { flex: 1 1 0; min-width: 0; }
+}
+@media (min-width: 62em) { .case-facts__item:first-child { flex-grow: 1.6; } }
