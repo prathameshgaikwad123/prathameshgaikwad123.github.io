@@ -388,6 +388,7 @@ let shown = 0, shownInt = -1;
 /* ═════════════ run / sequence ═════════════ */
 const prog = { v: 0 };
 let master, finishing = false, ticking = false, cb = {}, loadCap = 0, loadStart = 0, dead = false, opened = false;
+const GESTURES = ['pointerup', 'touchend', 'click', 'keydown', 'mouseup'];
 let frameAvg = 16.7, slowRun = 0, ro, onResize, onSndClick, onGesture, resizeT, lastW = 0, lastH = 0;
 
 /* how much of the fill the page's real loading allows: fonts and the load event unlock it in steps,
@@ -495,11 +496,12 @@ export function mountPreloader(hostEl, callbacks = {}) {
     /* sound is on from the start. A browser only lets audio make noise after the first touch or key press,
        so it is armed now and wakes on that first gesture */
     try { SFX.init(); SFX.setMuted(false); SFX.humStart(); } catch (e) { /* no audio */ }
+    /* browsers count a touch as a real tap only when the finger lifts, so listen for the events that count
+       (lift, click, key press) and keep listening until the audio really is running */
     onGesture = () => {
-      SFX.resume();
-      removeEventListener('pointerdown', onGesture); removeEventListener('touchstart', onGesture); removeEventListener('keydown', onGesture);
+      Promise.resolve(SFX.resume()).then(() => { if (SFX.running) GESTURES.forEach((n) => removeEventListener(n, onGesture, true)); });
     };
-    addEventListener('pointerdown', onGesture, { passive: true }); addEventListener('touchstart', onGesture, { passive: true }); addEventListener('keydown', onGesture);
+    GESTURES.forEach((n) => addEventListener(n, onGesture, true));
     SFX.resume();
 
     ro = new ResizeObserver(() => { clearTimeout(resizeT); resizeT = setTimeout(sizeCheck, 120); });
@@ -530,7 +532,7 @@ export function destroyPreloader() {
   try { master && master.kill(); gsap.killTweensOf([layer, glow, glowGold, host, hudEls, cam, prog]); } catch (e) { /* ok */ }
   if (ticking) { gsap.ticker.remove(tick); ticking = false; }
   ro && ro.disconnect(); clearTimeout(resizeT);
-  removeEventListener('pointerdown', onGesture); removeEventListener('touchstart', onGesture); removeEventListener('keydown', onGesture);
+  GESTURES.forEach((n) => removeEventListener(n, onGesture, true));
   SFX.dispose();
   if (host) { const s = host.querySelector('.pre__stage'); if (s) s.innerHTML = ''; }
   engine && Matter.Engine.clear(engine); engine = null; coins = []; sparks = []; ripples = [];

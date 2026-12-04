@@ -56,7 +56,7 @@ export const SFX = (() => {
   }
   return {
     setCap(n) { cap = n; },
-    init, get on() { return !!ac; },
+    init, get on() { return !!ac; }, get running() { return live(); },
     resume() { return ac && ac.state !== 'running' ? ac.resume() : Promise.resolve(); },
     setMuted(m) { muted = m; if (ac) master.gain.setTargetAtTime(m ? 0 : .9, ac.currentTime, .05); },
     get muted() { return muted; },
