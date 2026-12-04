@@ -4564,6 +4564,7 @@ html.is-pre #root > :not(.pre) { visibility: hidden; }
 
 .pre__stage,
 .pre__cam { position: absolute; inset: 0; }
+.pre__stage { visibility: hidden; }       /* shown by the engine once everything is sized and in place */
 .pre__cam { will-change: transform; }
 .pre__layer { position: absolute; inset: 0; transform-origin: 50% 50%; will-change: transform, opacity; }
 .pre__jar, .pre__front, .pre__sweep, .pre__glassfx, .pre__rimglow, .pre__pulse, .pre__glow { position: absolute; pointer-events: none;  max-width: none; max-height: none; }
@@ -4594,6 +4595,7 @@ html.is-pre #root > :not(.pre) { visibility: hidden; }
 .pre__vig { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(120% 90% at 50% 45%, transparent 30%, rgba(0, 0, 0, .92) 100%); }
 
 .pre__hud {
+    opacity: 0;
     position: absolute; left: 0; right: 0; z-index: 2; pointer-events: none;
     display: flex; justify-content: space-between; align-items: flex-end;
     padding: 0 max(24px, 4vw);

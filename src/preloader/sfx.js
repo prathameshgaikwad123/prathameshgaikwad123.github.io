@@ -28,6 +28,7 @@ export const SFX = (() => {
     noiseBuf = ac.createBuffer(1, ac.sampleRate * 1.5, ac.sampleRate);
     const nd = noiseBuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
   }
+  const live = () => !!ac && ac.state === 'running';      // a suspended context would queue every sound and fire them all at the first tap
   const out = (node, pan = 0, send = 0.25) => {
     let n = node;
     if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); n.connect(p); n = p; }
@@ -61,7 +62,7 @@ export const SFX = (() => {
     get muted() { return muted; },
     // coin hits the pile / glass — v 0..1 energy, x stage x for panning
     tink(v = 1, x = CX, first = false) {
-      if (!ac || voices > cap) return;
+      if (!live() || voices > cap) return;
       voices++; setTimeout(() => voices--, 220);
       const t = ac.currentTime, pan = (x - CX) / 120;
       const f = first ? 1500 : rand(1900, 3000);
@@ -70,13 +71,13 @@ export const SFX = (() => {
       click(t, rand(3200, 5200), .03 + .03 * v, .008, pan);
     },
     // coin passes the glass rim — soft airy tick
-    rim(x = CX) { if (!ac) return; const t = ac.currentTime; bell(t, rand(4600, 5600), { gain: .02, decay: .09, ratios: [1, 2.9], amps: [1, .4], pan: (x - CX) / 120, send: .3 }); },
+    rim(x = CX) { if (!live()) return; const t = ac.currentTime; bell(t, rand(4600, 5600), { gain: .02, decay: .09, ratios: [1, 2.9], amps: [1, .4], pan: (x - CX) / 120, send: .3 }); },
     // a coin that lands flat on the table rocks to a stop: ticks that speed up and fade
     rattle(e = .6, x = CX) {
-      if (!ac) return; const t0 = ac.currentTime, pan = (x - CX) / 220; let t = t0 + .05, gap = .1;
+      if (!live()) return; const t0 = ac.currentTime, pan = (x - CX) / 220; let t = t0 + .05, gap = .1;
       for (let i = 0; i < 6; i++) { bell(t, rand(3200, 4600), { gain: (.03 + .03 * e) * (1 - i * .13), decay: .05, ratios: [1, 2.4], amps: [1, .45], pan, send: .15 }); t += gap; gap *= .72; }
     },
-    glint() { if (!ac || voices > cap - 4) return; const t = ac.currentTime; bell(t, rand(6800, 9200), { gain: .022, decay: .18, ratios: [1, 1.5], amps: [1, .5], pan: rand(-.5, .5), send: .5 }); },
+    glint() { if (!live() || voices > cap - 4) return; const t = ac.currentTime; bell(t, rand(6800, 9200), { gain: .022, decay: .18, ratios: [1, 1.5], amps: [1, .5], pan: rand(-.5, .5), send: .5 }); },
     // rising loading hum that follows progress
     humStart() {
       if (!ac || hum) return;
@@ -108,7 +109,7 @@ export const SFX = (() => {
     },
     // jar is full: thump + glassy arpeggio
     complete() {
-      if (!ac) return; const t = ac.currentTime;
+      if (!live()) return; const t = ac.currentTime;
       const o = ac.createOscillator(), g = ac.createGain();
       o.type = 'sine'; o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(42, t + .4);
       g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.5, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + .55);
@@ -124,7 +125,7 @@ export const SFX = (() => {
     },
     // curtain lifts
     whoosh() {
-      if (!ac) return; const t = ac.currentTime;
+      if (!live()) return; const t = ac.currentTime;
       const s = ac.createBufferSource(); s.buffer = noiseBuf;
       const b = ac.createBiquadFilter(); b.type = 'bandpass'; b.Q.value = .9;
       b.frequency.setValueAtTime(260, t); b.frequency.exponentialRampToValueAtTime(5200, t + .95);

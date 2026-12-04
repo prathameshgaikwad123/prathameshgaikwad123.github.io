@@ -508,8 +508,9 @@ export function mountPreloader(hostEl, callbacks = {}) {
     gsap.ticker.add(tick); ticking = true;
     /* the first thing on screen is motion, not a picture: a coin is already falling at frame one, and the jar,
        its light and the counter ease in a moment later */
-    prog.v = .03; spawn(); { const f = coins[0]; f.y = f.y0 = -OY / S - 14; f.vy = V0 + 220; }
+    prog.v = .03; spawn(); { const f = coins[0]; f.y = f.y0 = -OY / S - 14; f.vy = 1700; }
     gsap.set([jarParts[0], jarParts[1], jarParts[2], jarParts[3]], { opacity: 0 });
+    stage.style.visibility = 'visible';
     master = gsap.timeline();
     master.to([jarParts[0], jarParts[1], jarParts[2], jarParts[3]], { opacity: 1, duration: .6, ease: 'power2.out' }, .25)
           .fromTo(hudEls, { opacity: 0, y: -8 }, { opacity: 1, y: 0, duration: .6, ease: 'power2.out' }, .35)
