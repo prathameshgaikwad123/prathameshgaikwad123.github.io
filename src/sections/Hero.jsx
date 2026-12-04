@@ -39,7 +39,7 @@ export default function Hero({ ready = false }) {
             return undefined;
         }
         if (!seen.current) return undefined;
-        const t = window.setTimeout(() => setCue(true), 700);
+        const t = window.setTimeout(() => setCue(true), 0);
         return () => window.clearTimeout(t);
     }, [ready, typing]);
 

@@ -4495,7 +4495,7 @@ img, video { margin-inline: auto; }
 @media (prefers-reduced-motion: reduce) { .hero__tri, .hero__shadow { animation: none; } }
 
 /* Held back until the headline has finished typing, then fades in. */
-.js .hero__scroll { opacity: 0; pointer-events: none; transition: opacity 0.9s ease; }
+.js .hero__scroll { opacity: 0; pointer-events: none; transition: opacity 0.15s linear; contain: layout paint; }
 .js .hero__scroll.is-cue { opacity: 1; pointer-events: auto; }
 .js .hero__scroll:not(.is-cue) .hero__tri,
 .js .hero__scroll:not(.is-cue) .hero__shadow { animation-play-state: paused; }
