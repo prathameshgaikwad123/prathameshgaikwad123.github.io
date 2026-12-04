@@ -12,7 +12,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 export const SFX = (() => {
-  let ac = null, master, wet, muted = false, voices = 0, noiseBuf, cap = 22;
+  let ac = null, master, wet, hum = null, muted = false, voices = 0, noiseBuf, cap = 22;
   function init() {
     if (ac) return;
     ac = new (window.AudioContext || window.webkitAudioContext)();
@@ -77,6 +77,35 @@ export const SFX = (() => {
       for (let i = 0; i < 6; i++) { bell(t, rand(3200, 4600), { gain: (.03 + .03 * e) * (1 - i * .13), decay: .05, ratios: [1, 2.4], amps: [1, .45], pan, send: .15 }); t += gap; gap *= .72; }
     },
     glint() { if (!ac || voices > cap - 4) return; const t = ac.currentTime; bell(t, rand(6800, 9200), { gain: .022, decay: .18, ratios: [1, 1.5], amps: [1, .5], pan: rand(-.5, .5), send: .5 }); },
+    // rising loading hum that follows progress
+    humStart() {
+      if (!ac || hum) return;
+      const t = ac.currentTime, g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(.022, t + .8);
+      const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500; lp.Q.value = 3;
+      const o1 = ac.createOscillator(), o2 = ac.createOscillator(), o3 = ac.createOscillator();
+      o1.type = 'sine'; o2.type = 'triangle'; o3.type = 'sawtooth'; o3.detune.value = 7;
+      const mix = ac.createGain(); mix.gain.value = 1;
+      const g3 = ac.createGain(); g3.gain.value = .25;
+      o1.connect(mix); o2.connect(mix); o3.connect(g3); g3.connect(mix); mix.connect(lp); lp.connect(g); out(g, 0, .35);
+      const sh = ac.createBufferSource(); sh.buffer = noiseBuf; sh.loop = true;
+      const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 6500;
+      const sg = ac.createGain(); sg.gain.value = 0.0001; sh.connect(hp); hp.connect(sg); out(sg, 0, .2);
+      [o1, o2, o3, sh].forEach(n => n.start(t));
+      hum = { o1, o2, o3, g, lp, sh, sg };
+      this.humSet(0);
+    },
+    humSet(p) {
+      if (!hum) return; const t = ac.currentTime, f = 74 + 190 * Math.pow(p, 1.15);
+      hum.o1.frequency.setTargetAtTime(f, t, .08); hum.o2.frequency.setTargetAtTime(f * 2.005, t, .08); hum.o3.frequency.setTargetAtTime(f * .5, t, .08);
+      hum.lp.frequency.setTargetAtTime(380 + 2600 * p, t, .08);
+      hum.g.gain.setTargetAtTime(.02 + .028 * p, t, .1);
+      hum.sg.gain.setTargetAtTime(.001 + .008 * p, t, .1);
+    },
+    humStop() {
+      if (!hum) return; const t = ac.currentTime, h = hum; hum = null;
+      h.g.gain.cancelScheduledValues(t); h.g.gain.setTargetAtTime(0.0001, t, .12); h.sg.gain.setTargetAtTime(0.0001, t, .1);
+      setTimeout(() => [h.o1, h.o2, h.o3, h.sh].forEach(n => { try { n.stop(); } catch (e) {} }), 900);
+    },
     // jar is full: thump + glassy arpeggio
     complete() {
       if (!ac) return; const t = ac.currentTime;
@@ -90,7 +119,7 @@ export const SFX = (() => {
     },
     // hand the audio device back once the tails have rung out
     dispose() {
-      const a = ac; if (!a) return; ac = null;
+      this.humStop(); const a = ac; if (!a) return; ac = null;
       setTimeout(() => { try { a.close(); } catch (e) { /* already closed */ } }, 3200);
     },
     // curtain lifts

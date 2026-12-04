@@ -421,6 +421,7 @@ const tick = () => {
   const si = Math.round(shown);
   if (si !== shownInt) { shownInt = si; numEl.textContent = si; }
   const p = clamp(landed / N, 0, 1);
+  SFX.humSet(p);
   if (!finishing) { setOp(glowGold, .12 + .5 * p); setOp(pulseEl, .16 + .2 * p + .55 * pulseV); }
   setOp(rimGlowEl, .22 + .78 * rimGlow);
   if (shake > .02) {
@@ -433,7 +434,7 @@ const tick = () => {
 
 function finish() {
   finishing = true; shown = 100; numEl.textContent = '100';
-  SFX.complete();
+  SFX.humStop(); SFX.complete();
   const rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   for (let i = 0; i < (lowFx ? 24 : 46); i++) sparks.push({ x: CX + rand(-50, 50), y: RIM + 4, vx: rand(-220, 220), vy: rand(-420, -120), life: 0, max: rand(.5, 1), r: rand(1, 2.6), blue: Math.random() < .45 });
   ripples.push({ t: 0, x: CX }); setTimeout(() => { if (!dead) ripples.push({ t: 0, x: CX }); }, 120);
@@ -492,7 +493,7 @@ export function mountPreloader(hostEl, callbacks = {}) {
 
     /* sound is on from the start. A browser only lets audio make noise after the first touch or key press,
        so it is armed now and wakes on that first gesture */
-    try { SFX.init(); SFX.setMuted(false); } catch (e) { /* no audio */ }
+    try { SFX.init(); SFX.setMuted(false); SFX.humStart(); } catch (e) { /* no audio */ }
     onGesture = () => {
       SFX.resume();
       removeEventListener('pointerdown', onGesture); removeEventListener('touchstart', onGesture); removeEventListener('keydown', onGesture);
