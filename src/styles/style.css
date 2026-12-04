@@ -4189,3 +4189,25 @@ img, video, svg { margin-inline: auto; }
 .contact__cols li, .contact__cols a, .contact__cols span { justify-content: flex-start; }
 .contact__label, .menu__col .eyebrow, .menu__col, .menu__col * { text-align: left; justify-content: flex-start; }
 .menu__col .eyebrow { margin-inline: 0; align-self: flex-start; }
+
+/* Desktop contact footer: a slim full-width rule under the email, then
+   Areas of interest on the left edge (under the logo) and Elsewhere on the
+   right edge (under the menu button). */
+@media (min-width: 48em) {
+    .contact__cols {
+        max-width: none;
+        margin-inline: 0;
+        grid-template-columns: 1fr 1fr;
+        padding-top: clamp(1.5rem, 3vw, 2.5rem);
+        border-top: 1px solid currentColor;
+        border-top-color: var(--rule);
+    }
+    .contact__cols > *:nth-child(1) { justify-self: start; }
+    .contact__cols > *:nth-child(2) { justify-self: end; }
+    .contact__cols > *:nth-child(2),
+    .contact__cols > *:nth-child(2) * { text-align: right; }
+    .contact__cols > *:nth-child(2) .contact__links { align-items: flex-end; }
+    .contact__cols > *:nth-child(2) .contact__links a,
+    .contact__cols > *:nth-child(2) .contact__links span { justify-content: flex-end; }
+    .contact__cols .contact__label { border-bottom: 0; }
+}
