@@ -375,8 +375,8 @@ export function createWall({ canvas, stage, count, say }, { face, built = false,
     }
     if (document.fonts && document.fonts.load) {
         Promise.all([
-            document.fonts.load('italic 40px Castoro'),
-            document.fonts.load('40px Castoro'),
+            document.fonts.load('italic 500 40px "Google Sans"'),
+            document.fonts.load('500 40px "Google Sans"'),
         ]).then(() => redraw(['hi', 'type', 'clock']), () => {});
     }
 

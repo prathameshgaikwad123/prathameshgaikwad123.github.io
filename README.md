@@ -43,7 +43,7 @@ constant in it was measured off a recording rather than chosen —
 The other is the wall in the navigation panel, in `src/wall/`: a few hundred
 bricks that turn about their long axis, with a paper face, an ink face a
 quarter turn on and a glazed face behind. A brick stopped part way shows some
-of each, so the wall draws in greys — a word in Castoro, a pen path, the colours
+of each, so the wall draws in greys — a word in Google Sans, a pen path, the colours
 of the project tiles. The rows of the navigation are its
 switches: the row under the pointer turns the wall to what is behind that row.
 It is one instanced draw and a shadow pass, every brick turns on a spring, and
@@ -79,7 +79,7 @@ is written down at the point it matters — the top of stylesheet sections 9 and
 | `src/hooks/` | Theme, scroll chrome and the section spy, the navigation's state and its reveal choreography, what the identity chip says when it is pointed at, entrance reveals, the carousel's frame loop and input, and the plate rail's. |
 | `src/motion/` | The Framer Motion foundation: `fade`, `fadeUp`, `stagger`, `imageReveal`, and the `Reveal` wrapper. |
 | `src/animations/` | The scroll system. `core.js` is the loader, the one media condition and the shared helpers; every other file is a single effect. See below. |
-| `src/styles/style.css` | The single stylesheet, and the design system: tokens, twelve-column grid, UI language, motion. Castoro for display, Inter for interface and text. |
+| `src/styles/style.css` | The single stylesheet, and the design system: tokens, twelve-column grid, UI language, motion. Google Sans for everything. |
 | `public/` | Assets served as-is: images, the icon set cut from the portrait, `site.webmanifest`, `robots.txt`, `sitemap.xml`. |
 | `scripts/prerender.js` | Writes each page's markup into its built HTML file. |
 | `api/presence.js` | The only server-side code the site has: the live-presence counter behind the footer. See below. |

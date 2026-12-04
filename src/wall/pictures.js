@@ -2,7 +2,7 @@ import { GLAZE, tone } from './field.js';
 
 export const CREW = ['ui/ux', 'web', 'brand', 'motion'];
 
-const SERIF = "Castoro, 'Iowan Old Style', Georgia, serif";
+const SERIF = "'Google Sans', system-ui, Arial, sans-serif";
 const MONO = "ui-monospace, 'SF Mono', Menlo, Consolas, monospace";
 
 function set(g, W, H, text, font, high, wide, heavy = 0) {
@@ -41,12 +41,12 @@ function nashik() {
 export const PICTURES = {
     hi: {
         say: 'oh, hi.', by: 0,
-        draw(g, W, H) { set(g, W, H, 'hi.', `italic %px ${SERIF}`, 1.0, 0.76, 0.9); },
+        draw(g, W, H) { set(g, W, H, 'hi.', `italic 500 %px ${SERIF}`, 1.0, 0.76, 0.9); },
     },
 
     type: {
         say: 'type & identity', by: 2,
-        draw(g, W, H) { set(g, W, H, 'Aa', `%px ${SERIF}`, 0.92, 0.78, 0.9); },
+        draw(g, W, H) { set(g, W, H, 'Aa', `500 %px ${SERIF}`, 0.92, 0.78, 0.9); },
     },
 
     pointer: {
@@ -104,9 +104,9 @@ export const PICTURES = {
             if (!mm) return;
             g.save();
             g.translate(0, -H * 0.235);
-            set(g, W, H, hh, `%px ${SERIF}`, 0.52, 0.66, 1.1);
+            set(g, W, H, hh, `500 %px ${SERIF}`, 0.52, 0.66, 1.1);
             g.translate(0, H * 0.47);
-            set(g, W, H, mm, `%px ${SERIF}`, 0.52, 0.66, 1.1);
+            set(g, W, H, mm, `500 %px ${SERIF}`, 0.52, 0.66, 1.1);
             g.restore();
         },
     },
