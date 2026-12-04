@@ -49,6 +49,7 @@ export default defineConfig({
                 advancedChunks: {
                     groups: [
                         { name: 'vendor', test: /node_modules[\\/]react/ },
+                        { name: 'preloader', test: /node_modules[\\/]matter-js/ },
                         {
                             name: 'motion',
                             test: /node_modules[\\/](framer-motion|motion-dom|motion-utils)[\\/]/,

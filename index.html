@@ -78,7 +78,13 @@
     var seen = true;
     try { seen = sessionStorage.getItem('pg-intro') === 'seen'; } catch (e) {}
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    
+
+    /* The jar preloader plays on the first home page of a session — never
+       for reduced motion, never when the visit lands on a section — and
+       ?preloader forces it. The class goes on before first paint, so the
+       page never flashes underneath it. */
+    var force = /[?&]preloader\b/.test(location.search);
+    if ((force || !seen) && !reduce && !location.hash) root.classList.add('is-pre');
     try { sessionStorage.setItem('pg-intro', 'seen'); } catch (e) {}
 })();
 </script>

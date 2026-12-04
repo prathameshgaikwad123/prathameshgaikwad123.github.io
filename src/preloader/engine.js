@@ -1,0 +1,531 @@
+/* The Gravity Jar preloader.
+
+   It is loaded on demand, from components/Preloader.jsx, and only when the
+   page is going to play it (the first home page of a session, and never for
+   reduced motion), so no other page and no returning visit pays for any of
+   it: not Matter.js, not the sprites, not the sound.
+
+   What it shows: coins drop from the top of the screen into a glass jar and
+   pile up under real rigid-body physics (Matter.js); the fill is the progress
+   bar. When the jar is full the curtain lifts onto the site.
+
+   Layers, back to front:
+     glow  →  jar (back)  →  coin canvas  →  rim glow  →  jar (front glass
+     highlights)  →  glass reflections + label-free details (SVG)  →  light
+     sweep  →  fx canvas (impact flashes, glints)  →  vignette
+   The coins sit between the two jar layers, which is what puts them *inside*
+   the glass.
+
+   Progress is real: coins can only be released as fast as the page is
+   actually becoming ready (fonts, the window load event), and never faster
+   than the animation's own pace, so a fast load still gets the whole show
+   and a slow one visibly waits. */
+
+import gsap from 'gsap';
+import Matter from 'matter-js';
+import { SFX } from './sfx.js';
+
+import jarUrl from './assets/jar.webp';
+import frontUrl from './assets/front.webp';
+import faceUrl from './assets/face.webp';
+import tiltUrl from './assets/tilt.webp';
+import angleUrl from './assets/angle.webp';
+import edgeUrl from './assets/edge.webp';
+
+/* ═════════════ constants — stage space is the 700×560 jar crop ═════════════ */
+const SW = 700, SH = 560;
+const CX = 350, RIM = 262;
+const DURATION = 5.4;                // seconds the fill takes at its own pace
+const HC = 34;                       // coin draw height (stage px)
+const RISE = 7;
+const G = 2700, V0 = 380;            // gravity / initial speed (stage px)
+const KINDS = ['face', 'tilt', 'angle', 'edge'];
+
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (t) => t * t * (3 - 2 * t);
+
+/* ═════════════ state shared by the pieces below ═════════════ */
+let N = 100;                         // coins that fill the jar (fewer on weak devices)
+let lowFx = false;                   // set on weak devices, or when frames start to slip
+let DPRCAP = 2;
+let host, sndBtn, sndl, ctx, fx, cv, cvfx, layer, cam, glow, glowGold, pulseEl, rimGlowEl, jarParts, numEl, statusT, bar, hudEls;
+let W = 0, H = 0, CW = 0, CX0 = 0, DPR = 1, S = 1, OX = 0, OY = 0;
+let spriteH = 0;
+const SRC = {}, SPR = {}, SPRD = {};
+
+function stageHTML() {
+  return `
+<div class="pre__cam" data-pre="cam"><div class="pre__layer" data-pre="layer" style="opacity:0;--pre-front:url(${frontUrl})">
+  <div class="pre__glow" data-pre="glow"></div>
+  <div class="pre__glow pre__glow--gold" data-pre="glowGold"></div>
+  <div class="pre__pulse" data-pre="pulse"></div>
+  <div class="pre__jar" data-pre="jar" style="background-image:url(${jarUrl})"></div>
+  <canvas class="pre__cv" data-pre="cv"></canvas>
+  <div class="pre__rimglow" data-pre="rimglow"></div>
+  <div class="pre__front" data-pre="front" style="background-image:url(${frontUrl})"></div>
+  <svg class="pre__glassfx" data-pre="glassfx" viewBox="0 0 700 560" aria-hidden="true">
+    <defs><linearGradient id="pre-gv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".22" stop-color="#fff" stop-opacity=".6"/><stop offset=".78" stop-color="#cfe4ff" stop-opacity=".4"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+    <rect x="276" y="312" width="13" height="104" rx="6.5" fill="url(#pre-gv)" opacity=".85"/>
+    <rect x="294" y="322" width="3.2" height="84" rx="1.6" fill="url(#pre-gv)" opacity=".55"/>
+    <rect x="412" y="318" width="6" height="96" rx="3" fill="url(#pre-gv)" opacity=".5"/>
+    <rect x="421" y="330" width="2.4" height="70" rx="1.2" fill="url(#pre-gv)" opacity=".4"/>
+    <path d="M284 266 Q350 254 416 266" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M296 270 Q350 262 404 270" fill="none" stroke="#9ec8ff" stroke-opacity=".45" stroke-width="1"/>
+    <path d="M272 316 V404" stroke="#fff" stroke-opacity=".3" stroke-width="1"/><path d="M428 316 V404" stroke="#fff" stroke-opacity=".22" stroke-width="1"/>
+    <g fill="#fff" fill-opacity=".55"><circle cx="268.5" cy="352" r="1.1"/><circle cx="267.6" cy="366" r=".7"/><circle cx="431.5" cy="338" r=".9"/><circle cx="432" cy="388" r="1.2"/><circle cx="270" cy="400" r=".6"/></g>
+  </svg>
+  <div class="pre__sweep" data-pre="sweep"><i></i></div>
+  <canvas class="pre__cv" data-pre="cvfx"></canvas>
+  <div class="pre__vig"></div>
+</div></div>`;
+}
+
+/* ═════════════ sprites — resampled once to the size they are drawn at ═════════════ */
+function buildSprites() {
+  const th = clamp(Math.round(HC * 1.12 * S * DPR * 1.5), 40, 300);
+  if (SPR.face && Math.abs(th - spriteH) < 8) return;
+  spriteH = th;
+  for (const k of KINDS) {
+    const src = SRC[k]; if (!src) continue;
+    let cur = src, cw = src.naturalWidth, ch = src.naturalHeight;
+    while (ch / 2 > th * 1.2) {                                // halve until close, then one clean final step
+      const t = document.createElement('canvas'); cw = Math.round(cw / 2); ch = Math.round(ch / 2); t.width = cw; t.height = ch;
+      const g = t.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(cur, 0, 0, cw, ch); cur = t;
+    }
+    const w = Math.max(2, Math.round(src.naturalWidth * th / src.naturalHeight));
+    const c = document.createElement('canvas'); c.width = w; c.height = th;
+    const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(cur, 0, 0, w, th);
+    SPR[k] = c;
+    SPRD[k] = [.72, .8, .9].map((b) => {                       // darker copies, so shading costs nothing per frame
+      const d = document.createElement('canvas'); d.width = w; d.height = th;
+      const dg = d.getContext('2d'); dg.drawImage(c, 0, 0); dg.globalCompositeOperation = 'source-atop';
+      dg.fillStyle = `rgba(0,0,6,${1 - b})`; dg.fillRect(0, 0, w, th); return d;
+    });
+    SPRD[k][3] = c;
+  }
+}
+
+/* ═════════════ layout ═════════════ */
+function layout() {
+  W = host.clientWidth || innerWidth; H = host.clientHeight || innerHeight;
+  const portrait = W < H * 0.8;
+  S = portrait ? Math.min(0.44 * W / 190, 0.22 * H / 150) : 0.16 * H / 150;       // a small jar in a big black space
+  OX = W / 2 - CX * S;
+  /* the coin and effect canvases only cover a strip around the jar, not the whole screen, and their
+     resolution is capped by total pixels — a big monitor must not mean a big per-frame clear */
+  CW = Math.round(Math.min(W, SW * S)); CX0 = Math.round((W - CW) / 2);
+  DPR = Math.max(1, Math.min(devicePixelRatio || 1, DPRCAP, Math.sqrt(1.7e6 / (CW * H))));
+  for (const c of [cv, cvfx]) { c.width = Math.round(CW * DPR); c.height = Math.round(H * DPR); c.style.left = CX0 + 'px'; c.style.width = CW + 'px'; c.style.height = H + 'px'; }
+  OY = (portrait ? H * 0.66 : H * 0.6) - 335 * S;                                  // lower on a phone, so the coins have a long way to fall
+  for (const el of jarParts) Object.assign(el.style, { left: OX + 'px', top: OY + 'px', width: SW * S + 'px', height: SH * S + 'px' });
+  Object.assign(rimGlowEl.style, { left: OX + (CX - 98) * S + 'px', top: OY + (RIM - 20) * S + 'px', width: 196 * S + 'px', height: 44 * S + 'px' });
+  const pw = 600 * S, ph = 420 * S;
+  Object.assign(pulseEl.style, { width: pw + 'px', height: ph + 'px', left: W / 2 - pw / 2 + 'px', top: OY + 335 * S - ph / 2 + 'px' });
+  cam.style.transformOrigin = `${W / 2}px ${OY + 335 * S}px`;
+  const gw = 520 * S, gh = 340 * S;
+  Object.assign(glow.style, { width: gw + 'px', height: gh + 'px', left: W / 2 - gw / 2 + 'px', top: OY + 335 * S - gh / 2 + 'px' });
+  const g2 = 330 * S;
+  Object.assign(glowGold.style, { width: g2 + 'px', height: g2 * .8 + 'px', left: W / 2 - g2 / 2 + 'px', top: OY + 305 * S - g2 * .4 + 'px' });
+  buildSprites();
+}
+
+/* ═════════════ coin simulation: free-fall above the rim, real rigid-body physics (Matter.js) inside the jar ═════════════ */
+const { Engine, Bodies, Body, Composite, Events } = Matter;
+const LW = 271, RW = 429, FLOORY = 428;           // inner glass walls / inner floor (stage px)
+const DIMS = { face: [40, 34], tilt: [44, 21], angle: [44, 12] };   // body size along / across the sprite
+let glints, flares, dust, rimGlow = 0, pulseV = 0, shake = 0, engine, coins, sparks, ripples, spawned, landed, simT, lastEnter, fillFx;
+function resetSim() {
+  glints = []; flares = []; rimGlow = 0; pulseV = 0; shake = 0;
+  dust = Array.from({ length: lowFx ? 0 : 46 }, () => ({ x: rand(140, 560), y: rand(110, 450), vx: rand(-4, 4), vy: rand(-16, -5), r: rand(.5, 1.3), ph: rand(0, 6.28), sp: rand(.8, 2.2), blue: Math.random() < .7 }));
+  coins = []; sparks = []; ripples = []; spawned = 0; landed = 0; simT = 0; lastEnter = 0; fillFx = 0;
+  engine = Engine.create({ enableSleeping: true });
+  engine.gravity.y = 1; engine.gravity.scale = 0.0027;
+  engine.positionIterations = 10; engine.velocityIterations = 8;
+  const glass = { isStatic: true, friction: .7, restitution: .2, label: 'glass' }, wallOpt = { ...glass, label: 'wall' };
+  Composite.add(engine.world, [
+    Bodies.rectangle(CX, FLOORY + 40, 2400, 80, glass),                              // base / table
+    Bodies.rectangle(LW - 6, (RIM + 4 + FLOORY) / 2, 12, FLOORY - RIM - 4, wallOpt),    // glass walls, open at the rim
+    Bodies.rectangle(RW + 6, (RIM + 4 + FLOORY) / 2, 12, FLOORY - RIM - 4, wallOpt),
+    Bodies.rectangle(LW + 9, FLOORY - 5, 30, 12, { ...glass, angle: -.6 }),      // softly rounded bottom corners
+    Bodies.rectangle(RW - 9, FLOORY - 5, 30, 12, { ...glass, angle: .6 })
+  ]);
+  Events.on(engine, 'collisionStart', ev => {
+    for (const p of ev.pairs) {
+      const A = p.bodyA, B = p.bodyB, ca = A.coin, cb = B.coin; if (!ca && !cb) continue;
+      const rv = Math.hypot(A.velocity.x - B.velocity.x, A.velocity.y - B.velocity.y) * 60 / 100;   // ~ units of 100 px/s
+      if (rv < .9) continue;
+      const gl = A.isStatic ? A : B.isStatic ? B : null;                    // coin hit the glass → light flashes through it
+      if (gl && rv > 1.2) {
+        const sp = (p.collision.supports && p.collision.supports[0]) || (ca || cb).body.position, e = clamp(rv / 9, .15, 1);
+        flares.push({ x: sp.x, y: sp.y, t: 0, e, vert: gl.label === 'wall' });
+        pulseV = Math.min(1, pulseV + e * .22); shake = Math.min(2.4, shake + e * 1.5);
+      }
+      if (gl && gl.position.y > 440) for (const c of [ca, cb]) if (c && c.spilled && rv > 1.3 && simT - (c.wobStart ?? -9) > .35) {
+        c.wobStart = simT; c.wobA = clamp(rv * .05, .14, .5); SFX.rattle(clamp(rv / 9, .2, 1), c.body.position.x);
+      }
+      for (const c of [ca, cb]) if (c && simT - (c.lastTink || -1) > .07) {
+        c.lastTink = simT;
+        const e = clamp(rv / 9, .12, 1), pos = (A.coin === c ? A : B).position;
+        SFX.tink(e, pos.x, landed === 1 && !c.hit); c.hit = true;
+        if (e > .4) for (let i = 0; i < 3; i++) sparks.push({ x: pos.x + rand(-8, 8), y: pos.y - 4, vx: rand(-80, 80), vy: rand(-170, -50), life: 0, max: rand(.2, .45), r: rand(.7, 1.6), blue: Math.random() < .3 });
+      }
+    }
+  });
+}
+const viewOf = c => { const ac = Math.abs(Math.cos(c.ph)); return ac > .74 ? 'face' : ac > .5 ? 'tilt' : 'angle'; };
+
+function pileTops() {                                // top of the pile per third of the jar
+  const t = [FLOORY, FLOORY, FLOORY];
+  for (const c of coins) if (c.body) { const i = clamp(Math.floor((c.body.position.x - LW) / ((RW - LW) / 3)), 0, 2); t[i] = Math.min(t[i], c.body.position.y - 8); }
+  return t;
+}
+function spawn() {
+  const t = pileTops(); let i = 0; for (let k = 1; k < 3; k++) if (t[k] > t[i]) i = k;   // aim for the emptiest third
+  if (Math.random() < .25) i = Math.floor(Math.random() * 3);
+  const ex = clamp(LW + (RW - LW) * (i + .5) / 3 + rand(-16, 16), 302, 398);
+  const c = {
+    state: 'fall', x: ex, y: -OY / S - 60 - rand(0, 50), vy: V0 + rand(0, 260), sc: rand(.92, 1.1),
+    rot: rand(-.5, .5), spin: rand(-6, 6), ph: rand(0, 6.28), phs: rand(9, 19) * (Math.random() < .5 ? -1 : 1),
+    st: [rand(-10, -5), rand(-2, 2), rand(5, 10)], crossed: false, body: null, flip: Math.random() < .5
+  };
+  coins.push(c); spawned++;
+}
+function toBody(c) {
+  c.kind = viewOf(c);
+  const [w, h] = DIMS[c.kind];
+  const k = HC / 44 * c.sc, body = Bodies.rectangle(c.x, c.y, w * k, h * k, {
+    chamfer: { radius: Math.min(h * k / 2.4, 5) }, restitution: .15, friction: .5, frictionStatic: .8, frictionAir: .012,
+    density: .003, sleepThreshold: 45, angle: c.rot - Math.PI / 2
+  });
+  body.coin = c;
+  Body.setVelocity(body, { x: rand(-.9, .9), y: Math.min(c.vy, 900) / 60 });
+  Body.setAngularVelocity(body, rand(-.1, .1));
+  Composite.add(engine.world, body);
+  c.body = body; c.state = 'body'; landed++; lastEnter = simT;
+  ripples.push({ t: 0, x: c.x }); SFX.rim(c.x); rimGlow = Math.min(1, rimGlow + .55); pulseV = Math.min(1, pulseV + .08);
+}
+
+// a coin that slides off the jar becomes a thin flat disc so it lands and lies flat on the table, like a real coin
+function spill(c) {
+  const o = c.body, k = HC / 44 * c.sc;
+  const nb = Bodies.rectangle(o.position.x, o.position.y, 44 * k, 12 * k, {
+    chamfer: { radius: 3 }, restitution: .34, friction: .6, frictionStatic: .9, frictionAir: .01, density: .003, sleepThreshold: 45, angle: o.angle
+  });
+  nb.coin = c; Body.setVelocity(nb, o.velocity); Body.setAngularVelocity(nb, o.angularVelocity + rand(-.05, .05));
+  Composite.remove(engine.world, o); Composite.add(engine.world, nb);
+  c.body = nb; c.spilled = true; c.kind = Math.random() < .72 ? 'tilt' : 'angle'; c.squash = .8;
+}
+
+function update(dt) {
+  simT += dt;
+  rimGlow *= Math.exp(-dt * 4.5); pulseV *= Math.exp(-dt * 3.2); shake *= Math.exp(-dt * 10);
+  for (let i = flares.length - 1; i >= 0; i--) { flares[i].t += dt; if (flares[i].t > .45) flares.splice(i, 1); }
+  for (let i = glints.length - 1; i >= 0; i--) { glints[i].t += dt; if (glints[i].t > glints[i].life) glints.splice(i, 1); }
+  if (Math.random() < dt * (lowFx ? 2 : 4) && coins.length) {                         // a glint catches a coin that's resting in the light
+    const c = coins[Math.floor(Math.random() * coins.length)];
+    if (c.body && c.body.position.y < FLOORY + 4) { glints.push({ x: c.body.position.x + rand(-9, 9), y: c.body.position.y + rand(-5, 5), t: 0, life: rand(.35, .55), size: rand(9, 17) }); if (Math.random() < .35) SFX.glint(); }
+  }
+  for (const d of dust) { d.x += d.vx * dt; d.y += d.vy * dt; d.ph += d.sp * dt; if (d.y < 100) { d.y = 450; d.x = rand(140, 560); } }
+  for (const c of coins) if (c.body && !c.spilled && (c.body.position.x < LW - 3 || c.body.position.x > RW + 3) && c.body.position.y > RIM - 40) spill(c);
+  for (const c of coins) if (c.state === 'fall') {
+    const ac0 = Math.abs(Math.cos(c.ph)); c.vy += G * dt; c.y += c.vy * dt; c.ph += c.phs * dt; c.rot += c.spin * dt;
+    if (ac0 < .72 && Math.abs(Math.cos(c.ph)) >= .72 && c.y > -OY / S + 30 && Math.random() < .55) { glints.push({ x: c.x + rand(-8, 8), y: c.y + rand(-10, 10), t: 0, life: rand(.28, .42), size: rand(11, 20) }); if (Math.random() < .3) SFX.glint(); }
+    if (c.y > RIM + 6) toBody(c);
+  }
+  const steps = clamp(Math.round(dt * (lowFx ? 100 : 180)), 1, lowFx ? 3 : 6);
+  for (let i = 0; i < steps; i++) {
+    Engine.update(engine, 1000 / (lowFx ? 100 : 180));
+    for (const c of coins) if (c.body) { const v = c.body.velocity, sp = Math.hypot(v.x, v.y); if (sp > 15) Body.setVelocity(c.body, { x: v.x * 15 / sp, y: v.y * 15 / sp }); }
+  }
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const p = sparks[i]; p.life += dt; p.vy += 620 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.life > p.max) sparks.splice(i, 1);
+  }
+  for (let i = ripples.length - 1; i >= 0; i--) { ripples[i].t += dt; if (ripples[i].t > .5) ripples.splice(i, 1); }
+}
+const settled = () => spawned >= N && coins.every(c => c.body && (c.body.isSleeping || Math.hypot(c.body.velocity.x, c.body.velocity.y) < .12)) || (spawned >= N && simT - lastEnter > 1.6);
+
+/* ═════════════ render ═════════════ */
+function drawFalling(c) {
+  const cs = Math.cos(c.ph), ac = Math.abs(cs);
+  const img = ac > .74 ? SPR.face : ac > .5 ? SPR.tilt : ac > .26 ? SPR.angle : SPR.edge; if (!img) return;
+  const hh = HC * c.sc, ww = img.width / img.height * hh;
+  ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.rot); if (cs < 0) ctx.scale(-1, 1);
+  ctx.drawImage(img, -ww / 2, -hh / 2, ww, hh); ctx.restore();
+}
+const shadowSpr = (() => { const k = document.createElement('canvas'); k.width = k.height = 64; const g = k.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, 'rgba(0,0,10,.62)'); r.addColorStop(.55, 'rgba(0,0,10,.28)'); r.addColorStop(1, 'rgba(0,0,10,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return k; })();
+function drawShadow(c) {                              // soft contact shadow: on the table and between stacked coins
+  const p = c.body.position, hh = HC * c.sc, ww = SPR[c.kind].width / SPR[c.kind].height * hh * (c.squash || 1);
+  const ground = c.spilled && p.y > FLOORY - 14;
+  ctx.save(); ctx.translate(p.x + (ground ? 0 : 2), p.y + (ground ? 5 : 4)); ctx.rotate(ground ? 0 : c.body.angle);
+  const L = (ground ? hh * 1.05 : hh * .95), T = (ground ? 8 : Math.min(ww, hh) + 9);
+  ctx.globalAlpha = ground ? .9 : .7; ctx.drawImage(shadowSpr, -L * .62, -T * .62, L * 1.24, T * 1.24); ctx.restore();
+}
+function drawResting(c) {
+  if (!SPR[c.kind]) return;
+  const b = clamp(.72 + .28 * (FLOORY - c.body.position.y) / 90, .72, 1);          // deeper coins sit in shadow
+  const img = SPRD[c.kind][Math.round((b - .72) / .28 * 3)] || SPR[c.kind];
+  drawShadow(c);
+  let wob = 0, sq = 1;
+  if (c.wobStart !== undefined) {                      // a coin rocking on the table: swings faster and faster as it dies away
+    const t = simT - c.wobStart, ph = 12 * t + 46 * t * t, dec = Math.exp(-t * 3.4);
+    if (dec > .03) { wob = c.wobA * dec * Math.sin(ph); sq = 1 + .5 * Math.abs(Math.sin(ph)) * dec * c.wobA * 2.2; }
+  }
+  const hh = HC * c.sc, ww = img.width / img.height * hh * (c.squash || 1) * sq, p = c.body.position;
+  ctx.save();
+  ctx.translate(p.x, p.y + (wob ? Math.abs(wob) * 5 : 0)); ctx.rotate(c.body.angle + Math.PI / 2 + wob); if (c.flip) ctx.scale(-1, 1);
+  ctx.drawImage(img, -ww / 2, -hh / 2, ww, hh); ctx.restore();
+}
+
+// thin blue light streaks trailing a falling coin (as in the reference frame)
+function drawStreaks(c) {
+  const len = clamp(c.vy * .085, 0, 200); if (len < 30) return;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+  c.st.forEach((ox, i) => {
+    const L = len * (i === 1 ? 1 : .55 + .12 * i), x = c.x + ox, y1 = c.y - 8 - i * 4, y0 = y1 - L;
+    const g = ctx.createLinearGradient(0, y0, 0, y1);
+    g.addColorStop(0, 'rgba(70,140,255,0)'); g.addColorStop(.7, 'rgba(110,170,255,.55)'); g.addColorStop(1, 'rgba(200,225,255,.95)');
+    ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1);
+    ctx.globalAlpha = .35; ctx.strokeStyle = g; ctx.lineWidth = i === 1 ? 4.5 : 3.2; ctx.stroke();    // soft glow
+    ctx.globalAlpha = 1; ctx.lineWidth = i === 1 ? 1.5 : 1; ctx.stroke();
+  });
+  const gl = ctx.createRadialGradient(c.x, c.y, 2, c.x, c.y, 34); gl.addColorStop(0, 'rgba(90,160,255,.28)'); gl.addColorStop(1, 'rgba(90,160,255,0)');
+  ctx.fillStyle = gl; ctx.fillRect(c.x - 34, c.y - 34, 68, 68);
+  ctx.restore();
+}
+
+// drifting light motes in the glow around the jar
+function drawDust() {
+  if (lowFx) return;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (const d of dust) {
+    const a = (.25 + .35 * Math.sin(d.ph)) * clamp((450 - d.y) / 120, 0, 1) * clamp((d.y - 100) / 60, 0, 1);
+    if (a <= 0) continue;
+    ctx.fillStyle = d.blue ? `rgba(140,190,255,${a})` : `rgba(255,222,150,${a})`;
+    ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, 6.283); ctx.fill();
+  }
+  ctx.restore();
+}
+// coins mirrored in the glossy floor under the jar
+const MIRROR = 438;
+function drawReflections() {
+  if (lowFx) return;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (const c of coins) {
+    if (!c.body) continue;
+    const p = c.body.position, d = MIRROR - p.y; if (d < 0 || d > 125) continue;
+    const img = SPR[c.kind]; if (!img) continue;
+    const hh = HC * c.sc, ww = img.width / img.height * hh * (c.squash || 1);
+    ctx.save(); ctx.globalAlpha = .17 * Math.pow(1 - d / 125, 1.4);
+    ctx.translate(p.x, 2 * MIRROR - p.y); ctx.scale(1, -1); ctx.rotate(c.body.angle + Math.PI / 2); if (c.flip) ctx.scale(-1, 1);
+    ctx.drawImage(img, -ww / 2, -hh / 2, ww, hh); ctx.restore();
+  }
+  ctx.restore();
+}
+// flashes that run through the glass where a coin strikes it
+function renderFx() {
+  fx.setTransform(DPR, 0, 0, DPR, 0, 0); fx.clearRect(0, 0, CW, H);
+  fx.setTransform(DPR * S, 0, 0, DPR * S, DPR * (OX - CX0), DPR * OY);
+  fx.globalCompositeOperation = 'lighter';
+  for (const f of flares) {
+    const k = f.t / .45, a = (1 - k) * (.35 + .5 * f.e), rx = f.vert ? 5 + 5 * f.e : 22 + 22 * f.e, ry = f.vert ? 20 + 26 * f.e : 6 + 5 * f.e;
+    const g = fx.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(235,245,255,${a})`); g.addColorStop(.45, `rgba(110,170,255,${a * .55})`); g.addColorStop(1, 'rgba(60,120,255,0)');
+    fx.save(); fx.translate(f.x, f.y); fx.scale(rx * (1 + k * .5), ry * (1 + k * .5)); fx.fillStyle = g;
+    fx.beginPath(); fx.arc(0, 0, 1, 0, 6.283); fx.fill(); fx.restore();
+  }
+  for (const gl of glints) {                                              // star-shaped glints on the gold
+    const k = gl.t / gl.life, sc = (k < .3 ? k / .3 : 1 - (k - .3) / .7), a = sc, L = gl.size * sc;
+    if (L <= .2) continue;
+    const rg = fx.createRadialGradient(gl.x, gl.y, 0, gl.x, gl.y, L * .55); rg.addColorStop(0, `rgba(255,250,225,${.85 * a})`); rg.addColorStop(1, 'rgba(255,215,120,0)');
+    fx.fillStyle = rg; fx.beginPath(); fx.arc(gl.x, gl.y, L * .55, 0, 6.283); fx.fill();
+    for (const [ang, len] of [[0, 1], [Math.PI / 2, 1], [Math.PI / 4, .55], [-Math.PI / 4, .55]]) {
+      fx.save(); fx.translate(gl.x, gl.y); fx.rotate(ang);
+      const lg = fx.createLinearGradient(-L * len, 0, L * len, 0); lg.addColorStop(0, 'rgba(255,240,200,0)'); lg.addColorStop(.5, `rgba(255,252,235,${a})`); lg.addColorStop(1, 'rgba(255,240,200,0)');
+      fx.strokeStyle = lg; fx.lineWidth = .9; fx.beginPath(); fx.moveTo(-L * len, 0); fx.lineTo(L * len, 0); fx.stroke(); fx.restore();
+    }
+  }
+  fx.globalCompositeOperation = 'source-over';
+}
+
+function render() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.clearRect(0, 0, CW, H);
+  ctx.setTransform(DPR * S, 0, 0, DPR * S, DPR * (OX - CX0), DPR * OY);
+  drawDust(); drawReflections();
+  for (const c of coins) if (c.body) drawResting(c);
+  for (const c of coins) if (c.state === 'fall') { drawStreaks(c); drawFalling(c); }
+  ctx.globalCompositeOperation = 'lighter';
+  for (const p of sparks) {
+    const a = 1 - p.life / p.max; ctx.fillStyle = p.blue ? `rgba(120,180,255,${a})` : `rgba(255,214,110,${a})`;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
+  }
+  for (const r of ripples) {                                         // blue ring as a coin enters the jar
+    const k = r.t / .5, rx = lerp(30, 82, 1 - Math.pow(1 - k, 2));
+    ctx.strokeStyle = `rgba(110,170,255,${.55 * (1 - k)})`; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.ellipse(CX, RIM + 3, rx, rx * .13, 0, 0, 6.283); ctx.stroke();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+
+/* ═════════════ UI ═════════════ */
+const STATUS = [[0, 'Warming up'], [.22, 'Collecting assets'], [.5, 'Polishing pixels'], [.8, 'Almost there'], [1, 'Ready']];
+let curStatus = '', shown = 0, shownInt = -1, lastScale = -1;
+function setStatus(p) {
+  let s = STATUS[0][1]; for (const [t, l] of STATUS) if (p >= t) s = l;
+  if (s !== curStatus) {
+    curStatus = s; statusT.textContent = s;
+    gsap.fromTo(statusT, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: .35, ease: 'power2.out', overwrite: true });
+  }
+}
+
+/* ═════════════ run / sequence ═════════════ */
+const prog = { v: 0 };
+let master, finishing = false, ticking = false, cb = {}, loadCap = 0, loadStart = 0, dead = false, opened = false;
+let frameAvg = 16.7, slowRun = 0, ro, onResize, onSndClick, onGesture, resizeT, lastW = 0, lastH = 0;
+
+/* how much of the fill the page's real loading allows: fonts and the load event unlock it in steps,
+   and a timeout guarantees it never waits on something that will not come */
+function trackLoad() {
+  loadCap = .25; loadStart = performance.now();
+  const bump = (v) => { loadCap = Math.max(loadCap, v); };
+  (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => bump(.65), () => bump(.65));
+  if (document.readyState === 'complete') bump(1); else addEventListener('load', () => bump(1), { once: true });
+  setTimeout(() => bump(1), 9000);
+}
+
+const tick = () => {
+  if (dead) return;
+  const raw = gsap.ticker.deltaRatio() / 60;
+  const dt = Math.min(.05, raw);
+  /* adaptive quality: if frames keep running long, drop the decorative layers (once) */
+  frameAvg = lerp(frameAvg, raw * 1000, .05);
+  if (!lowFx && simT > 1 && frameAvg > 26) { if (++slowRun > 40) { lowFx = true; dust = []; slowRun = 0; } } else slowRun = Math.max(0, slowRun - 1);
+
+  const cap = Math.min(prog.v, loadCap);
+  const want = Math.min(N, Math.floor(cap * N + .0001));
+  let guard = 0; while (spawned < want && guard++ < 3) spawn();
+  update(dt);
+
+  const target = landed / N * 100;
+  shown = lerp(shown, target, 1 - Math.exp(-dt * 14));
+  const si = Math.round(shown);
+  if (si !== shownInt) { shownInt = si; numEl.textContent = si; }
+  const sc = Math.round(clamp(shown / 100, 0, 1) * 1000) / 1000;
+  if (sc !== lastScale) { lastScale = sc; bar.style.transform = `scaleX(${sc})`; }
+  const p = clamp(landed / N, 0, 1);
+  if (!finishing) { glowGold.style.opacity = (.12 + .5 * p).toFixed(3); pulseEl.style.opacity = (.16 + .2 * p + .55 * pulseV).toFixed(3); }
+  setStatus(p); SFX.humSet(p);
+  rimGlowEl.style.opacity = (.22 + .78 * rimGlow).toFixed(3);
+  if (shake > .02) {
+    const sx = (Math.random() - .5) * 2 * shake * S, sy = (Math.random() - .5) * shake * S;
+    for (const el of jarParts) el.style.transform = `translate3d(${sx.toFixed(2)}px,${sy.toFixed(2)}px,0)`;
+  } else if (jarParts[0].style.transform) for (const el of jarParts) el.style.transform = '';
+  render(); renderFx();
+  if (!finishing && settled()) finish();
+};
+
+function finish() {
+  finishing = true; shown = 100; numEl.textContent = '100'; bar.style.transform = 'scaleX(1)';
+  SFX.humStop(); SFX.complete();
+  const rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for (let i = 0; i < (lowFx ? 24 : 46); i++) sparks.push({ x: CX + rand(-50, 50), y: RIM + 4, vx: rand(-220, 220), vy: rand(-420, -120), life: 0, max: rand(.5, 1), r: rand(1, 2.6), blue: Math.random() < .45 });
+  ripples.push({ t: 0, x: CX }); setTimeout(() => { if (!dead) ripples.push({ t: 0, x: CX }); }, 120);
+  const t = gsap.timeline({ onComplete: () => { if (!dead) { gsap.ticker.remove(tick); ticking = false; cb.onDone && cb.onDone(); } } });
+  t.to(glowGold, { opacity: 1, scale: 1.25, duration: .35, ease: 'power2.out' }, 0)
+   .to(glow, { opacity: 1, scale: 1.3, duration: .35, ease: 'power2.out', overwrite: true }, 0)
+   .to(layer, { scale: 1.035, duration: .5, ease: 'power2.out' }, 0)
+   .to([glowGold, glow], { opacity: .55, duration: .6, ease: 'power1.inOut' }, .4)
+   .call(() => setStatus(1), null, 0)
+   .addLabel('open', .95)
+   .call(() => { SFX.whoosh(); opened = true; cb.onOpen && cb.onOpen(); }, null, 'open')
+   .to(hudEls, { opacity: 0, duration: .35, ease: 'power1.in' }, 'open')
+   .to(layer, { y: rm ? 0 : -H * .1, scale: rm ? 1 : 1.22, duration: 1.1, ease: 'power3.in' }, 'open')
+   .to(host, { clipPath: 'inset(0% 0% 100% 0%)', duration: 1.05, ease: 'expo.inOut' }, 'open+=.05');
+}
+
+function syncSndUI() {
+  const m = SFX.muted;
+  sndl.textContent = m ? 'Sound off' : 'Sound on';
+  sndBtn.setAttribute('aria-pressed', m ? 'false' : 'true');
+  sndBtn.classList.toggle('is-on', !m);
+}
+
+function sizeCheck() {
+  const w = host.clientWidth, h = host.clientHeight;
+  /* ignore tiny height changes: a phone's URL bar sliding in and out must not rebuild the scene */
+  if (Math.abs(w - lastW) < 2 && Math.abs(h - lastH) < 90) return;
+  lastW = w; lastH = h; layout();
+}
+
+/* ═════════════ public: mount / destroy ═════════════ */
+export function mountPreloader(hostEl, callbacks = {}) {
+  host = hostEl; cb = callbacks; dead = false; opened = false; finishing = false;
+  const stage = host.querySelector('.pre__stage');
+  stage.innerHTML = stageHTML();
+  const q = (k) => host.querySelector(`[data-pre="${k}"]`);
+  cam = q('cam'); layer = q('layer'); glow = q('glow'); glowGold = q('glowGold'); pulseEl = q('pulse'); rimGlowEl = q('rimglow');
+  cv = q('cv'); cvfx = q('cvfx'); ctx = cv.getContext('2d'); fx = cvfx.getContext('2d');
+  jarParts = [q('jar'), q('front'), q('glassfx'), q('sweep')];
+  numEl = q('num'); statusT = q('status'); bar = q('bar'); sndBtn = q('snd'); sndl = q('sndl');
+  hudEls = host.querySelectorAll('.pre__hud');
+
+  const weak = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3;
+  lowFx = weak; DPRCAP = weak ? 1.5 : 2; N = 100;
+  frameAvg = 16.7; slowRun = 0; shown = 0; shownInt = -1; lastScale = -1; curStatus = '';
+
+  SFX.setMuted(true);
+  try { if (localStorage.getItem('pg-pre-sound') === '1') SFX.pending = true; } catch (e) { /* storage blocked */ }
+
+  const imgs = { face: faceUrl, tilt: tiltUrl, angle: angleUrl, edge: edgeUrl };
+  const load = (src) => new Promise((res, rej) => { const i = new Image(); i.decoding = 'async'; i.onload = () => res(i); i.onerror = rej; i.src = src; });
+  const jarLoad = Promise.all([load(jarUrl), load(frontUrl)]);
+  const sprLoad = Promise.all(KINDS.map((k) => load(imgs[k]).then((i) => { SRC[k] = i; })));
+
+  return Promise.all([jarLoad, sprLoad]).then(() => {
+    if (dead) return null;
+    lastW = host.clientWidth; lastH = host.clientHeight;
+    layout(); resetSim(); trackLoad();
+    host.style.clipPath = 'inset(0% 0% 0% 0%)';
+    syncSndUI();
+
+    /* sound only ever starts from a user gesture (autoplay rules), either the button or the first tap/key */
+    const startSound = () => { SFX.init(); SFX.resume(); SFX.humStart(); SFX.setMuted(false); syncSndUI(); try { localStorage.setItem('pg-pre-sound', '1'); } catch (e) { /* ok */ } };
+    onSndClick = (e) => {
+      e.stopPropagation();
+      if (!SFX.on) startSound();
+      else { SFX.setMuted(!SFX.muted); syncSndUI(); try { localStorage.setItem('pg-pre-sound', SFX.muted ? '0' : '1'); } catch (e2) { /* ok */ } }
+    };
+    sndBtn.addEventListener('click', onSndClick);
+    onGesture = () => { if (!SFX.on && SFX.pending) startSound(); removeEventListener('pointerdown', onGesture); removeEventListener('keydown', onGesture); };
+    addEventListener('pointerdown', onGesture); addEventListener('keydown', onGesture);
+
+    ro = new ResizeObserver(() => { clearTimeout(resizeT); resizeT = setTimeout(sizeCheck, 120); });
+    ro.observe(host);
+
+    gsap.ticker.add(tick); ticking = true;
+    master = gsap.timeline();
+    master.fromTo(layer, { opacity: 0 }, { opacity: 1, duration: .7, ease: 'power2.out' }, 0)
+          .fromTo(hudEls, { opacity: 0, y: -8 }, { opacity: 1, y: 0, duration: .7, ease: 'power2.out' }, .1)
+          .fromTo(glow, { opacity: .3, scale: 1 }, { opacity: .5, scale: 1.06, duration: 1.6, yoyo: true, repeat: -1, ease: 'sine.inOut' }, 0)
+          .to(prog, { v: 1, duration: DURATION, ease: 'power1.inOut' }, .45)
+          .to(cam, { scale: 1.1, duration: DURATION + 1.6, ease: 'power1.inOut' }, .2);
+    prog.v = 0;
+    return true;
+  });
+}
+
+export function destroyPreloader() {
+  dead = true;
+  try { master && master.kill(); gsap.killTweensOf([layer, glow, glowGold, host, statusT, hudEls, cam, prog]); } catch (e) { /* ok */ }
+  if (ticking) { gsap.ticker.remove(tick); ticking = false; }
+  ro && ro.disconnect(); clearTimeout(resizeT);
+  if (sndBtn && onSndClick) sndBtn.removeEventListener('click', onSndClick);
+  removeEventListener('pointerdown', onGesture); removeEventListener('keydown', onGesture);
+  SFX.dispose();
+  if (host) { const s = host.querySelector('.pre__stage'); if (s) s.innerHTML = ''; }
+  engine && Matter.Engine.clear(engine); engine = null; coins = []; sparks = []; ripples = [];
+}

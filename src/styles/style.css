@@ -4535,3 +4535,102 @@ img, video { margin-inline: auto; }
     .contact__foot { flex-wrap: wrap; row-gap: 0.75rem; }
     .contact__foot > *, .contact__foot a, .contact__where, .contact__where-place, .contact__where-live { white-space: nowrap; }
 }
+
+/* ─────────────────────────────────────────────────────────────
+   Jar preloader — plays on the first home page of a session.
+   html.is-pre is set before first paint by index.html; the scene
+   inside .pre__stage is built by preloader/engine.js.
+   ───────────────────────────────────────────────────────────── */
+.pre {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 500;
+    background: #000;
+    color: #fff;
+    overflow: hidden;
+    clip-path: inset(0 0 0 0);
+    -webkit-tap-highlight-color: transparent;
+    -webkit-font-smoothing: antialiased;
+}
+html.is-pre .pre,
+.pre.is-on { display: block; }
+html.is-pre,
+html.is-pre body { overflow: hidden; }
+
+.pre__stage,
+.pre__cam { position: absolute; inset: 0; }
+.pre__cam { will-change: transform; }
+.pre__layer { position: absolute; inset: 0; transform-origin: 50% 50%; will-change: transform, opacity; }
+.pre__jar, .pre__front, .pre__sweep, .pre__glassfx, .pre__rimglow, .pre__pulse, .pre__glow { position: absolute; pointer-events: none;  max-width: none; max-height: none; }
+.pre__cv { position: absolute; top: 0; left: 0; pointer-events: none; }
+.pre__jar {
+    background-size: 100% 100%; background-repeat: no-repeat; background-position: center;
+    -webkit-mask-image: linear-gradient(to bottom, #000 74%, transparent 97%);
+    mask-image: linear-gradient(to bottom, #000 74%, transparent 97%);
+}
+.pre__front { background-size: 100% 100%; background-repeat: no-repeat; background-position: center; opacity: .78; }
+.pre__sweep {
+    -webkit-mask: var(--pre-front) center / 100% 100% no-repeat;
+    mask: var(--pre-front) center / 100% 100% no-repeat;
+    mix-blend-mode: screen; overflow: hidden;
+}
+.pre__sweep i {
+    position: absolute; top: 0; bottom: 0; left: 0; width: 40%;
+    background: linear-gradient(104deg, transparent 0, rgba(255, 255, 255, .95) 50%, transparent 100%);
+    transform: translate3d(-110%, 0, 0);
+    animation: pre-sweep 5.2s cubic-bezier(.5, 0, .3, 1) infinite;
+    will-change: transform;
+}
+@keyframes pre-sweep { 0%, 18% { transform: translate3d(-110%, 0, 0); } 72%, 100% { transform: translate3d(270%, 0, 0); } }
+.pre__rimglow { border-radius: 50%; mix-blend-mode: screen; opacity: .25; background: radial-gradient(closest-side, rgba(190, 225, 255, .95), rgba(70, 140, 255, .35) 55%, transparent 100%); }
+.pre__pulse { border-radius: 50%; mix-blend-mode: screen; opacity: 0; background: radial-gradient(closest-side, rgba(80, 150, 255, .55), rgba(40, 100, 255, .12) 60%, transparent 100%); }
+.pre__glow { border-radius: 50%; mix-blend-mode: screen; opacity: .3; background: radial-gradient(closest-side, rgba(60, 130, 255, .45), rgba(30, 80, 255, .12) 55%, transparent 100%); }
+.pre__glow--gold { opacity: 0; background: radial-gradient(closest-side, rgba(255, 200, 80, .6), rgba(255, 160, 40, .15) 55%, transparent 100%); }
+.pre__vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 90% at 50% 45%, transparent 30%, rgba(0, 0, 0, .92) 100%); }
+
+.pre__hud {
+    position: absolute; left: 0; right: 0; z-index: 2; pointer-events: none;
+    display: flex; justify-content: space-between; align-items: flex-end;
+    padding: 0 max(24px, 4vw);
+}
+.pre__hud--top {
+    top: 0; padding-top: max(22px, 3.2vh, env(safe-area-inset-top)); align-items: flex-start;
+    font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: rgba(255, 255, 255, .62);
+}
+.pre__hud--bot { bottom: 0; padding-bottom: max(22px, 3.6vh, env(safe-area-inset-bottom)); }
+.pre__status {
+    font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: rgba(255, 255, 255, .62);
+    padding-bottom: 1.1em; min-width: 16em;
+}
+.pre__status i {
+    display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: .9em;
+    background: #ffd15a; box-shadow: 0 0 12px #ffd15a; animation: pre-blink 1s infinite;
+}
+@keyframes pre-blink { 50% { opacity: .25; } }
+.pre__count {
+    font-weight: 300; font-size: clamp(64px, 12vw, 170px); line-height: .8; letter-spacing: -.05em; font-variant-numeric: tabular-nums;
+    background: linear-gradient(180deg, #fff, #a9c7ff 70%, #ffd15a 130%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.pre__count small {
+    font-size: .28em; letter-spacing: 0; margin-left: .1em; vertical-align: top; position: relative; top: .35em;
+    color: rgba(255, 255, 255, .55); -webkit-text-fill-color: rgba(255, 255, 255, .55);
+}
+.pre__bar {
+    position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; z-index: 2;
+    transform-origin: 0 50%; transform: scaleX(0); will-change: transform;
+    background: linear-gradient(90deg, #2f7bff, #7ab4ff 60%, #ffd15a);
+}
+.pre__snd {
+    pointer-events: auto; display: flex; gap: .7em; align-items: center; padding: 10px 0 10px 14px; margin: -10px 0 0;
+    background: none; border: 0; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer;
+    color: rgba(255, 255, 255, .62); transition: color .2s;
+}
+.pre__snd:hover, .pre__snd:focus-visible { color: #fff; }
+.pre__snd svg { width: 18px; height: 18px; }
+.pre__snd .pre__snd-on { display: none; }
+.pre__snd.is-on .pre__snd-on { display: inline; }
+.pre__snd.is-on .pre__snd-off { display: none; }
+@media (max-width: 640px) { .pre__hud--top span:nth-child(2) { display: none; } }
+@media (prefers-reduced-motion: reduce) { .pre { display: none !important; } }

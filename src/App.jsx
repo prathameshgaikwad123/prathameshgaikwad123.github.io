@@ -1,4 +1,4 @@
-import Loader from './components/Loader.jsx';
+import Preloader from './components/Preloader.jsx';
 import Navigation from './components/Navigation.jsx';
 import Menu from './components/Menu.jsx';
 import Underlay from './components/Underlay.jsx';
@@ -11,23 +11,23 @@ import About from './sections/About.jsx';
 import SideQuests from './sections/SideQuests.jsx';
 import Contact from './sections/Contact.jsx';
 
-import useIntro from './hooks/useIntro.js';
+import usePreloader from './hooks/usePreloader.js';
 import useMenu from './hooks/useMenu.js';
 import useChrome from './hooks/useChrome.js';
 import useUnderlayNav from './hooks/useUnderlayNav.js';
 import useReveal from './hooks/useReveal.js';
 
 export default function App() {
-    const intro = useIntro();
+    const intro = usePreloader();
     const menu = useMenu();
 
     useChrome();
     useUnderlayNav(menu.open);
-    useReveal(intro.done);
+    useReveal(intro.open);
 
     return (
         <>
-            <Loader innerRef={intro.ref} hidden={intro.hidden} />
+            <Preloader innerRef={intro.ref} />
             <SkipLink />
 
             <Navigation
@@ -49,7 +49,7 @@ export default function App() {
 
             <div data-main="" inert={menu.open || undefined}>
                 <main id="main">
-                    <Hero ready={intro.done} />
+                    <Hero ready={intro.open} />
                     <Work />
                     <Behance />
                     <About />
