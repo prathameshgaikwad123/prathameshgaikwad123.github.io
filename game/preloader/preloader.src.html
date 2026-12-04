@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gravity Jar Preloader — preview</title>
+<style>
+  :root{--blue:#2f7bff;--blue2:#7ab4ff;--gold:#ffd15a;--ink:#05070d}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#000;color:#fff;font-family:"Google Sans","Product Sans",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+
+  /* ───────── placeholder page (what opens underneath) ───────── */
+  .page{position:fixed;inset:0;background:#f3efe7;color:#12141a;display:flex;flex-direction:column;justify-content:center;padding:0 6vw;overflow:hidden}
+  .page__nav{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:28px 6vw;font-size:14px;letter-spacing:.02em}
+  .page__nav span:last-child{display:flex;gap:28px}
+  .page h1{font-weight:400;font-size:clamp(48px,11vw,190px);line-height:.95;letter-spacing:-.04em}
+  .page h1 em{font-style:normal;color:#e5322d}
+  .page p{margin-top:2.2rem;max-width:34rem;font-size:clamp(14px,1.4vw,18px);line-height:1.55;color:#4a4d57}
+  .page__tag{position:absolute;left:6vw;bottom:28px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#8b8d96}
+  .replay{position:absolute;right:6vw;bottom:22px;z-index:5;font-size:13px;letter-spacing:.08em;padding:12px 20px;border-radius:999px;background:#12141a;color:#f3efe7;transition:transform .25s}
+  .replay:hover{transform:translateY(-2px)}
+
+  /* ───────── preloader ───────── */
+  .pre{position:fixed;inset:0;z-index:50;background:#000;clip-path:inset(0 0 0 0);overflow:hidden;will-change:clip-path}
+  .pre.is-hidden{display:none}
+  .layer{position:absolute;inset:0;transform-origin:50% 50%;will-change:transform}
+  .jar,.jar:not(.jar--front){-webkit-mask-image:radial-gradient(ellipse 92% 96% at 50% 58%,#000 72%,transparent 100%);mask-image:radial-gradient(ellipse 92% 96% at 50% 58%,#000 72%,transparent 100%)}
+  .jar--front{position:absolute;background:url("{{JAR}}") center/100% 100% no-repeat;pointer-events:none}
+  .jar--front{mix-blend-mode:screen;opacity:.75;-webkit-mask-image:radial-gradient(ellipse 42% 46% at 50% 60%,#000 50%,transparent 100%);mask-image:radial-gradient(ellipse 42% 46% at 50% 60%,#000 50%,transparent 100%)}
+  .glow{position:absolute;pointer-events:none;border-radius:50%;mix-blend-mode:screen;
+        background:radial-gradient(closest-side,rgba(60,130,255,.55),rgba(30,80,255,.18) 55%,transparent 100%);opacity:.5}
+  .glow--gold{background:radial-gradient(closest-side,rgba(255,200,80,.6),rgba(255,160,40,.15) 55%,transparent 100%);opacity:0}
+  canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 45%,transparent 45%,rgba(0,0,0,.85) 100%)}
+
+  .hud{position:absolute;left:0;right:0;pointer-events:none;display:flex;justify-content:space-between;align-items:flex-end;padding:0 max(24px,4vw)}
+  .hud--top{top:0;padding-top:max(22px,3.2vh);align-items:flex-start;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.62)}
+  .hud--bot{bottom:0;padding-bottom:max(22px,3.6vh)}
+  .status{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.62);padding-bottom:1.1em;min-width:16em}
+  .status i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--gold);margin-right:.9em;box-shadow:0 0 12px var(--gold);animation:blink 1s infinite}
+  @keyframes blink{50%{opacity:.25}}
+  .count{font-weight:300;font-size:clamp(64px,12vw,170px);line-height:.8;letter-spacing:-.05em;font-variant-numeric:tabular-nums;
+         background:linear-gradient(180deg,#fff,#a9c7ff 70%,#ffd15a 130%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .count small{font-size:.28em;letter-spacing:0;margin-left:.1em;vertical-align:top;position:relative;top:.35em;color:rgba(255,255,255,.55);-webkit-text-fill-color:rgba(255,255,255,.55)}
+  .bar{position:absolute;left:0;bottom:0;height:2px;width:100%;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,var(--blue),var(--blue2) 60%,var(--gold))}
+  .snd{pointer-events:auto;display:flex;gap:.7em;align-items:center;color:rgba(255,255,255,.62);letter-spacing:.2em}
+  .snd:hover{color:#fff}
+  .snd svg{width:18px;height:18px}
+
+  /* ───────── start gate (preview only — needed for browser audio) ───────── */
+  .gate{position:fixed;inset:0;z-index:100;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;text-align:center;padding:24px}
+  .gate p{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:rgba(255,255,255,.5)}
+  .gate__go{padding:16px 34px;border-radius:999px;background:linear-gradient(135deg,#2f7bff,#6aa6ff);font-size:15px;letter-spacing:.06em;box-shadow:0 0 50px rgba(47,123,255,.55);transition:transform .25s}
+  .gate__go:hover{transform:scale(1.05)}
+  .gate__quiet{font-size:13px;color:rgba(255,255,255,.45);text-decoration:underline;text-underline-offset:4px}
+  @media (max-width:640px){.hud--top span:last-child{display:none}}
+</style>
+</head>
+<body>
+
+<!-- the site that opens underneath -->
+<main class="page" id="page">
+  <nav class="page__nav" data-r><span>Prathamesh Gaikwad</span><span><a>Work</a><a>About</a><a>Contact</a></span></nav>
+  <h1 data-r>Just a<br>designer<em>.</em></h1>
+  <p data-r>This is a placeholder — your real portfolio opens here the moment the jar is full.</p>
+  <span class="page__tag" data-r>Preview page</span>
+  <button class="replay" id="replay">↻ Replay preloader</button>
+</main>
+
+<!-- the preloader -->
+<section class="pre" id="pre" aria-label="Loading">
+  <div class="layer" id="layer">
+    <div class="glow" id="glow"></div>
+    <div class="glow glow--gold" id="glowGold"></div>
+    <div class="jar" id="jar"></div>
+    <canvas id="cv"></canvas>
+    <div class="jar jar--front" id="jarFront"></div>
+    <div class="vig"></div>
+  </div>
+  <div class="hud hud--top"><span>Prathamesh Gaikwad</span><span>Portfolio — 2026</span>
+    <button class="snd" id="snd" aria-label="Toggle sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path id="sw1" d="M16.5 8.5a5 5 0 0 1 0 7"/><path id="sw2" d="M19 6a8.5 8.5 0 0 1 0 12"/><path id="sx" d="M16 9l5 6M21 9l-5 6" style="display:none"/></svg><span id="sndl">Sound on</span></button>
+  </div>
+  <div class="hud hud--bot">
+    <div class="status" id="status"><i></i><span id="statusT">Warming up</span></div>
+    <div class="count"><span id="num">0</span><small>%</small></div>
+  </div>
+  <div class="bar" id="bar"></div>
+</section>
+
+<div class="gate" id="gate">
+  <p>Gravity Jar · Preloader preview</p>
+  <button class="gate__go" id="goSound">Play with sound</button>
+  <button class="gate__quiet" id="goQuiet">play without sound</button>
+</div>
+
+<script>{{GSAP}}</script>
+<script>
+(() => {
+'use strict';
+/* ═════════════ constants — stage space = the 700×560 jar crop ═════════════ */
+const SW = 700, SH = 560;
+const CX = 350, RIM = 262, FLOOR = 380;
+const SLOT0 = 270, NSLOT = 4, SLOTW = 40;
+const N = 64;                       // coins that fill the jar
+const DURATION = 4.2;               // seconds of the fill (real site: max(this, real load))
+const HC = 44;                      // coin draw height (stage px)
+const RISE = 6;                     // pile growth per coin
+const G = 2700, V0 = 380;           // gravity / initial speed (stage px)
+
+const $ = id => document.getElementById(id);
+const pre = $('pre'), layer = $('layer'), cv = $('cv'), ctx = cv.getContext('2d');
+const jarEl = $('jar'), jarFront = $('jarFront'), glow = $('glow'), glowGold = $('glowGold');
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = t => t * t * (3 - 2 * t);
+
+/* ═════════════ sprites ═════════════ */
+const SPR = {};
+const spriteSrc = { face: '{{FACE}}', angle: '{{ANGLE}}', edge: '{{EDGE}}' };
+const loadImgs = Promise.all(Object.entries(spriteSrc).map(([k, src]) => new Promise(res => {
+  const im = new Image(); im.onload = () => { SPR[k] = im; res(); }; im.src = src;
+})));
+
+/* ═════════════ layout ═════════════ */
+let W = 0, H = 0, DPR = 1, S = 1, OX = 0, OY = 0;
+function layout() {
+  W = innerWidth; H = innerHeight; DPR = Math.min(devicePixelRatio || 1, 2);
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  S = Math.min(0.36 * H / 150, 0.58 * W / 190);
+  OX = W / 2 - CX * S; OY = H * 0.47 - 322 * S;
+  for (const el of [jarEl, jarFront]) Object.assign(el.style, { left: OX + 'px', top: OY + 'px', width: SW * S + 'px', height: SH * S + 'px' });
+  const gw = 520 * S, gh = 340 * S;
+  Object.assign(glow.style, { width: gw + 'px', height: gh + 'px', left: W / 2 - gw / 2 + 'px', top: OY + 330 * S - gh / 2 + 'px' });
+  const g2 = 330 * S;
+  Object.assign(glowGold.style, { width: g2 + 'px', height: g2 * .8 + 'px', left: W / 2 - g2 / 2 + 'px', top: OY + 300 * S - g2 * .4 + 'px' });
+}
+addEventListener('resize', layout);
+
+/* ═════════════ audio — everything synthesised, no files ═════════════ */
+const SFX = (() => {
+  let ac = null, master, wet, hum = null, muted = false, voices = 0, noiseBuf;
+  function init() {
+    if (ac) return;
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    master = ac.createGain(); master.gain.value = muted ? 0 : 0.9;
+    const comp = ac.createDynamicsCompressor();
+    comp.threshold.value = -16; comp.ratio.value = 6; comp.attack.value = 0.003; comp.release.value = 0.15;
+    master.connect(comp); comp.connect(ac.destination);
+    // small bright "room" reverb from generated noise
+    const len = ac.sampleRate * 1.3, ir = ac.createBuffer(2, len, ac.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
+    const conv = ac.createConvolver(); conv.buffer = ir;
+    wet = ac.createGain(); wet.gain.value = 0.55; wet.connect(conv); conv.connect(master);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate * 1.5, ac.sampleRate);
+    const nd = noiseBuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  }
+  const out = (node, pan = 0, send = 0.25) => {
+    let n = node;
+    if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); n.connect(p); n = p; }
+    n.connect(master);
+    const s = ac.createGain(); s.gain.value = send; n.connect(s); s.connect(wet);
+  };
+  // bell-ish inharmonic partial stack
+  function bell(t, f, { gain = .2, decay = .25, ratios = [1, 2.32, 4.25, 6.63], amps = [1, .5, .28, .14], pan = 0, send = .25, attack = .0015 }) {
+    ratios.forEach((r, i) => {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'sine'; o.frequency.value = f * r;
+      const d = decay / (1 + i * .55);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(gain * amps[i], t + attack);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); out(g, pan, send);
+      o.start(t); o.stop(t + d + .05);
+    });
+  }
+  function click(t, f = 5200, gain = .12, dur = .012, pan = 0) {
+    const s = ac.createBufferSource(); s.buffer = noiseBuf;
+    const b = ac.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = 1.2;
+    const g = ac.createGain(); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(b); b.connect(g); out(g, pan, .1); s.start(t, Math.random()); s.stop(t + dur + .02);
+  }
+  return {
+    init, get on() { return !!ac; },
+    resume() { return ac && ac.state !== 'running' ? ac.resume() : Promise.resolve(); },
+    setMuted(m) { muted = m; if (ac) master.gain.setTargetAtTime(m ? 0 : .9, ac.currentTime, .05); },
+    get muted() { return muted; },
+    // coin hits the pile / glass — v 0..1 energy, x stage x for panning
+    tink(v = 1, x = CX, first = false) {
+      if (!ac || voices > 22) return;
+      voices++; setTimeout(() => voices--, 220);
+      const t = ac.currentTime, pan = (x - CX) / 120;
+      const f = first ? 1650 : rand(2300, 3900);
+      bell(t, f, { gain: (.1 + .1 * v) * (first ? 1.5 : 1), decay: first ? .9 : rand(.12, .26), pan, send: first ? .5 : .22,
+                   ratios: first ? [1, 2.0, 2.76, 5.4] : [1, 2.32, 4.25, 6.63] });
+      click(t, rand(4500, 7500), .09 + .08 * v, .01, pan);
+    },
+    // coin passes the glass rim — soft airy tick
+    rim(x = CX) { if (!ac) return; const t = ac.currentTime; bell(t, rand(5200, 6400), { gain: .035, decay: .09, ratios: [1, 2.9], amps: [1, .4], pan: (x - CX) / 120, send: .3 }); },
+    // rising loading hum that follows progress
+    humStart() {
+      if (!ac || hum) return;
+      const t = ac.currentTime, g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(.05, t + .8);
+      const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500; lp.Q.value = 3;
+      const o1 = ac.createOscillator(), o2 = ac.createOscillator(), o3 = ac.createOscillator();
+      o1.type = 'sine'; o2.type = 'triangle'; o3.type = 'sawtooth'; o3.detune.value = 7;
+      const mix = ac.createGain(); mix.gain.value = 1;
+      const g3 = ac.createGain(); g3.gain.value = .25;
+      o1.connect(mix); o2.connect(mix); o3.connect(g3); g3.connect(mix); mix.connect(lp); lp.connect(g); out(g, 0, .35);
+      const sh = ac.createBufferSource(); sh.buffer = noiseBuf; sh.loop = true;
+      const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 6500;
+      const sg = ac.createGain(); sg.gain.value = 0.0001; sh.connect(hp); hp.connect(sg); out(sg, 0, .2);
+      [o1, o2, o3, sh].forEach(n => n.start(t));
+      hum = { o1, o2, o3, g, lp, sh, sg };
+      this.humSet(0);
+    },
+    humSet(p) {
+      if (!hum) return; const t = ac.currentTime, f = 74 + 190 * Math.pow(p, 1.15);
+      hum.o1.frequency.setTargetAtTime(f, t, .08); hum.o2.frequency.setTargetAtTime(f * 2.005, t, .08); hum.o3.frequency.setTargetAtTime(f * .5, t, .08);
+      hum.lp.frequency.setTargetAtTime(380 + 2600 * p, t, .08);
+      hum.g.gain.setTargetAtTime(.045 + .06 * p, t, .1);
+      hum.sg.gain.setTargetAtTime(.002 + .018 * p, t, .1);
+    },
+    humStop() {
+      if (!hum) return; const t = ac.currentTime, h = hum; hum = null;
+      h.g.gain.cancelScheduledValues(t); h.g.gain.setTargetAtTime(0.0001, t, .12); h.sg.gain.setTargetAtTime(0.0001, t, .1);
+      setTimeout(() => [h.o1, h.o2, h.o3, h.sh].forEach(n => { try { n.stop(); } catch (e) {} }), 900);
+    },
+    // jar is full: thump + glassy arpeggio
+    complete() {
+      if (!ac) return; const t = ac.currentTime;
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(42, t + .4);
+      g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.5, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + .55);
+      o.connect(g); out(g, 0, .08); o.start(t); o.stop(t + .6);
+      [1046.5, 1318.5, 1568, 2093, 2637].forEach((f, i) =>
+        bell(t + .04 + i * .075, f, { gain: .13, decay: 1.5, ratios: [1, 2.01, 3.0, 4.2], amps: [1, .35, .18, .08], pan: (i - 2) * .25, send: .55 }));
+      click(t, 3000, .18, .05);
+    },
+    // curtain lifts
+    whoosh() {
+      if (!ac) return; const t = ac.currentTime;
+      const s = ac.createBufferSource(); s.buffer = noiseBuf;
+      const b = ac.createBiquadFilter(); b.type = 'bandpass'; b.Q.value = .9;
+      b.frequency.setValueAtTime(260, t); b.frequency.exponentialRampToValueAtTime(5200, t + .95);
+      const g = ac.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.34, t + .45); g.gain.exponentialRampToValueAtTime(.0001, t + 1.15);
+      s.connect(b); b.connect(g); out(g, 0, .3); s.start(t, 0); s.stop(t + 1.25);
+    }
+  };
+})();
+
+/* ═════════════ coin simulation ═════════════ */
+let plan, coins, sparks, ripples, h, spawned, landed, running, ticking = false, fillFx;
+function resetSim() {
+  coins = []; sparks = []; ripples = []; spawned = 0; landed = 0; fillFx = 0;
+  h = new Float32Array(NSLOT); plan = new Float32Array(NSLOT);
+}
+
+function spawn() {
+  const hw = 17;
+  let slot = 0, best = 1e9;
+  for (let i = 0; i < NSLOT; i++) { const v = plan[i] + Math.random() * 7; if (v < best) { best = v; slot = i; } }
+  plan[slot] += RISE;
+  const tx = SLOT0 + SLOTW * (slot + .5) + rand(-5, 5);
+  const topY = -OY / S - 70;                         // just above the visible screen
+  const c = {
+    state: 'fall', ex: CX + rand(-38, 38), tx, hw,
+    x: 0, y: topY - rand(0, 60), vy: V0 + rand(0, 260), sc: rand(.9, 1.12),
+    rot: rand(-.6, .6), spin: rand(-7, 7), ph: rand(0, 6.28), phs: rand(9, 19) * (Math.random() < .5 ? -1 : 1),
+    slot, crossed: false, t: 0, restRot: rand(-.8, .8), restView: Math.random() < .68 ? 'face' : 'angle', top: 0, bounce: 0
+  };
+  c.x = c.ex; coins.push(c); spawned++;
+  return c;
+}
+
+function update(dt) {
+  for (const c of coins) {
+    if (c.state === 'fall') {
+      c.vy += G * dt; c.y += c.vy * dt;
+      c.ph += c.phs * dt; c.rot += c.spin * dt;
+      if (!c.crossed && c.y > RIM) { c.crossed = true; ripples.push({ t: 0, x: c.x }); SFX.rim(c.x); }
+      const top = h[c.slot], surf = FLOOR - top - 11;       // resting centre y
+      if (c.y > RIM + 8) {                                              // drift sideways once inside the body
+        const u = clamp((c.y - RIM - 8) / Math.max(40, surf - RIM - 8), 0, 1);
+        c.x = lerp(c.ex, c.tx, smooth(u));
+      }
+      if (c.y >= surf) {                                                // impact
+        c.state = 'settle'; c.t = 0; c.y = surf; c.top = top;
+        const e = clamp(c.vy / 1500, .15, 1);
+        c.bounce = 3 + 7 * e;
+        h[c.slot] = top + RISE;
+        landed++;
+        SFX.tink(e, c.x, landed === 1);
+        for (let i = 0; i < 4; i++) sparks.push({ x: c.x + rand(-10, 10), y: c.y - 8, vx: rand(-90, 90), vy: rand(-200, -60), life: 0, max: rand(.25, .5), r: rand(.8, 1.9), blue: Math.random() < .3 });
+      }
+    } else if (c.state === 'settle') {
+      c.t += dt;
+      const k = Math.exp(-c.t * 9);
+      c.yy = c.y - c.bounce * k * Math.abs(Math.sin(c.t * 24));
+      c.rot = lerp(c.rot, c.restRot, 1 - Math.exp(-dt * 12));
+      c.ph = lerp(c.ph, c.restView === 'face' ? 0 : .55, 1 - Math.exp(-dt * 14));
+      if (c.t > .4) { c.state = 'rest'; c.yy = c.y; }
+    }
+  }
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const p = sparks[i]; p.life += dt; p.vy += 620 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.life > p.max) sparks.splice(i, 1);
+  }
+  for (let i = ripples.length - 1; i >= 0; i--) { ripples[i].t += dt; if (ripples[i].t > .5) ripples.splice(i, 1); }
+}
+
+/* ═════════════ render ═════════════ */
+const clipPath = (() => {
+  const p = new Path2D();
+  p.rect(-4000, -4000, 8000, RIM + 6 + 4000);                        // everything above the rim stays visible
+  p.moveTo(276, RIM + 4); p.lineTo(424, RIM + 4); p.lineTo(424, 300); p.lineTo(431, 312);
+  p.lineTo(431, 366); p.lineTo(421, 387); p.lineTo(279, 387); p.lineTo(269, 366); p.lineTo(269, 312); p.lineTo(276, 300); p.closePath();
+  return p;
+})();
+
+function drawCoin(c, alpha = 1, dy = 0) {
+  const cs = Math.cos(c.ph), ac = Math.abs(cs);
+  const img = c.state === 'settle' || c.state === 'rest' ? SPR[c.restView] : (ac > .72 ? SPR.face : ac > .34 ? SPR.angle : SPR.edge);
+  if (!img) return;
+  const hh = HC * c.sc, ww = img.width / img.height * hh;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(c.x, (c.yy !== undefined && c.state !== 'fall' ? c.yy : c.y) + dy);
+  ctx.rotate(c.rot);
+  if (c.state === 'fall' && cs < 0) ctx.scale(-1, 1);
+  ctx.drawImage(img, -ww / 2, -hh / 2, ww, hh);
+  ctx.restore();
+}
+
+function render() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  ctx.setTransform(DPR * S, 0, 0, DPR * S, DPR * OX, DPR * OY);
+  ctx.save(); ctx.clip(clipPath);
+
+  // settled + settling coins in landing order, then the falling ones
+  for (const c of coins) if (c.state !== 'fall') drawCoin(c);
+  for (const c of coins) if (c.state === 'fall') {
+    if (c.vy > 700) for (let i = 3; i >= 1; i--) drawCoin(c, .16 / i * 1.5, -c.vy * .0105 * i);   // motion-blur ghosts
+    drawCoin(c);
+  }
+  // depth: darker toward the bottom of the pile
+  const dg = ctx.createLinearGradient(0, RIM + 20, 0, FLOOR + 6); dg.addColorStop(0, 'rgba(0,6,24,0)'); dg.addColorStop(1, 'rgba(0,6,28,.42)');
+  ctx.fillStyle = dg; ctx.fillRect(250, RIM, 200, 140);
+  // sparks
+  ctx.globalCompositeOperation = 'lighter';
+  for (const p of sparks) {
+    const a = 1 - p.life / p.max; ctx.fillStyle = p.blue ? `rgba(120,180,255,${a})` : `rgba(255,214,110,${a})`;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.restore();
+
+  // rim ripples (blue ring as a coin enters the jar)
+  ctx.globalCompositeOperation = 'lighter';
+  for (const r of ripples) {
+    const k = r.t / .5, rx = lerp(30, 82, 1 - Math.pow(1 - k, 2));
+    ctx.strokeStyle = `rgba(110,170,255,${.55 * (1 - k)})`; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.ellipse(CX, RIM + 3, rx, rx * .13, 0, 0, 6.283); ctx.stroke();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+/* ═════════════ UI ═════════════ */
+const numEl = $('num'), statusT = $('statusT'), bar = $('bar');
+const STATUS = [[0, 'Warming up'], [.22, 'Collecting assets'], [.5, 'Polishing pixels'], [.8, 'Almost there'], [1, 'Ready']];
+let curStatus = '', shown = 0;
+function setStatus(p) {
+  let s = STATUS[0][1]; for (const [t, l] of STATUS) if (p >= t) s = l;
+  if (s !== curStatus) { curStatus = s; gsap.fromTo(statusT, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: .35, ease: 'power2.out' }); statusT.textContent = s; }
+}
+
+/* ═════════════ run / sequence ═════════════ */
+let prog = { v: 0 }, master, finishing = false;
+const tick = () => {
+  const dt = Math.min(.05, gsap.ticker.deltaRatio() / 60);
+  // spawn according to progress
+  const want = Math.min(N, Math.floor(prog.v * N + .0001));
+  let guard = 0; while (spawned < want && guard++ < 3) spawn();
+  update(dt);
+  const target = landed / N * 100;
+  shown = lerp(shown, target, 1 - Math.exp(-dt * 14));
+  numEl.textContent = Math.round(shown);
+  bar.style.transform = `scaleX(${clamp(shown / 100, 0, 1)})`;
+  const p = clamp(landed / N, 0, 1); if (!finishing) glowGold.style.opacity = (.12 + .5 * p).toFixed(3); setStatus(p); SFX.humSet(p);
+  render();
+  if (!finishing && landed >= N && coins.every(c => c.state !== 'fall')) finish();
+};
+
+function start(withSound) {
+  finishing = false;
+  resetSim(); shown = 0; curStatus = ''; prog.v = 0;
+  layout();
+  numEl.textContent = '0'; bar.style.transform = 'scaleX(0)'; statusT.textContent = 'Warming up';
+  gsap.set(pre, { clipPath: 'inset(0% 0% 0% 0%)', display: 'block' });
+  pre.classList.remove('is-hidden');
+  gsap.set(layer, { y: 0, scale: 1, opacity: 1 });
+  gsap.set([glowGold], { opacity: 0, scale: 1 });
+  gsap.set(glow, { opacity: .45, scale: 1 });
+  gsap.set(['#page [data-r]'], { clearProps: 'all' });
+  gsap.set('#page [data-r]', { opacity: 0 });
+  gsap.set('.hud', { opacity: 1 });
+  SFX.setMuted(!withSound); syncSndUI();
+  if (withSound) { SFX.init(); SFX.resume(); SFX.humStart(); }
+  if (!ticking) { gsap.ticker.add(tick); ticking = true; }
+  master && master.kill();
+  master = gsap.timeline();
+  master.from(layer, { opacity: 0, duration: .7, ease: 'power2.out' }, 0)
+        .from('.hud', { opacity: 0, y: -8, duration: .7, ease: 'power2.out' }, .1)
+        .to(glow, { opacity: .8, scale: 1.08, duration: 1.6, yoyo: true, repeat: -1, ease: 'sine.inOut' }, 0)
+        .to(prog, { v: 1, duration: DURATION, ease: 'power1.inOut' }, .45);
+}
+
+function finish() {
+  finishing = true; shown = 100; numEl.textContent = '100';
+  SFX.humStop(); SFX.complete();
+  const rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // burst of sparks at the rim
+  for (let i = 0; i < 46; i++) sparks.push({ x: CX + rand(-50, 50), y: RIM + 4, vx: rand(-220, 220), vy: rand(-420, -120), life: 0, max: rand(.5, 1), r: rand(1, 2.6), blue: Math.random() < .45 });
+  ripples.push({ t: 0, x: CX }); setTimeout(() => ripples.push({ t: 0, x: CX }), 120);
+  const t = gsap.timeline({ onComplete: () => { pre.classList.add('is-hidden'); gsap.ticker.remove(tick); ticking = false; } });
+  t.to(glowGold, { opacity: 1, scale: 1.25, duration: .35, ease: 'power2.out' }, 0)
+   .to(glow, { opacity: 1, scale: 1.3, duration: .35, ease: 'power2.out', overwrite: true }, 0)
+   .to(layer, { scale: 1.035, duration: .5, ease: 'power2.out' }, 0)
+   .to([glowGold, glow], { opacity: .55, duration: .6, ease: 'power1.inOut' }, .4)
+   .call(() => { setStatus(1); }, null, 0)
+   .addLabel('open', .95)
+   .call(() => SFX.whoosh(), null, 'open')
+   .to('.hud', { opacity: 0, duration: .35, ease: 'power1.in' }, 'open')
+   .to(layer, { y: rm ? 0 : -H * .1, scale: rm ? 1 : 1.22, duration: 1.1, ease: 'power3.in' }, 'open')
+   .to(pre, { clipPath: 'inset(0% 0% 100% 0%)', duration: 1.05, ease: 'expo.inOut' }, 'open+=.05')
+   .to('#page [data-r]', { opacity: 1, duration: 0 }, 'open+=.45')
+   .from('#page [data-r]', { y: 70, opacity: 0, duration: 1.1, stagger: .1, ease: 'power3.out' }, 'open+=.45');
+}
+
+/* ═════════════ wiring ═════════════ */
+function syncSndUI() {
+  const m = SFX.muted;
+  $('sndl').textContent = m ? 'Sound off' : 'Sound on';
+  $('sw1').style.display = $('sw2').style.display = m ? 'none' : ''; $('sx').style.display = m ? '' : 'none';
+}
+$('snd').addEventListener('click', () => {
+  if (!SFX.on) { SFX.init(); SFX.resume(); SFX.humStart(); SFX.setMuted(false); }
+  else SFX.setMuted(!SFX.muted);
+  syncSndUI();
+});
+const go = async s => {
+  await loadImgs;
+  gsap.to($('gate'), { opacity: 0, duration: .4, onComplete: () => $('gate').style.display = 'none' });
+  start(s);
+};
+$('goSound').onclick = () => go(true);
+$('goQuiet').onclick = () => go(false);
+$('replay').onclick = () => { SFX.humStop(); start(!SFX.muted && SFX.on); };
+layout(); resetSim();
+window.__preloader = { dbg(){return JSON.stringify({maxh:Math.max(...h),ys:coins.map(c=>Math.round(c.y)).sort((a,b)=>a-b).slice(0,8),OY,S,topY:-OY/S-70})}, start, get landed() { return landed; }, get finishing() { return finishing; } };
+})();
+</script>
+</body>
+</html>
