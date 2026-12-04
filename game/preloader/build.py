@@ -8,6 +8,7 @@ gsap = (repo / "node_modules/gsap/dist/gsap.min.js").read_text().replace("</scri
 for k, f in {"JAR": "jar.webp", "FACE": "face.webp", "TILT": "tilt.webp", "ANGLE": "angle.webp", "EDGE": "edge.webp"}.items():
     html = html.replace("{{%s}}" % k, b64(f))
 html = html.replace("{{GSAP}}", gsap)
+html = html.replace("{{MATTER}}", (R / "vendor/matter.min.js").read_text().replace("</script>", "<\\/script>"))
 out = R / "preloader-preview.html"
 out.write_text(html)
 print(out, round(out.stat().st_size / 1024), "KB")

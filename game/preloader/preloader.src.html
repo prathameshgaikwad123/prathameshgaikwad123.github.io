@@ -96,16 +96,16 @@
 </div>
 
 <script>{{GSAP}}</script>
+<script>{{MATTER}}</script>
 <script>
 (() => {
 'use strict';
 /* ═════════════ constants — stage space = the 700×560 jar crop ═════════════ */
 const SW = 700, SH = 560;
 const CX = 350, RIM = 262, FLOOR = 382;
-const SLOT0 = 274, NSLOT = 3, SLOTW = 52;
-const N = 39;                       // coins that fill the jar
-const DURATION = 3.6;               // seconds of the fill (real site: max(this, real load))
-const HC = 44, HALF = 23;                      // coin draw height (stage px)
+const N = 25;                       // coins that fill the jar
+const DURATION = 3.2;               // seconds of the fill (real site: max(this, real load))
+const HC = 34, HALF = 23;                      // coin draw height (stage px)
 const RISE = 7;                     // pile growth per coin
 const G = 2700, V0 = 380;           // gravity / initial speed (stage px)
 
@@ -251,58 +251,81 @@ const SFX = (() => {
   };
 })();
 
-/* ═════════════ coin simulation ═════════════ */
-let plan, coins, sparks, ripples, h, spawned, landed, running, ticking = false, fillFx;
+/* ═════════════ coin simulation: free-fall above the rim, real rigid-body physics (Matter.js) inside the jar ═════════════ */
+const { Engine, Bodies, Body, Composite, Events } = Matter;
+const LW = 270, RW = 430, FLOORY = 388;           // inner glass walls / inner floor (stage px)
+const DIMS = { face: [40, 34], tilt: [44, 21], angle: [44, 12] };   // body size along / across the sprite
+let engine, coins, sparks, ripples, spawned, landed, running, ticking = false, simT, lastEnter, fillFx;
 function resetSim() {
-  coins = []; sparks = []; ripples = []; spawned = 0; landed = 0; fillFx = 0;
-  h = new Float32Array(NSLOT); plan = new Float32Array(NSLOT);
+  coins = []; sparks = []; ripples = []; spawned = 0; landed = 0; simT = 0; lastEnter = 0; fillFx = 0;
+  engine = Engine.create({ enableSleeping: true });
+  engine.gravity.y = 1; engine.gravity.scale = 0.0027;
+  engine.positionIterations = 10; engine.velocityIterations = 8;
+  const glass = { isStatic: true, friction: .35, restitution: .25, label: 'glass' };
+  Composite.add(engine.world, [
+    Bodies.rectangle(CX, FLOORY + 40, 320, 80, glass),
+    Bodies.rectangle(LW - 40, 330, 80, 400, glass),
+    Bodies.rectangle(RW + 40, 330, 80, 400, glass),
+    Bodies.rectangle(LW + 9, FLOORY - 5, 30, 12, { ...glass, angle: -.6 }),      // softly rounded bottom corners
+    Bodies.rectangle(RW - 9, FLOORY - 5, 30, 12, { ...glass, angle: .6 })
+  ]);
+  Events.on(engine, 'collisionStart', ev => {
+    for (const p of ev.pairs) {
+      const A = p.bodyA, B = p.bodyB, ca = A.coin, cb = B.coin; if (!ca && !cb) continue;
+      const rv = Math.hypot(A.velocity.x - B.velocity.x, A.velocity.y - B.velocity.y) * 60 / 100;   // ~ units of 100 px/s
+      if (rv < .9) continue;
+      for (const c of [ca, cb]) if (c && simT - (c.lastTink || -1) > .07) {
+        c.lastTink = simT;
+        const e = clamp(rv / 9, .12, 1), pos = (A.coin === c ? A : B).position;
+        SFX.tink(e, pos.x, landed === 1 && !c.hit); c.hit = true;
+        if (e > .4) for (let i = 0; i < 3; i++) sparks.push({ x: pos.x + rand(-8, 8), y: pos.y - 4, vx: rand(-80, 80), vy: rand(-170, -50), life: 0, max: rand(.2, .45), r: rand(.7, 1.6), blue: Math.random() < .3 });
+      }
+    }
+  });
 }
+const viewOf = c => { const ac = Math.abs(Math.cos(c.ph)); return ac > .74 ? 'face' : ac > .5 ? 'tilt' : 'angle'; };
 
+function pileTops() {                                // top of the pile per third of the jar
+  const t = [FLOORY, FLOORY, FLOORY];
+  for (const c of coins) if (c.body) { const i = clamp(Math.floor((c.body.position.x - LW) / ((RW - LW) / 3)), 0, 2); t[i] = Math.min(t[i], c.body.position.y - 8); }
+  return t;
+}
 function spawn() {
-  const hw = 17;
-  let slot = 0, best = 1e9;
-  for (let i = 0; i < NSLOT; i++) { const v = plan[i] + Math.random() * 7; if (v < best) { best = v; slot = i; } }
-  plan[slot] += RISE;
-  const tx = SLOT0 + SLOTW * (slot + .5) + rand(-7, 7) + ((plan[slot] / RISE) % 2 ? 9 : -9) * (slot === 1 ? 0 : slot === 0 ? -0 : 0) + (slot === 1 ? ((plan[slot] / RISE) % 2 ? 10 : -10) : 0);
-  const topY = -OY / S - 60;                         // just above the visible screen
+  const t = pileTops(); let i = 0; for (let k = 1; k < 3; k++) if (t[k] > t[i]) i = k;   // aim for the emptiest third
+  if (Math.random() < .25) i = Math.floor(Math.random() * 3);
+  const ex = clamp(LW + (RW - LW) * (i + .5) / 3 + rand(-16, 16), 302, 398);
   const c = {
-    state: 'fall', ex: CX + rand(-38, 38), tx, hw,
-    x: 0, y: topY - rand(0, 60), vy: V0 + rand(0, 260), sc: rand(.9, 1.12),
-    rot: rand(-.6, .6), st: [rand(-10, -5), rand(-2, 2), rand(5, 10)].map(o => o), sl: rand(.7, 1.15), spin: rand(-7, 7), ph: rand(0, 6.28), phs: rand(9, 19) * (Math.random() < .5 ? -1 : 1),
-    slot, crossed: false, t: 0, restRot: rand(-1.1, 1.1), restView: Math.random() < .55 ? 'face' : 'tilt', top: 0, bounce: 0
+    state: 'fall', x: ex, y: -OY / S - 60 - rand(0, 50), vy: V0 + rand(0, 260), sc: rand(.92, 1.1),
+    rot: rand(-.5, .5), spin: rand(-6, 6), ph: rand(0, 6.28), phs: rand(9, 19) * (Math.random() < .5 ? -1 : 1),
+    st: [rand(-10, -5), rand(-2, 2), rand(5, 10)], crossed: false, body: null, flip: Math.random() < .5
   };
-  c.x = c.ex; coins.push(c); spawned++;
-  return c;
+  coins.push(c); spawned++;
+}
+function toBody(c) {
+  c.kind = viewOf(c);
+  const [w, h] = DIMS[c.kind];
+  const k = HC / 44 * c.sc, body = Bodies.rectangle(c.x, c.y, w * k, h * k, {
+    chamfer: { radius: Math.min(h * k / 2.4, 5) }, restitution: .22, friction: .5, frictionStatic: .8, frictionAir: .012,
+    density: .003, sleepThreshold: 45, angle: c.rot - Math.PI / 2
+  });
+  body.coin = c;
+  Body.setVelocity(body, { x: rand(-.9, .9), y: Math.min(c.vy, 900) / 60 });
+  Body.setAngularVelocity(body, rand(-.1, .1));
+  Composite.add(engine.world, body);
+  c.body = body; c.state = 'body'; landed++; lastEnter = simT;
+  ripples.push({ t: 0, x: c.x }); SFX.rim(c.x);
 }
 
 function update(dt) {
-  for (const c of coins) {
-    if (c.state === 'fall') {
-      c.vy += G * dt; c.y += c.vy * dt;
-      c.ph += c.phs * dt; c.rot += c.spin * dt;
-      if (!c.crossed && c.y > RIM) { c.crossed = true; ripples.push({ t: 0, x: c.x }); SFX.rim(c.x); }
-      const top = h[c.slot], surf = FLOOR - top - HALF;       // resting centre y
-      if (c.y > RIM + 8) {                                              // drift sideways once inside the body
-        const u = clamp((c.y - RIM - 8) / Math.max(40, surf - RIM - 8), 0, 1);
-        c.x = lerp(c.ex, c.tx, smooth(u));
-      }
-      if (c.y >= surf) {                                                // impact
-        c.state = 'settle'; c.t = 0; c.y = surf; c.top = top; c.layer = top / RISE; c.yy = c.y;
-        const e = clamp(c.vy / 1500, .15, 1);
-        c.bounce = 3 + 7 * e;
-        h[c.slot] = top + RISE;
-        landed++;
-        SFX.tink(e, c.x, landed === 1);
-        for (let i = 0; i < 4; i++) sparks.push({ x: c.x + rand(-10, 10), y: c.y - 8, vx: rand(-90, 90), vy: rand(-200, -60), life: 0, max: rand(.25, .5), r: rand(.8, 1.9), blue: Math.random() < .3 });
-      }
-    } else if (c.state === 'settle') {
-      c.t += dt;
-      const k = Math.exp(-c.t * 9);
-      c.yy = c.y - c.bounce * k * Math.abs(Math.sin(c.t * 24));
-      c.rot = lerp(c.rot, c.restRot, 1 - Math.exp(-dt * 12));
-      c.ph = lerp(c.ph, c.restView === 'face' ? 0 : .6, 1 - Math.exp(-dt * 14));
-      if (c.t > .4) { c.state = 'rest'; c.yy = c.y; }
-    }
+  simT += dt;
+  for (const c of coins) if (c.state === 'fall') {
+    c.vy += G * dt; c.y += c.vy * dt; c.ph += c.phs * dt; c.rot += c.spin * dt;
+    if (c.y > RIM + 6) toBody(c);
+  }
+  const steps = clamp(Math.round(dt * 180), 1, 6);
+  for (let i = 0; i < steps; i++) {
+    Engine.update(engine, 1000 / 180);
+    for (const c of coins) if (c.body) { const v = c.body.velocity, sp = Math.hypot(v.x, v.y); if (sp > 15) Body.setVelocity(c.body, { x: v.x * 15 / sp, y: v.y * 15 / sp }); }
   }
   for (let i = sparks.length - 1; i >= 0; i--) {
     const p = sparks[i]; p.life += dt; p.vy += 620 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
@@ -310,22 +333,23 @@ function update(dt) {
   }
   for (let i = ripples.length - 1; i >= 0; i--) { ripples[i].t += dt; if (ripples[i].t > .5) ripples.splice(i, 1); }
 }
+const settled = () => spawned >= N && coins.every(c => c.body && (c.body.isSleeping || Math.hypot(c.body.velocity.x, c.body.velocity.y) < .12)) || (spawned >= N && simT - lastEnter > 1.6);
 
 /* ═════════════ render ═════════════ */
-function drawCoin(c, alpha = 1) {
+function drawFalling(c) {
   const cs = Math.cos(c.ph), ac = Math.abs(cs);
-  const resting = c.state !== 'fall';
-  const img = resting ? SPR[c.restView] : (ac > .74 ? SPR.face : ac > .5 ? SPR.tilt : ac > .26 ? SPR.angle : SPR.edge);
-  if (!img) return;
+  const img = ac > .74 ? SPR.face : ac > .5 ? SPR.tilt : ac > .26 ? SPR.angle : SPR.edge; if (!img) return;
   const hh = HC * c.sc, ww = img.width / img.height * hh;
+  ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.rot); if (cs < 0) ctx.scale(-1, 1);
+  ctx.drawImage(img, -ww / 2, -hh / 2, ww, hh); ctx.restore();
+}
+function drawResting(c) {
+  const img = SPR[c.kind]; if (!img) return;
+  const hh = HC * c.sc, ww = img.width / img.height * hh, p = c.body.position;
   ctx.save();
-  ctx.globalAlpha = alpha;
-  if (resting) ctx.filter = `brightness(${(.7 + .3 * Math.min(1, c.layer / (N / NSLOT - 1))).toFixed(2)})`;   // deeper coins sit in shadow
-  ctx.translate(c.x, resting ? c.yy : c.y);
-  ctx.rotate(c.rot);
-  if (!resting && cs < 0) ctx.scale(-1, 1);
-  ctx.drawImage(img, -ww / 2, -hh / 2, ww, hh);
-  ctx.restore();
+  ctx.filter = `brightness(${clamp(.72 + .28 * (FLOORY - p.y) / 90, .72, 1).toFixed(2)})`;       // deeper coins sit in shadow
+  ctx.translate(p.x, p.y); ctx.rotate(c.body.angle + Math.PI / 2); if (c.flip) ctx.scale(-1, 1);
+  ctx.drawImage(img, -ww / 2, -hh / 2, ww, hh); ctx.restore();
 }
 
 // thin blue light streaks trailing a falling coin (as in the reference frame)
@@ -348,8 +372,8 @@ function render() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.clearRect(0, 0, W, H);
   ctx.setTransform(DPR * S, 0, 0, DPR * S, DPR * OX, DPR * OY);
-  for (const c of coins) if (c.state !== 'fall') drawCoin(c);
-  for (const c of coins) if (c.state === 'fall') { drawStreaks(c); drawCoin(c); }
+  for (const c of coins) if (c.body) drawResting(c);
+  for (const c of coins) if (c.state === 'fall') { drawStreaks(c); drawFalling(c); }
   ctx.globalCompositeOperation = 'lighter';
   for (const p of sparks) {
     const a = 1 - p.life / p.max; ctx.fillStyle = p.blue ? `rgba(120,180,255,${a})` : `rgba(255,214,110,${a})`;
@@ -386,7 +410,7 @@ const tick = () => {
   bar.style.transform = `scaleX(${clamp(shown / 100, 0, 1)})`;
   const p = clamp(landed / N, 0, 1); if (!finishing) glowGold.style.opacity = (.12 + .5 * p).toFixed(3); setStatus(p); SFX.humSet(p);
   render();
-  if (!finishing && landed >= N && coins.every(c => c.state !== 'fall')) finish();
+  if (!finishing && settled()) finish();
 };
 
 function start(withSound) {
