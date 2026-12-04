@@ -4141,3 +4141,15 @@ img, video, svg { margin-inline: auto; }
 .shelf { width: auto; }
 .shelf__row { justify-content: center; }
 .contact__cols { margin-top: clamp(2rem, 5vw, 4rem); }
+
+/* Keep centred children inside the viewport on narrow screens. */
+.grid > * { min-width: 0; max-width: 100%; }
+.sub, .practice, .sub__head, .chart, .chart__scroll { width: 100%; min-width: 0; max-width: 100%; }
+.sub__title, .practice__copy { max-width: 100%; }
+.chart__scroll { overflow-x: auto; }
+.cap, .chart .cap { flex-wrap: wrap; justify-content: center; text-align: center; }
+
+/* Case-study "explore" header and tabs, centred. */
+.gem-explore__head { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 0.75rem; }
+.gem-tabs { justify-content: center; }
+@media (max-width: 47.99rem) { .gem-tabs { justify-content: flex-start; } }
