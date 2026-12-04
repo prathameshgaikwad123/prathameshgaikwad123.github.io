@@ -512,7 +512,10 @@ export function mountPreloader(hostEl, callbacks = {}) {
     gsap.set([jarParts[0], jarParts[1], jarParts[2], jarParts[3]], { opacity: 0 });
     stage.style.visibility = 'visible';
     master = gsap.timeline();
-    master.to([jarParts[0], jarParts[1], jarParts[2], jarParts[3]], { opacity: 1, duration: .6, ease: 'power2.out' }, .25)
+    /* the front glass is meant to stay a little see-through (78%) so the coins read as inside the jar; fading it
+       to a full 1 is what made them look as if they were behind it */
+    master.to([jarParts[0], jarParts[2], jarParts[3]], { opacity: 1, duration: .6, ease: 'power2.out' }, .25)
+          .to(jarParts[1], { opacity: .78, duration: .6, ease: 'power2.out' }, .25)
           .fromTo(hudEls, { opacity: 0, y: -8 }, { opacity: 1, y: 0, duration: .6, ease: 'power2.out' }, .35)
           .fromTo(glow, { opacity: 0, scale: 1 }, { opacity: .3, duration: .8, ease: 'power2.out' }, .2)
           .fromTo(glow, { opacity: .3, scale: 1 }, { opacity: .5, scale: 1.06, duration: 1.6, yoyo: true, repeat: -1, ease: 'sine.inOut' }, 1.0)
