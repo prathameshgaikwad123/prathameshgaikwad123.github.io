@@ -130,8 +130,8 @@
 /* ═════════════ constants — stage space = the 700×560 jar crop ═════════════ */
 const SW = 700, SH = 560;
 const CX = 350, RIM = 262, FLOOR = 382;
-const N = 64;                       // coins that fill the jar
-const DURATION = 4.2;               // seconds of the fill (real site: max(this, real load))
+const N = 100;                       // coins that fill the jar
+const DURATION = 5.4;               // seconds of the fill (real site: max(this, real load))
 const HC = 34, HALF = 23;                      // coin draw height (stage px)
 const RISE = 7;                     // pile growth per coin
 const G = 2700, V0 = 380;           // gravity / initial speed (stage px)
@@ -232,6 +232,12 @@ const SFX = (() => {
     },
     // coin passes the glass rim — soft airy tick
     rim(x = CX) { if (!ac) return; const t = ac.currentTime; bell(t, rand(5200, 6400), { gain: .035, decay: .09, ratios: [1, 2.9], amps: [1, .4], pan: (x - CX) / 120, send: .3 }); },
+    // a coin that lands flat on the table rocks to a stop: ticks that speed up and fade
+    rattle(e = .6, x = CX) {
+      if (!ac) return; const t0 = ac.currentTime, pan = (x - CX) / 220; let t = t0 + .05, gap = .1;
+      for (let i = 0; i < 6; i++) { bell(t, rand(3200, 4600), { gain: (.05 + .05 * e) * (1 - i * .13), decay: .05, ratios: [1, 2.4], amps: [1, .45], pan, send: .15 }); t += gap; gap *= .72; }
+    },
+    glint() { if (!ac || voices > 18) return; const t = ac.currentTime; bell(t, rand(6800, 9200), { gain: .022, decay: .18, ratios: [1, 1.5], amps: [1, .5], pan: rand(-.5, .5), send: .5 }); },
     // rising loading hum that follows progress
     humStart() {
       if (!ac || hum) return;
@@ -288,9 +294,9 @@ const SFX = (() => {
 const { Engine, Bodies, Body, Composite, Events } = Matter;
 const LW = 271, RW = 429, FLOORY = 428;           // inner glass walls / inner floor (stage px)
 const DIMS = { face: [40, 34], tilt: [44, 21], angle: [44, 12] };   // body size along / across the sprite
-let flares, dust, rimGlow = 0, pulseV = 0, shake = 0, engine, coins, sparks, ripples, spawned, landed, running, ticking = false, simT, lastEnter, fillFx;
+let glints, flares, dust, rimGlow = 0, pulseV = 0, shake = 0, engine, coins, sparks, ripples, spawned, landed, running, ticking = false, simT, lastEnter, fillFx;
 function resetSim() {
-  flares = []; rimGlow = 0; pulseV = 0; shake = 0;
+  glints = []; flares = []; rimGlow = 0; pulseV = 0; shake = 0;
   dust = Array.from({ length: 46 }, () => ({ x: rand(140, 560), y: rand(110, 450), vx: rand(-4, 4), vy: rand(-16, -5), r: rand(.5, 1.3), ph: rand(0, 6.28), sp: rand(.8, 2.2), blue: Math.random() < .7 }));
   coins = []; sparks = []; ripples = []; spawned = 0; landed = 0; simT = 0; lastEnter = 0; fillFx = 0;
   engine = Engine.create({ enableSleeping: true });
@@ -314,6 +320,9 @@ function resetSim() {
         const sp = (p.collision.supports && p.collision.supports[0]) || (ca || cb).body.position, e = clamp(rv / 9, .15, 1);
         flares.push({ x: sp.x, y: sp.y, t: 0, e, vert: gl.label === 'wall' });
         pulseV = Math.min(1, pulseV + e * .22); shake = Math.min(2.4, shake + e * 1.5);
+      }
+      if (gl && gl.position.y > 440) for (const c of [ca, cb]) if (c && c.spilled && rv > 1.3 && simT - (c.wobStart ?? -9) > .35) {
+        c.wobStart = simT; c.wobA = clamp(rv * .05, .14, .5); SFX.rattle(clamp(rv / 9, .2, 1), c.body.position.x);
       }
       for (const c of [ca, cb]) if (c && simT - (c.lastTink || -1) > .07) {
         c.lastTink = simT;
@@ -372,10 +381,16 @@ function update(dt) {
   simT += dt;
   rimGlow *= Math.exp(-dt * 4.5); pulseV *= Math.exp(-dt * 3.2); shake *= Math.exp(-dt * 10);
   for (let i = flares.length - 1; i >= 0; i--) { flares[i].t += dt; if (flares[i].t > .45) flares.splice(i, 1); }
+  for (let i = glints.length - 1; i >= 0; i--) { glints[i].t += dt; if (glints[i].t > glints[i].life) glints.splice(i, 1); }
+  if (Math.random() < dt * 4 && coins.length) {                         // a glint catches a coin that's resting in the light
+    const c = coins[Math.floor(Math.random() * coins.length)];
+    if (c.body && c.body.position.y < FLOORY + 4) { glints.push({ x: c.body.position.x + rand(-9, 9), y: c.body.position.y + rand(-5, 5), t: 0, life: rand(.35, .55), size: rand(9, 17) }); if (Math.random() < .35) SFX.glint(); }
+  }
   for (const d of dust) { d.x += d.vx * dt; d.y += d.vy * dt; d.ph += d.sp * dt; if (d.y < 100) { d.y = 450; d.x = rand(140, 560); } }
   for (const c of coins) if (c.body && !c.spilled && (c.body.position.x < LW - 3 || c.body.position.x > RW + 3) && c.body.position.y > RIM - 40) spill(c);
   for (const c of coins) if (c.state === 'fall') {
-    c.vy += G * dt; c.y += c.vy * dt; c.ph += c.phs * dt; c.rot += c.spin * dt;
+    const ac0 = Math.abs(Math.cos(c.ph)); c.vy += G * dt; c.y += c.vy * dt; c.ph += c.phs * dt; c.rot += c.spin * dt;
+    if (ac0 < .72 && Math.abs(Math.cos(c.ph)) >= .72 && c.y > -OY / S + 30 && Math.random() < .55) { glints.push({ x: c.x + rand(-8, 8), y: c.y + rand(-10, 10), t: 0, life: rand(.28, .42), size: rand(11, 20) }); if (Math.random() < .3) SFX.glint(); }
     if (c.y > RIM + 6) toBody(c);
   }
   const steps = clamp(Math.round(dt * 180), 1, 6);
@@ -399,12 +414,27 @@ function drawFalling(c) {
   ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.rot); if (cs < 0) ctx.scale(-1, 1);
   ctx.drawImage(img, -ww / 2, -hh / 2, ww, hh); ctx.restore();
 }
+const shadowSpr = (() => { const k = document.createElement('canvas'); k.width = k.height = 64; const g = k.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, 'rgba(0,0,10,.62)'); r.addColorStop(.55, 'rgba(0,0,10,.28)'); r.addColorStop(1, 'rgba(0,0,10,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return k; })();
+function drawShadow(c) {                              // soft contact shadow: on the table and between stacked coins
+  const p = c.body.position, hh = HC * c.sc, ww = SPR[c.kind].width / SPR[c.kind].height * hh * (c.squash || 1);
+  const ground = c.spilled && p.y > FLOORY - 14;
+  ctx.save(); ctx.translate(p.x + (ground ? 0 : 2), p.y + (ground ? 5 : 4)); ctx.rotate(ground ? 0 : c.body.angle);
+  const L = (ground ? hh * 1.05 : hh * .95), T = (ground ? 8 : Math.min(ww, hh) + 9);
+  ctx.globalAlpha = ground ? .9 : .7; ctx.drawImage(shadowSpr, -L * .62, -T * .62, L * 1.24, T * 1.24); ctx.restore();
+}
 function drawResting(c) {
   const img = SPR[c.kind]; if (!img) return;
-  const hh = HC * c.sc, ww = img.width / img.height * hh * (c.squash || 1), p = c.body.position;
+  drawShadow(c);
+  let wob = 0, sq = 1;
+  if (c.wobStart !== undefined) {                      // a coin rocking on the table: swings faster and faster as it dies away
+    const t = simT - c.wobStart, ph = 12 * t + 46 * t * t, dec = Math.exp(-t * 3.4);
+    if (dec > .03) { wob = c.wobA * dec * Math.sin(ph); sq = 1 + .5 * Math.abs(Math.sin(ph)) * dec * c.wobA * 2.2; }
+  }
+  const hh = HC * c.sc, ww = img.width / img.height * hh * (c.squash || 1) * sq, p = c.body.position;
   ctx.save();
   ctx.filter = `brightness(${clamp(.72 + .28 * (FLOORY - p.y) / 90, .72, 1).toFixed(2)})`;       // deeper coins sit in shadow
-  ctx.translate(p.x, p.y); ctx.rotate(c.body.angle + Math.PI / 2); if (c.flip) ctx.scale(-1, 1);
+  ctx.translate(p.x, p.y + (wob ? Math.abs(wob) * 5 : 0)); ctx.rotate(c.body.angle + Math.PI / 2 + wob); if (c.flip) ctx.scale(-1, 1);
   ctx.drawImage(img, -ww / 2, -hh / 2, ww, hh); ctx.restore();
 }
 
@@ -460,6 +490,17 @@ function renderFx() {
     const g = fx.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(235,245,255,${a})`); g.addColorStop(.45, `rgba(110,170,255,${a * .55})`); g.addColorStop(1, 'rgba(60,120,255,0)');
     fx.save(); fx.translate(f.x, f.y); fx.scale(rx * (1 + k * .5), ry * (1 + k * .5)); fx.fillStyle = g;
     fx.beginPath(); fx.arc(0, 0, 1, 0, 6.283); fx.fill(); fx.restore();
+  }
+  for (const gl of glints) {                                              // star-shaped glints on the gold
+    const k = gl.t / gl.life, sc = (k < .3 ? k / .3 : 1 - (k - .3) / .7), a = sc, L = gl.size * sc;
+    if (L <= .2) continue;
+    const rg = fx.createRadialGradient(gl.x, gl.y, 0, gl.x, gl.y, L * .55); rg.addColorStop(0, `rgba(255,250,225,${.85 * a})`); rg.addColorStop(1, 'rgba(255,215,120,0)');
+    fx.fillStyle = rg; fx.beginPath(); fx.arc(gl.x, gl.y, L * .55, 0, 6.283); fx.fill();
+    for (const [ang, len] of [[0, 1], [Math.PI / 2, 1], [Math.PI / 4, .55], [-Math.PI / 4, .55]]) {
+      fx.save(); fx.translate(gl.x, gl.y); fx.rotate(ang);
+      const lg = fx.createLinearGradient(-L * len, 0, L * len, 0); lg.addColorStop(0, 'rgba(255,240,200,0)'); lg.addColorStop(.5, `rgba(255,252,235,${a})`); lg.addColorStop(1, 'rgba(255,240,200,0)');
+      fx.strokeStyle = lg; fx.lineWidth = .9; fx.beginPath(); fx.moveTo(-L * len, 0); fx.lineTo(L * len, 0); fx.stroke(); fx.restore();
+    }
   }
   fx.globalCompositeOperation = 'source-over';
 }
