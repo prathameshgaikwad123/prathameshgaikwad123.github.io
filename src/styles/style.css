@@ -4166,11 +4166,26 @@ img, video, svg { margin-inline: auto; }
 .page-foot__inner, .site-foot { justify-content: center; text-align: center; }
 .case-next__label::before { display: none; }
 
-/* Menu drawer, centred. */
-.menu__list { align-items: center; text-align: center; }
-.menu__link { justify-content: center; text-align: center; }
-.menu__foot { justify-content: center; text-align: center; }
-.menu__col { align-items: center; }
-.menu__links { align-items: center; }
-.menu__small { justify-content: center; }
-.menu__wall-says { text-align: center; }
+/* Menu drawer: left-aligned, links in two columns. */
+.menu__col { align-items: flex-start; text-align: left; }
+.menu__links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.625rem 1.5rem; width: 100%; }
+.menu__small { justify-content: flex-start; }
+
+/* Contact: Areas of interest and Elsewhere side by side. */
+.contact__cols {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: clamp(1.5rem, 5vw, 4rem);
+    width: 100%;
+    max-width: 40rem;
+    margin-inline: auto;
+    text-align: left;
+}
+.contact__cols > * { max-width: none; width: auto; }
+.contact__interests, .contact__links { align-items: flex-start; text-align: left; justify-content: flex-start; }
+.contact__links { display: flex; flex-direction: column; }
+.contact__cols, .contact__cols * { text-align: left; }
+.contact__cols li, .contact__cols a, .contact__cols span { justify-content: flex-start; }
+.contact__label, .menu__col .eyebrow, .menu__col, .menu__col * { text-align: left; justify-content: flex-start; }
+.menu__col .eyebrow { margin-inline: 0; align-self: flex-start; }
