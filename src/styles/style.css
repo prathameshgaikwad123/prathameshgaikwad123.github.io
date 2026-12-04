@@ -4499,3 +4499,20 @@ img, video { margin-inline: auto; }
 .js .hero__scroll.is-cue { opacity: 1; pointer-events: auto; }
 .js .hero__scroll:not(.is-cue) .hero__tri,
 .js .hero__scroll:not(.is-cue) .hero__shadow { animation-play-state: paused; }
+
+/* ====== DESKTOP: centred paragraphs use the width instead of a narrow column ====== */
+@media (min-width: 62em) {
+    .case-hero__lead,
+    .grid > .case-hero__lead { max-width: 54rem !important; }
+    .about__lede { max-width: 46rem; }
+    .practice__copy { max-width: 52rem; }
+    .grid > .quests__lead { max-width: 52rem; }
+    .prose, .about__prose, .about__body > .prose { max-width: 50rem; }
+    .gem-panel__text { max-width: 56rem; }
+    .case-block__note { max-width: 50rem; margin-inline: auto; }
+}
+@media (min-width: 62em) {
+    .about__body > .about__text { max-width: 50rem; }
+    .case-block__body { max-width: 52rem; }
+    .case-block__body--wide { max-width: none; }
+}
