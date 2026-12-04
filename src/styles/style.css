@@ -4523,3 +4523,9 @@ img, video { margin-inline: auto; }
     .case-facts__item { flex: 1 1 0; min-width: 0; }
 }
 @media (min-width: 62em) { .case-facts__item:first-child { flex-grow: 1.6; } }
+
+/* Tablet: facts wrap 3 + 2 and the short last row stays centred (no orphan at the left). */
+@media (min-width: 48em) and (max-width: 61.99em) {
+    .case-facts { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; }
+    .case-facts__item { flex: 0 1 33.333%; min-width: 11rem; padding-inline: 1rem; }
+}
