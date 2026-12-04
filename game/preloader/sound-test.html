@@ -1,0 +1,172 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Preloader sounds</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;background:#07090f;color:#e8ecf5;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:24px 16px 60px}
+main{max-width:640px;margin:0 auto}
+h1{font-size:22px;font-weight:600;margin:0 0 4px}
+p.lead{color:#9aa4b8;margin:0 0 22px;font-size:14px}
+.row{display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid #1b2030}
+.row b{display:block;font-weight:600}
+.row span{display:block;color:#8a94a8;font-size:13px}
+button{flex:none;min-width:84px;padding:11px 16px;border-radius:999px;border:0;background:#2f7bff;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+button:active{transform:scale(.97)}
+button.alt{background:#222a3d}
+.row div{flex:1}
+</style></head><body><main>
+<h1>Preloader sounds</h1>
+<p class="lead">Every sound is made live in the browser, with no audio files. Tap a button to hear it. Turn your volume up a little.</p>
+<div id="list"></div>
+</main>
+<script>
+/* The preloader's sound. Everything is synthesised with the Web Audio API,
+   so there is no audio file to download: inharmonic sine partials for the
+   metallic coin tinks, a glassy ting, a rising hum that follows the fill, a
+   chime when the jar is full and a whoosh as the curtain lifts.
+
+   Browsers will not start audio before the visitor has done something on
+   the page, so nothing here creates the AudioContext until it is asked to,
+   which the engine only does after a tap, a key press or the sound button. */
+
+const CX = 350;
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+const SFX = (() => {
+  let ac = null, master, wet, hum = null, muted = false, voices = 0, noiseBuf, cap = 22;
+  function init() {
+    if (ac) return;
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    master = ac.createGain(); master.gain.value = muted ? 0 : 0.9;
+    const comp = ac.createDynamicsCompressor();
+    comp.threshold.value = -16; comp.ratio.value = 6; comp.attack.value = 0.003; comp.release.value = 0.15;
+    master.connect(comp); comp.connect(ac.destination);
+    // small bright "room" reverb from generated noise
+    const len = ac.sampleRate * 1.3, ir = ac.createBuffer(2, len, ac.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
+    const conv = ac.createConvolver(); conv.buffer = ir;
+    wet = ac.createGain(); wet.gain.value = 0.55; wet.connect(conv); conv.connect(master);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate * 1.5, ac.sampleRate);
+    const nd = noiseBuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  }
+  const out = (node, pan = 0, send = 0.25) => {
+    let n = node;
+    if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); n.connect(p); n = p; }
+    n.connect(master);
+    const s = ac.createGain(); s.gain.value = send; n.connect(s); s.connect(wet);
+  };
+  // bell-ish inharmonic partial stack
+  function bell(t, f, { gain = .2, decay = .25, ratios = [1, 2.32, 4.25, 6.63], amps = [1, .5, .28, .14], pan = 0, send = .25, attack = .0015 }) {
+    ratios.forEach((r, i) => {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'sine'; o.frequency.value = f * r;
+      const d = decay / (1 + i * .55);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(gain * amps[i], t + attack);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); out(g, pan, send);
+      o.start(t); o.stop(t + d + .05);
+    });
+  }
+  function click(t, f = 5200, gain = .12, dur = .012, pan = 0) {
+    const s = ac.createBufferSource(); s.buffer = noiseBuf;
+    const b = ac.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = 1.2;
+    const g = ac.createGain(); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(b); b.connect(g); out(g, pan, .1); s.start(t, Math.random()); s.stop(t + dur + .02);
+  }
+  return {
+    setCap(n) { cap = n; },
+    init, get on() { return !!ac; },
+    resume() { return ac && ac.state !== 'running' ? ac.resume() : Promise.resolve(); },
+    setMuted(m) { muted = m; if (ac) master.gain.setTargetAtTime(m ? 0 : .9, ac.currentTime, .05); },
+    get muted() { return muted; },
+    // coin hits the pile / glass — v 0..1 energy, x stage x for panning
+    tink(v = 1, x = CX, first = false) {
+      if (!ac || voices > cap) return;
+      voices++; setTimeout(() => voices--, 220);
+      const t = ac.currentTime, pan = (x - CX) / 120;
+      const f = first ? 1650 : rand(2300, 3900);
+      bell(t, f, { gain: (.1 + .1 * v) * (first ? 1.5 : 1), decay: first ? .9 : rand(.12, .26), pan, send: first ? .5 : .22,
+                   ratios: first ? [1, 2.0, 2.76, 5.4] : [1, 2.32, 4.25, 6.63] });
+      click(t, rand(4500, 7500), .09 + .08 * v, .01, pan);
+    },
+    // coin passes the glass rim — soft airy tick
+    rim(x = CX) { if (!ac) return; const t = ac.currentTime; bell(t, rand(5200, 6400), { gain: .035, decay: .09, ratios: [1, 2.9], amps: [1, .4], pan: (x - CX) / 120, send: .3 }); },
+    // a coin that lands flat on the table rocks to a stop: ticks that speed up and fade
+    rattle(e = .6, x = CX) {
+      if (!ac) return; const t0 = ac.currentTime, pan = (x - CX) / 220; let t = t0 + .05, gap = .1;
+      for (let i = 0; i < 6; i++) { bell(t, rand(3200, 4600), { gain: (.05 + .05 * e) * (1 - i * .13), decay: .05, ratios: [1, 2.4], amps: [1, .45], pan, send: .15 }); t += gap; gap *= .72; }
+    },
+    glint() { if (!ac || voices > cap - 4) return; const t = ac.currentTime; bell(t, rand(6800, 9200), { gain: .022, decay: .18, ratios: [1, 1.5], amps: [1, .5], pan: rand(-.5, .5), send: .5 }); },
+    // rising loading hum that follows progress
+    humStart() {
+      if (!ac || hum) return;
+      const t = ac.currentTime, g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(.05, t + .8);
+      const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500; lp.Q.value = 3;
+      const o1 = ac.createOscillator(), o2 = ac.createOscillator(), o3 = ac.createOscillator();
+      o1.type = 'sine'; o2.type = 'triangle'; o3.type = 'sawtooth'; o3.detune.value = 7;
+      const mix = ac.createGain(); mix.gain.value = 1;
+      const g3 = ac.createGain(); g3.gain.value = .25;
+      o1.connect(mix); o2.connect(mix); o3.connect(g3); g3.connect(mix); mix.connect(lp); lp.connect(g); out(g, 0, .35);
+      const sh = ac.createBufferSource(); sh.buffer = noiseBuf; sh.loop = true;
+      const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 6500;
+      const sg = ac.createGain(); sg.gain.value = 0.0001; sh.connect(hp); hp.connect(sg); out(sg, 0, .2);
+      [o1, o2, o3, sh].forEach(n => n.start(t));
+      hum = { o1, o2, o3, g, lp, sh, sg };
+      this.humSet(0);
+    },
+    humSet(p) {
+      if (!hum) return; const t = ac.currentTime, f = 74 + 190 * Math.pow(p, 1.15);
+      hum.o1.frequency.setTargetAtTime(f, t, .08); hum.o2.frequency.setTargetAtTime(f * 2.005, t, .08); hum.o3.frequency.setTargetAtTime(f * .5, t, .08);
+      hum.lp.frequency.setTargetAtTime(380 + 2600 * p, t, .08);
+      hum.g.gain.setTargetAtTime(.045 + .06 * p, t, .1);
+      hum.sg.gain.setTargetAtTime(.002 + .018 * p, t, .1);
+    },
+    humStop() {
+      if (!hum) return; const t = ac.currentTime, h = hum; hum = null;
+      h.g.gain.cancelScheduledValues(t); h.g.gain.setTargetAtTime(0.0001, t, .12); h.sg.gain.setTargetAtTime(0.0001, t, .1);
+      setTimeout(() => [h.o1, h.o2, h.o3, h.sh].forEach(n => { try { n.stop(); } catch (e) {} }), 900);
+    },
+    // jar is full: thump + glassy arpeggio
+    complete() {
+      if (!ac) return; const t = ac.currentTime;
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(42, t + .4);
+      g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.5, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + .55);
+      o.connect(g); out(g, 0, .08); o.start(t); o.stop(t + .6);
+      [1046.5, 1318.5, 1568, 2093, 2637].forEach((f, i) =>
+        bell(t + .04 + i * .075, f, { gain: .13, decay: 1.5, ratios: [1, 2.01, 3.0, 4.2], amps: [1, .35, .18, .08], pan: (i - 2) * .25, send: .55 }));
+      click(t, 3000, .18, .05);
+    },
+    // hand the audio device back once the tails have rung out
+    dispose() {
+      this.humStop(); const a = ac; if (!a) return; ac = null;
+      setTimeout(() => { try { a.close(); } catch (e) { /* already closed */ } }, 3200);
+    },
+    // curtain lifts
+    whoosh() {
+      if (!ac) return; const t = ac.currentTime;
+      const s = ac.createBufferSource(); s.buffer = noiseBuf;
+      const b = ac.createBiquadFilter(); b.type = 'bandpass'; b.Q.value = .9;
+      b.frequency.setValueAtTime(260, t); b.frequency.exponentialRampToValueAtTime(5200, t + .95);
+      const g = ac.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.34, t + .45); g.gain.exponentialRampToValueAtTime(.0001, t + 1.15);
+      s.connect(b); b.connect(g); out(g, 0, .3); s.start(t, 0); s.stop(t + 1.25);
+    }
+  };
+})();
+
+const L=[
+ ['Coin hits the pile','The metallic tink when a coin lands on other coins. Pitch changes a little each time.',[['Soft',()=>SFX.tink(.25,350)],['Hard',()=>SFX.tink(1,350)],['Burst of 8',()=>{for(let i=0;i<8;i++)setTimeout(()=>SFX.tink(.3+Math.random()*.7,350+(Math.random()-.5)*160),i*90)}]]],
+ ['First coin in the jar','A deeper, longer ring that plays once, for the very first coin.',[['Play',()=>SFX.tink(.8,350,true)]]],
+ ['Coin crosses the rim','A soft airy tick as a coin passes the lip of the jar.',[['Play',()=>SFX.rim(350)]]],
+ ['Coin rocks on the table','A spilled coin settling: ticks that speed up and fade.',[['Soft',()=>SFX.rattle(.3,350)],['Strong',()=>SFX.rattle(1,350)]]],
+ ['Glint','A tiny high sparkle when light catches the gold.',[['Play',()=>SFX.glint()],['Three',()=>{[0,160,330].forEach(t=>setTimeout(()=>SFX.glint(),t))}]]],
+ ['Loading hum','A low rising tone that follows the percentage. Here it climbs from 0 to 100 over 5 seconds.',[['Play 5s',()=>{SFX.humStart();const t0=performance.now();const i=setInterval(()=>{const p=Math.min(1,(performance.now()-t0)/5000);SFX.humSet(p);if(p>=1){clearInterval(i);SFX.humStop()}},50)}],['Stop',()=>SFX.humStop()]]],
+ ['Jar is full','A deep thump then a bright glassy chime run, when the jar reaches the top.',[['Play',()=>SFX.complete()]]],
+ ['Curtain lifts','A rising whoosh as the black curtain lifts off the site.',[['Play',()=>SFX.whoosh()]]],
+ ['Whole thing','All of it in order, about 8 seconds: hum, coins, full, whoosh.',[['Play all',()=>{SFX.humStart();const t0=performance.now();const i=setInterval(()=>{const p=Math.min(1,(performance.now()-t0)/5400);SFX.humSet(p);if(p>=1){clearInterval(i)}},50);for(let k=0;k<30;k++)setTimeout(()=>{SFX.tink(.3+Math.random()*.7,350+(Math.random()-.5)*160);if(Math.random()<.3)SFX.glint()},400+k*165);setTimeout(()=>{SFX.humStop();SFX.complete()},6000);setTimeout(()=>SFX.whoosh(),7000)}]]]
+];
+const list=document.getElementById('list');
+for(const [name,desc,btns] of L){const r=document.createElement('div');r.className='row';r.innerHTML='<div><b></b><span></span></div>';r.querySelector('b').textContent=name;r.querySelector('span').textContent=desc;
+ btns.forEach(([t,fn],i)=>{const b=document.createElement('button');b.textContent=t;if(i)b.className='alt';b.onclick=()=>{SFX.init();SFX.setMuted(false);SFX.resume();fn()};r.appendChild(b)});list.appendChild(r)}
+</script></body></html>
