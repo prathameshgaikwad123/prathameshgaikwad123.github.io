@@ -25,10 +25,17 @@
   .pre{position:fixed;inset:0;z-index:50;background:#000;clip-path:inset(0 0 0 0);overflow:hidden;will-change:clip-path}
   .pre.is-hidden{display:none}
   .layer{position:absolute;inset:0;transform-origin:50% 50%;will-change:transform}
-  .jar,.jar:not(.jar--front){-webkit-mask-image:radial-gradient(ellipse 92% 96% at 50% 58%,#000 72%,transparent 100%);mask-image:radial-gradient(ellipse 92% 96% at 50% 58%,#000 72%,transparent 100%)}
-  .jar:not(.jar--front){-webkit-mask-image:linear-gradient(to bottom,#000 74%,transparent 97%);mask-image:linear-gradient(to bottom,#000 74%,transparent 97%)}
-  .jar--front{position:absolute;background:url("{{JAR}}") center/100% 100% no-repeat;pointer-events:none}
-  .jar--front{mix-blend-mode:screen;opacity:.6;-webkit-mask-composite:source-in;mask-composite:intersect;-webkit-mask-image:linear-gradient(to bottom,#000 74%,transparent 97%),radial-gradient(ellipse 42% 46% at 50% 60%,#000 50%,transparent 100%);mask-image:linear-gradient(to bottom,#000 74%,transparent 97%),radial-gradient(ellipse 42% 46% at 50% 60%,#000 50%,transparent 100%)}
+  :root{--front:url("{{FRONT}}")}
+  .jar,.front,.sweep,.glassfx,.rimglow,.pulse{position:absolute;pointer-events:none}
+  .jar{background:url("{{JAR}}") center/100% 100% no-repeat;-webkit-mask-image:linear-gradient(to bottom,#000 74%,transparent 97%);mask-image:linear-gradient(to bottom,#000 74%,transparent 97%)}
+  .front{background:var(--front) center/100% 100% no-repeat;opacity:.78}                       /* glass highlights in FRONT of the coins */
+  .sweep{-webkit-mask:var(--front) center/100% 100% no-repeat;mask:var(--front) center/100% 100% no-repeat;mix-blend-mode:screen;
+         background:linear-gradient(104deg,transparent 40%,rgba(255,255,255,.95) 50%,transparent 60%) 120% 0/280% 100% no-repeat;animation:sweep 5.2s cubic-bezier(.5,0,.3,1) infinite}
+  @keyframes sweep{0%,18%{background-position:120% 0}72%,100%{background-position:-20% 0}}
+  .rimglow{border-radius:50%;mix-blend-mode:screen;background:radial-gradient(closest-side,rgba(190,225,255,.95),rgba(70,140,255,.35) 55%,transparent 100%);opacity:.25}
+  .pulse{border-radius:50%;mix-blend-mode:screen;background:radial-gradient(closest-side,rgba(80,150,255,.55),rgba(40,100,255,.12) 60%,transparent 100%);opacity:0}
+  .cam{position:absolute;inset:0;will-change:transform}
+  .glassfx text{font-family:"Google Sans","Product Sans",system-ui,sans-serif}
   .glow{position:absolute;pointer-events:none;border-radius:50%;mix-blend-mode:screen;
         background:radial-gradient(closest-side,rgba(60,130,255,.45),rgba(30,80,255,.12) 55%,transparent 100%);opacity:.3}
   .glow--gold{background:radial-gradient(closest-side,rgba(255,200,80,.6),rgba(255,160,40,.15) 55%,transparent 100%);opacity:0}
@@ -71,14 +78,43 @@
 
 <!-- the preloader -->
 <section class="pre" id="pre" aria-label="Loading">
-  <div class="layer" id="layer">
+  <div class="cam" id="cam"><div class="layer" id="layer">
     <div class="glow" id="glow"></div>
     <div class="glow glow--gold" id="glowGold"></div>
+    <div class="pulse" id="pulse"></div>
     <div class="jar" id="jar"></div>
     <canvas id="cv"></canvas>
-    <div class="jar jar--front" id="jarFront"></div>
+    <div class="rimglow" id="rimglow"></div>
+    <div class="front" id="front"></div>
+    <svg class="glassfx" id="glassfx" viewBox="0 0 700 560" aria-hidden="true">
+      <defs>
+        <linearGradient id="gv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".22" stop-color="#fff" stop-opacity=".6"/><stop offset=".78" stop-color="#cfe4ff" stop-opacity=".4"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      </defs>
+      <!-- softbox reflections running down the glass -->
+      <rect x="276" y="312" width="13" height="104" rx="6.5" fill="url(#gv)" opacity=".85"/>
+      <rect x="294" y="322" width="3.2" height="84" rx="1.6" fill="url(#gv)" opacity=".55"/>
+      <rect x="412" y="318" width="6" height="96" rx="3" fill="url(#gv)" opacity=".5"/>
+      <rect x="421" y="330" width="2.4" height="70" rx="1.2" fill="url(#gv)" opacity=".4"/>
+      <!-- lip highlight + glass thickness lines -->
+      <path d="M284 266 Q350 254 416 266" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M296 270 Q350 262 404 270" fill="none" stroke="#9ec8ff" stroke-opacity=".45" stroke-width="1"/>
+      <path d="M272 316 V404" stroke="#fff" stroke-opacity=".3" stroke-width="1"/><path d="M428 316 V404" stroke="#fff" stroke-opacity=".22" stroke-width="1"/>
+      <!-- tiny air bubbles trapped in the glass -->
+      <g fill="#fff" fill-opacity=".55"><circle cx="268.5" cy="352" r="1.1"/><circle cx="267.6" cy="366" r=".7"/><circle cx="431.5" cy="338" r=".9"/><circle cx="432" cy="388" r="1.2"/><circle cx="270" cy="400" r=".6"/></g>
+      <!-- printed label on the front of the jar -->
+      <g transform="translate(350 366)">
+        <rect x="-49" y="-23" width="98" height="46" rx="7" fill="#fff" fill-opacity=".085" stroke="#fff" stroke-opacity=".6" stroke-width=".9"/>
+        <rect x="-45" y="-19" width="90" height="38" rx="5" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width=".5"/>
+        <text y="-5.5" text-anchor="middle" font-size="9" font-weight="500" letter-spacing="2.6" fill="#fff" fill-opacity=".92">PRATHAMESH</text>
+        <text y="6" text-anchor="middle" font-size="9" font-weight="500" letter-spacing="2.6" fill="#fff" fill-opacity=".92">GAIKWAD</text>
+        <line x1="-30" x2="30" y1="11.5" y2="11.5" stroke="#ffd15a" stroke-opacity=".85" stroke-width=".6"/>
+        <text y="17.5" text-anchor="middle" font-size="4.6" letter-spacing="2.2" fill="#fff" fill-opacity=".72">PORTFOLIO · 2026</text>
+      </g>
+    </svg>
+    <div class="sweep" id="sweep"></div>
+    <canvas id="cvfx"></canvas>
     <div class="vig"></div>
-  </div>
+  </div></div>
   <div class="hud hud--top"><span>Prathamesh Gaikwad</span><span>Portfolio — 2026</span>
     <button class="snd" id="snd" aria-label="Toggle sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path id="sw1" d="M16.5 8.5a5 5 0 0 1 0 7"/><path id="sw2" d="M19 6a8.5 8.5 0 0 1 0 12"/><path id="sx" d="M16 9l5 6M21 9l-5 6" style="display:none"/></svg><span id="sndl">Sound on</span></button>
   </div>
@@ -111,7 +147,9 @@ const G = 2700, V0 = 380;           // gravity / initial speed (stage px)
 
 const $ = id => document.getElementById(id);
 const pre = $('pre'), layer = $('layer'), cv = $('cv'), ctx = cv.getContext('2d');
-const jarEl = $('jar'), jarFront = $('jarFront'), glow = $('glow'), glowGold = $('glowGold');
+const jarEl = $('jar'), frontEl = $('front'), fxSvg = $('glassfx'), sweepEl = $('sweep'), rimGlowEl = $('rimglow'), pulseEl = $('pulse'), cam = $('cam');
+const cvfx = $('cvfx'), fx = cvfx.getContext('2d'), glow = $('glow'), glowGold = $('glowGold');
+const jarParts = [jarEl, frontEl, fxSvg, sweepEl];
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -128,10 +166,14 @@ const loadImgs = Promise.all(Object.entries(spriteSrc).map(([k, src]) => new Pro
 let W = 0, H = 0, DPR = 1, S = 1, OX = 0, OY = 0;
 function layout() {
   W = innerWidth; H = innerHeight; DPR = Math.min(devicePixelRatio || 1, 2);
-  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  cv.width = cvfx.width = Math.round(W * DPR); cv.height = cvfx.height = Math.round(H * DPR);
   S = W < H * 0.8 ? Math.min(0.44 * W / 190, 0.22 * H / 150) : 0.16 * H / 150;   // small jar in a big black space
   OX = W / 2 - CX * S; OY = H * 0.6 - 322 * S;
-  for (const el of [jarEl, jarFront]) Object.assign(el.style, { left: OX + 'px', top: OY + 'px', width: SW * S + 'px', height: SH * S + 'px' });
+  for (const el of jarParts) Object.assign(el.style, { left: OX + 'px', top: OY + 'px', width: SW * S + 'px', height: SH * S + 'px' });
+  Object.assign(rimGlowEl.style, { left: OX + (CX - 98) * S + 'px', top: OY + (RIM - 20) * S + 'px', width: 196 * S + 'px', height: 44 * S + 'px' });
+  const pw = 600 * S, ph = 420 * S;
+  Object.assign(pulseEl.style, { width: pw + 'px', height: ph + 'px', left: W / 2 - pw / 2 + 'px', top: OY + 335 * S - ph / 2 + 'px' });
+  cam.style.transformOrigin = `${W / 2}px ${OY + 335 * S}px`;
   const gw = 520 * S, gh = 340 * S;
   Object.assign(glow.style, { width: gw + 'px', height: gh + 'px', left: W / 2 - gw / 2 + 'px', top: OY + 330 * S - gh / 2 + 'px' });
   const g2 = 330 * S;
@@ -255,17 +297,19 @@ const SFX = (() => {
 const { Engine, Bodies, Body, Composite, Events } = Matter;
 const LW = 271, RW = 429, FLOORY = 428;           // inner glass walls / inner floor (stage px)
 const DIMS = { face: [40, 34], tilt: [44, 21], angle: [44, 12] };   // body size along / across the sprite
-let engine, coins, sparks, ripples, spawned, landed, running, ticking = false, simT, lastEnter, fillFx;
+let flares, dust, rimGlow = 0, pulseV = 0, shake = 0, engine, coins, sparks, ripples, spawned, landed, running, ticking = false, simT, lastEnter, fillFx;
 function resetSim() {
+  flares = []; rimGlow = 0; pulseV = 0; shake = 0;
+  dust = Array.from({ length: 46 }, () => ({ x: rand(140, 560), y: rand(110, 450), vx: rand(-4, 4), vy: rand(-16, -5), r: rand(.5, 1.3), ph: rand(0, 6.28), sp: rand(.8, 2.2), blue: Math.random() < .7 }));
   coins = []; sparks = []; ripples = []; spawned = 0; landed = 0; simT = 0; lastEnter = 0; fillFx = 0;
   engine = Engine.create({ enableSleeping: true });
   engine.gravity.y = 1; engine.gravity.scale = 0.0027;
   engine.positionIterations = 10; engine.velocityIterations = 8;
-  const glass = { isStatic: true, friction: .7, restitution: .2, label: 'glass' };
+  const glass = { isStatic: true, friction: .7, restitution: .2, label: 'glass' }, wallOpt = { ...glass, label: 'wall' };
   Composite.add(engine.world, [
     Bodies.rectangle(CX, FLOORY + 40, 2400, 80, glass),                              // base / table
-    Bodies.rectangle(LW - 6, (RIM + 4 + FLOORY) / 2, 12, FLOORY - RIM - 4, glass),    // glass walls, open at the rim
-    Bodies.rectangle(RW + 6, (RIM + 4 + FLOORY) / 2, 12, FLOORY - RIM - 4, glass),
+    Bodies.rectangle(LW - 6, (RIM + 4 + FLOORY) / 2, 12, FLOORY - RIM - 4, wallOpt),    // glass walls, open at the rim
+    Bodies.rectangle(RW + 6, (RIM + 4 + FLOORY) / 2, 12, FLOORY - RIM - 4, wallOpt),
     Bodies.rectangle(LW + 9, FLOORY - 5, 30, 12, { ...glass, angle: -.6 }),      // softly rounded bottom corners
     Bodies.rectangle(RW - 9, FLOORY - 5, 30, 12, { ...glass, angle: .6 })
   ]);
@@ -274,6 +318,12 @@ function resetSim() {
       const A = p.bodyA, B = p.bodyB, ca = A.coin, cb = B.coin; if (!ca && !cb) continue;
       const rv = Math.hypot(A.velocity.x - B.velocity.x, A.velocity.y - B.velocity.y) * 60 / 100;   // ~ units of 100 px/s
       if (rv < .9) continue;
+      const gl = A.isStatic ? A : B.isStatic ? B : null;                    // coin hit the glass → light flashes through it
+      if (gl && rv > 1.2) {
+        const sp = (p.collision.supports && p.collision.supports[0]) || (ca || cb).body.position, e = clamp(rv / 9, .15, 1);
+        flares.push({ x: sp.x, y: sp.y, t: 0, e, vert: gl.label === 'wall' });
+        pulseV = Math.min(1, pulseV + e * .22); shake = Math.min(2.4, shake + e * 1.5);
+      }
       for (const c of [ca, cb]) if (c && simT - (c.lastTink || -1) > .07) {
         c.lastTink = simT;
         const e = clamp(rv / 9, .12, 1), pos = (A.coin === c ? A : B).position;
@@ -313,7 +363,7 @@ function toBody(c) {
   Body.setAngularVelocity(body, rand(-.1, .1));
   Composite.add(engine.world, body);
   c.body = body; c.state = 'body'; landed++; lastEnter = simT;
-  ripples.push({ t: 0, x: c.x }); SFX.rim(c.x);
+  ripples.push({ t: 0, x: c.x }); SFX.rim(c.x); rimGlow = Math.min(1, rimGlow + .55); pulseV = Math.min(1, pulseV + .08);
 }
 
 // a coin that slides off the jar becomes a thin flat disc so it lands and lies flat on the table, like a real coin
@@ -329,6 +379,9 @@ function spill(c) {
 
 function update(dt) {
   simT += dt;
+  rimGlow *= Math.exp(-dt * 4.5); pulseV *= Math.exp(-dt * 3.2); shake *= Math.exp(-dt * 10);
+  for (let i = flares.length - 1; i >= 0; i--) { flares[i].t += dt; if (flares[i].t > .45) flares.splice(i, 1); }
+  for (const d of dust) { d.x += d.vx * dt; d.y += d.vy * dt; d.ph += d.sp * dt; if (d.y < 100) { d.y = 450; d.x = rand(140, 560); } }
   for (const c of coins) if (c.body && !c.spilled && (c.body.position.x < LW - 3 || c.body.position.x > RW + 3) && c.body.position.y > RIM - 40) spill(c);
   for (const c of coins) if (c.state === 'fall') {
     c.vy += G * dt; c.y += c.vy * dt; c.ph += c.phs * dt; c.rot += c.spin * dt;
@@ -380,10 +433,51 @@ function drawStreaks(c) {
   ctx.restore();
 }
 
+// drifting light motes in the glow around the jar
+function drawDust() {
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (const d of dust) {
+    const a = (.25 + .35 * Math.sin(d.ph)) * clamp((450 - d.y) / 120, 0, 1) * clamp((d.y - 100) / 60, 0, 1);
+    if (a <= 0) continue;
+    ctx.fillStyle = d.blue ? `rgba(140,190,255,${a})` : `rgba(255,222,150,${a})`;
+    ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, 6.283); ctx.fill();
+  }
+  ctx.restore();
+}
+// coins mirrored in the glossy floor under the jar
+const MIRROR = 438;
+function drawReflections() {
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (const c of coins) {
+    if (!c.body) continue;
+    const p = c.body.position, d = MIRROR - p.y; if (d < 0 || d > 125) continue;
+    const img = SPR[c.kind]; if (!img) continue;
+    const hh = HC * c.sc, ww = img.width / img.height * hh * (c.squash || 1);
+    ctx.save(); ctx.globalAlpha = .17 * Math.pow(1 - d / 125, 1.4);
+    ctx.translate(p.x, 2 * MIRROR - p.y); ctx.scale(1, -1); ctx.rotate(c.body.angle + Math.PI / 2); if (c.flip) ctx.scale(-1, 1);
+    ctx.drawImage(img, -ww / 2, -hh / 2, ww, hh); ctx.restore();
+  }
+  ctx.restore();
+}
+// flashes that run through the glass where a coin strikes it
+function renderFx() {
+  fx.setTransform(DPR, 0, 0, DPR, 0, 0); fx.clearRect(0, 0, W, H);
+  fx.setTransform(DPR * S, 0, 0, DPR * S, DPR * OX, DPR * OY);
+  fx.globalCompositeOperation = 'lighter';
+  for (const f of flares) {
+    const k = f.t / .45, a = (1 - k) * (.35 + .5 * f.e), rx = f.vert ? 5 + 5 * f.e : 22 + 22 * f.e, ry = f.vert ? 20 + 26 * f.e : 6 + 5 * f.e;
+    const g = fx.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(235,245,255,${a})`); g.addColorStop(.45, `rgba(110,170,255,${a * .55})`); g.addColorStop(1, 'rgba(60,120,255,0)');
+    fx.save(); fx.translate(f.x, f.y); fx.scale(rx * (1 + k * .5), ry * (1 + k * .5)); fx.fillStyle = g;
+    fx.beginPath(); fx.arc(0, 0, 1, 0, 6.283); fx.fill(); fx.restore();
+  }
+  fx.globalCompositeOperation = 'source-over';
+}
+
 function render() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.clearRect(0, 0, W, H);
   ctx.setTransform(DPR * S, 0, 0, DPR * S, DPR * OX, DPR * OY);
+  drawDust(); drawReflections();
   for (const c of coins) if (c.body) drawResting(c);
   for (const c of coins) if (c.state === 'fall') { drawStreaks(c); drawFalling(c); }
   ctx.globalCompositeOperation = 'lighter';
@@ -421,7 +515,11 @@ const tick = () => {
   numEl.textContent = Math.round(shown);
   bar.style.transform = `scaleX(${clamp(shown / 100, 0, 1)})`;
   const p = clamp(landed / N, 0, 1); if (!finishing) glowGold.style.opacity = (.12 + .5 * p).toFixed(3); setStatus(p); SFX.humSet(p);
-  render();
+  rimGlowEl.style.opacity = (.22 + .78 * rimGlow).toFixed(3);
+  if (!finishing) pulseEl.style.opacity = (.16 + .2 * p + .55 * pulseV).toFixed(3);
+  const sx = shake ? (Math.random() - .5) * 2 * shake * S : 0, sy = shake ? (Math.random() - .5) * shake * S : 0;
+  for (const el of jarParts) el.style.transform = shake > .02 ? `translate(${sx.toFixed(2)}px,${sy.toFixed(2)}px)` : '';
+  render(); renderFx();
   if (!finishing && settled()) finish();
 };
 
@@ -432,7 +530,7 @@ function start(withSound) {
   numEl.textContent = '0'; bar.style.transform = 'scaleX(0)'; statusT.textContent = 'Warming up';
   gsap.set(pre, { clipPath: 'inset(0% 0% 0% 0%)', display: 'block' });
   pre.classList.remove('is-hidden');
-  gsap.set(layer, { y: 0, scale: 1, opacity: 1 });
+  gsap.set(layer, { y: 0, scale: 1, opacity: 1 }); gsap.set(cam, { scale: 1 });
   gsap.set([glowGold], { opacity: 0, scale: 1 });
   gsap.set(glow, { opacity: .3, scale: 1 });
   gsap.set(['#page [data-r]'], { clearProps: 'all' });
@@ -446,7 +544,8 @@ function start(withSound) {
   master.from(layer, { opacity: 0, duration: .7, ease: 'power2.out' }, 0)
         .from('.hud', { opacity: 0, y: -8, duration: .7, ease: 'power2.out' }, .1)
         .to(glow, { opacity: .5, scale: 1.06, duration: 1.6, yoyo: true, repeat: -1, ease: 'sine.inOut' }, 0)
-        .to(prog, { v: 1, duration: DURATION, ease: 'power1.inOut' }, .45);
+        .to(prog, { v: 1, duration: DURATION, ease: 'power1.inOut' }, .45)
+        .to(cam, { scale: 1.1, duration: DURATION + 1.6, ease: 'power1.inOut' }, .2);   // slow push-in while it fills
 }
 
 function finish() {
@@ -490,7 +589,7 @@ $('goSound').onclick = () => go(true);
 $('goQuiet').onclick = () => go(false);
 $('replay').onclick = () => { SFX.humStop(); start(!SFX.muted && SFX.on); };
 layout(); resetSim();
-window.__preloader = { dbg(){const ys=coins.filter(c=>c.body).map(c=>[c.body.position.x,c.body.position.y]);return JSON.stringify({top:Math.round(Math.min(...ys.map(a=>a[1]))),out:ys.filter(a=>a[0]<265||a[0]>435).length,n:ys.length})}, get finishing() { return finishing; } };
+window.__preloader = { start };
 })();
 </script>
 </body>
