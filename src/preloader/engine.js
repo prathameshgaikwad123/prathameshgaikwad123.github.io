@@ -48,6 +48,8 @@ const smooth = (t) => t * t * (3 - 2 * t);
 
 /* ═════════════ state shared by the pieces below ═════════════ */
 let N = 100;                         // coins that fill the jar (fewer on weak devices)
+let lite = false;                    // TVs, 4K screens and weak CPUs: same picture, cheaper to produce
+let PH = 180;                        // physics steps per second
 let lowFx = false;                   // set on weak devices, or when frames start to slip
 let DPRCAP = 2;
 let host, ctx, fx, cv, cvfx, layer, cam, glow, glowGold, pulseEl, rimGlowEl, jarParts, numEl, hudEls;
@@ -78,8 +80,8 @@ function stageHTML() {
   </svg>
   <div class="pre__sweep" data-pre="sweep"><i></i></div>
   <canvas class="pre__cv" data-pre="cvfx"></canvas>
-  <div class="pre__vig"></div>
-</div></div>`;
+  </div></div>
+<div class="pre__vig"></div>`;
 }
 
 /* ═════════════ sprites — resampled once to the size they are drawn at ═════════════ */
@@ -111,12 +113,12 @@ function buildSprites() {
 function layout() {
   W = host.clientWidth || innerWidth; H = host.clientHeight || innerHeight;
   const portrait = W < H * 0.8;
-  S = portrait ? Math.min(0.17 * W / 190, 0.15 * H / 150) : 0.16 * H / 150;       // a small jar in a big black space
+  S = portrait ? Math.min(0.17 * W / 190, 0.15 * H / 150) : 0.095 * H / 150;       // a small jar in a big black space
   OX = W / 2 - CX * S;
   /* the coin and effect canvases only cover a strip around the jar, not the whole screen, and their
      resolution is capped by total pixels — a big monitor must not mean a big per-frame clear */
   CW = Math.round(Math.min(W, SW * S)); CX0 = Math.round((W - CW) / 2);
-  DPR = Math.max(1, Math.min(devicePixelRatio || 1, DPRCAP, Math.sqrt(1.7e6 / (CW * H))));
+  DPR = Math.max(1, Math.min(devicePixelRatio || 1, DPRCAP, Math.sqrt((lite ? 1.2e6 : 1.7e6) / (CW * H))));
   for (const c of [cv, cvfx]) { c.width = Math.round(CW * DPR); c.height = Math.round(H * DPR); c.style.left = CX0 + 'px'; c.style.width = CW + 'px'; c.style.height = H + 'px'; }
   OY = (portrait ? H * 0.72 : H * 0.6) - 335 * S;                                  // lower on a phone, so the coins have a long way to fall
   for (const el of jarParts) Object.assign(el.style, { left: OX + 'px', top: OY + 'px', width: SW * S + 'px', height: SH * S + 'px' });
@@ -234,9 +236,9 @@ function update(dt) {
     if (ac0 < .72 && Math.abs(Math.cos(c.ph)) >= .72 && c.y > -OY / S + 30 && Math.random() < .55) { glints.push({ x: c.x + rand(-8, 8), y: c.y + rand(-10, 10), t: 0, life: rand(.28, .42), size: rand(11, 20) }); if (Math.random() < .3) SFX.glint(); }
     if (c.y > RIM + 6) toBody(c);
   }
-  const steps = clamp(Math.round(dt * (lowFx ? 100 : 180)), 1, lowFx ? 3 : 6);
+  const steps = clamp(Math.round(dt * PH), 1, Math.ceil(PH / 30));
   for (let i = 0; i < steps; i++) {
-    Engine.update(engine, 1000 / (lowFx ? 100 : 180));
+    Engine.update(engine, 1000 / PH);
     for (const c of coins) if (c.body) { const v = c.body.velocity, sp = Math.hypot(v.x, v.y); if (sp > 15) Body.setVelocity(c.body, { x: v.x * 15 / sp, y: v.y * 15 / sp }); }
   }
   for (let i = sparks.length - 1; i >= 0; i--) {
@@ -398,13 +400,16 @@ function trackLoad() {
   setTimeout(() => bump(1), 9000);
 }
 
+/* style writes only when the value has really moved: every write invalidates a layer, and on a TV that adds up */
+function setOp(el, v) { if (Math.abs((el._o ?? -1) - v) > .004) { el._o = v; el.style.opacity = v.toFixed(3); } }
+
 const tick = () => {
   if (dead) return;
   const raw = gsap.ticker.deltaRatio() / 60;
   const dt = Math.min(.05, raw);
   /* adaptive quality: if frames keep running long, drop the decorative layers (once) */
   frameAvg = lerp(frameAvg, raw * 1000, .05);
-  if (!lowFx && simT > 1 && frameAvg > 26) { if (++slowRun > 40) { lowFx = true; dust = []; slowRun = 0; } } else slowRun = Math.max(0, slowRun - 1);
+  if (!lowFx && simT > 1 && frameAvg > (lite ? 22 : 26)) { if (++slowRun > (lite ? 24 : 40)) { lowFx = true; PH = 100; dust = []; slowRun = 0; } } else slowRun = Math.max(0, slowRun - 1);
 
   const cap = Math.min(prog.v, loadCap);
   const want = Math.min(N, Math.floor(cap * N + .0001));
@@ -416,9 +421,9 @@ const tick = () => {
   const si = Math.round(shown);
   if (si !== shownInt) { shownInt = si; numEl.textContent = si; }
   const p = clamp(landed / N, 0, 1);
-  if (!finishing) { glowGold.style.opacity = (.12 + .5 * p).toFixed(3); pulseEl.style.opacity = (.16 + .2 * p + .55 * pulseV).toFixed(3); }
+  if (!finishing) { setOp(glowGold, .12 + .5 * p); setOp(pulseEl, .16 + .2 * p + .55 * pulseV); }
   SFX.humSet(p);
-  rimGlowEl.style.opacity = (.22 + .78 * rimGlow).toFixed(3);
+  setOp(rimGlowEl, .22 + .78 * rimGlow);
   if (shake > .02) {
     const sx = (Math.random() - .5) * 2 * shake * S, sy = (Math.random() - .5) * shake * S;
     for (const el of jarParts) el.style.transform = `translate3d(${sx.toFixed(2)}px,${sy.toFixed(2)}px,0)`;
@@ -467,7 +472,11 @@ export function mountPreloader(hostEl, callbacks = {}) {
 
   const weak = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3;
   const touch = matchMedia('(pointer: coarse)').matches || innerWidth < 700;
-  lowFx = weak || touch; DPRCAP = lowFx ? 1.5 : 2; N = 100;
+  const tv = /web0s|webos|tizen|smart-?tv|netcast|bravia|hbbtv|viera|aquos|crkey|googletv|appletv/i.test(navigator.userAgent);
+  const big = innerWidth * innerHeight * Math.pow(devicePixelRatio || 1, 2) > 6e6;      // 4K-class output
+  lowFx = touch && weak; lite = tv || big || weak || touch;
+  DPRCAP = lite ? 1.5 : 2; N = 100; PH = lowFx ? 100 : lite ? 120 : 180;
+  SFX.setCap(lite ? 11 : 22);
   frameAvg = 16.7; slowRun = 0; shown = 0; shownInt = -1;
 
 

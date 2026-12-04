@@ -4557,6 +4557,7 @@ html.is-pre .pre,
 .pre.is-on { display: block; }
 html.is-pre,
 html.is-pre body { overflow: hidden; }
+html.is-pre { background: #000; }                /* the scrollbar gutter takes the page background: keep it black */
 /* the page underneath is not painted while the jar plays — it is the single biggest cost on a phone,
    and it is revealed the instant the curtain starts to lift */
 html.is-pre #root > :not(.pre) { visibility: hidden; }
@@ -4587,10 +4588,10 @@ html.is-pre #root > :not(.pre) { visibility: hidden; }
 }
 @keyframes pre-sweep { 0%, 18% { transform: translate3d(-110%, 0, 0); } 72%, 100% { transform: translate3d(270%, 0, 0); } }
 .pre__rimglow { border-radius: 50%; mix-blend-mode: screen; opacity: .25; background: radial-gradient(closest-side, rgba(190, 225, 255, .95), rgba(70, 140, 255, .35) 55%, transparent 100%); }
-.pre__pulse { border-radius: 50%; mix-blend-mode: screen; opacity: 0; background: radial-gradient(closest-side, rgba(80, 150, 255, .55), rgba(40, 100, 255, .12) 60%, transparent 100%); }
-.pre__glow { border-radius: 50%; mix-blend-mode: screen; opacity: .3; background: radial-gradient(closest-side, rgba(60, 130, 255, .45), rgba(30, 80, 255, .12) 55%, transparent 100%); }
+.pre__pulse { border-radius: 50%; opacity: 0; background: radial-gradient(closest-side, rgba(80, 150, 255, .55), rgba(40, 100, 255, .12) 60%, transparent 100%); }
+.pre__glow { border-radius: 50%; opacity: .3; background: radial-gradient(closest-side, rgba(60, 130, 255, .45), rgba(30, 80, 255, .12) 55%, transparent 100%); }
 .pre__glow--gold { opacity: 0; background: radial-gradient(closest-side, rgba(255, 200, 80, .6), rgba(255, 160, 40, .15) 55%, transparent 100%); }
-.pre__vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 90% at 50% 45%, transparent 30%, rgba(0, 0, 0, .92) 100%); }
+.pre__vig { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(120% 90% at 50% 45%, transparent 30%, rgba(0, 0, 0, .92) 100%); }
 
 .pre__hud {
     position: absolute; left: 0; right: 0; z-index: 2; pointer-events: none;

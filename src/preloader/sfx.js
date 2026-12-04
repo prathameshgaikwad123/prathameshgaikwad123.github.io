@@ -12,7 +12,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 export const SFX = (() => {
-  let ac = null, master, wet, hum = null, muted = false, voices = 0, noiseBuf;
+  let ac = null, master, wet, hum = null, muted = false, voices = 0, noiseBuf, cap = 22;
   function init() {
     if (ac) return;
     ac = new (window.AudioContext || window.webkitAudioContext)();
@@ -54,13 +54,14 @@ export const SFX = (() => {
     s.connect(b); b.connect(g); out(g, pan, .1); s.start(t, Math.random()); s.stop(t + dur + .02);
   }
   return {
+    setCap(n) { cap = n; },
     init, get on() { return !!ac; },
     resume() { return ac && ac.state !== 'running' ? ac.resume() : Promise.resolve(); },
     setMuted(m) { muted = m; if (ac) master.gain.setTargetAtTime(m ? 0 : .9, ac.currentTime, .05); },
     get muted() { return muted; },
     // coin hits the pile / glass — v 0..1 energy, x stage x for panning
     tink(v = 1, x = CX, first = false) {
-      if (!ac || voices > 22) return;
+      if (!ac || voices > cap) return;
       voices++; setTimeout(() => voices--, 220);
       const t = ac.currentTime, pan = (x - CX) / 120;
       const f = first ? 1650 : rand(2300, 3900);
@@ -75,7 +76,7 @@ export const SFX = (() => {
       if (!ac) return; const t0 = ac.currentTime, pan = (x - CX) / 220; let t = t0 + .05, gap = .1;
       for (let i = 0; i < 6; i++) { bell(t, rand(3200, 4600), { gain: (.05 + .05 * e) * (1 - i * .13), decay: .05, ratios: [1, 2.4], amps: [1, .45], pan, send: .15 }); t += gap; gap *= .72; }
     },
-    glint() { if (!ac || voices > 18) return; const t = ac.currentTime; bell(t, rand(6800, 9200), { gain: .022, decay: .18, ratios: [1, 1.5], amps: [1, .5], pan: rand(-.5, .5), send: .5 }); },
+    glint() { if (!ac || voices > cap - 4) return; const t = ac.currentTime; bell(t, rand(6800, 9200), { gain: .022, decay: .18, ratios: [1, 1.5], amps: [1, .5], pan: rand(-.5, .5), send: .5 }); },
     // rising loading hum that follows progress
     humStart() {
       if (!ac || hum) return;
