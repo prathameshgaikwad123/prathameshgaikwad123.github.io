@@ -49,6 +49,7 @@ export default function Menu({ base, work, current = null, open, panelRef, onCli
                                     <a
                                         className="menu__small"
                                         href={SITE.linkedin}
+                                        data-tag="linkedin"
                                         target="_blank"
                                         rel="noopener noreferrer"
                                     >
@@ -60,6 +61,7 @@ export default function Menu({ base, work, current = null, open, panelRef, onCli
                                     <a
                                         className="menu__small"
                                         href={SITE.github}
+                                        data-tag="github"
                                         target="_blank"
                                         rel="noopener noreferrer"
                                     >
@@ -76,6 +78,7 @@ export default function Menu({ base, work, current = null, open, panelRef, onCli
                                     <a
                                         className="menu__small"
                                         href={SITE.behance}
+                                        data-tag="behance"
                                         target="_blank"
                                         rel="noopener noreferrer"
                                     >
@@ -84,7 +87,7 @@ export default function Menu({ base, work, current = null, open, panelRef, onCli
                                     </a>
                                 </li>
                                 <li data-menu-reveal="s">
-                                    <a className="menu__small" href={SITE.resume} download>
+                                    <a className="menu__small" href={SITE.resume} download data-tag="résumé">
                                         <span className="menu__ico" aria-hidden="true"><IconDownload /></span>
                                         <span className="menu__word">Résumé ↓</span>
                                     </a>
