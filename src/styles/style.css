@@ -4641,6 +4641,13 @@ html.is-pre #root > :not(.pre) { visibility: hidden; }
 @media (max-width: 640px) { .pre__hud--top span:nth-child(2) { display: none; } }
 @media (prefers-reduced-motion: reduce) { .pre { display: none !important; } }
 
+/* phones: a quiet ring says "tap me"; the whole screen answers to touch */
+.pre__tap { position: absolute; left: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; z-index: 2; pointer-events: none; opacity: 0; }
+.pre__tap i { position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid rgba(150, 195, 255, .7); animation: pre-tap 1.8s ease-out infinite; }
+.pre__tap i:nth-child(2) { animation-delay: .9s; }
+.pre__tap b { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: rgba(190, 220, 255, .9); box-shadow: 0 0 14px 3px rgba(110, 170, 255, .55); }
+@keyframes pre-tap { 0% { transform: scale(.35); opacity: .9; } 100% { transform: scale(1.15); opacity: 0; } }
+
 /* phones: plain alpha instead of blend modes — on a black stage they look the same and cost far less */
 @media (pointer: coarse), (max-width: 700px) {
     .pre__glow, .pre__pulse, .pre__rimglow, .pre__sweep { mix-blend-mode: normal; }

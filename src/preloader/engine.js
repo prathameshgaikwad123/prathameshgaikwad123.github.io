@@ -35,7 +35,7 @@ import edgeUrl from './assets/edge.webp';
 /* ═════════════ constants — stage space is the 700×560 jar crop ═════════════ */
 const SW = 700, SH = 560;
 const CX = 350, RIM = 262;
-const DURATION = 5.4;                // seconds the fill takes at its own pace
+const DURATION = 3.2;                // seconds the fill takes at its own pace (taps on a phone make it quicker)
 const HC = 34;                       // coin draw height (stage px)
 const RISE = 7;
 const G = 2700, V0 = 380;            // gravity / initial speed (stage px)
@@ -131,6 +131,7 @@ function layout() {
   const g2 = 330 * S;
   Object.assign(glowGold.style, { width: g2 + 'px', height: g2 * .8 + 'px', left: W / 2 - g2 / 2 + 'px', top: OY + 305 * S - g2 * .4 + 'px' });
   buildSprites();
+  { const ty = Math.min(H * .42, OY + RIM * S - 130); tapY = (ty - OY) / S; if (tapEl) tapEl.style.top = ty + 'px'; }   // the ring sits above the jar; thrown coins start there
 }
 
 /* ═════════════ coin simulation: free-fall above the rim, real rigid-body physics (Matter.js) inside the jar ═════════════ */
@@ -247,7 +248,7 @@ function update(dt) {
   }
   for (let i = ripples.length - 1; i >= 0; i--) { ripples[i].t += dt; if (ripples[i].t > .5) ripples.splice(i, 1); }
 }
-const settled = () => spawned >= N && coins.every(c => c.body && (c.body.isSleeping || Math.hypot(c.body.velocity.x, c.body.velocity.y) < .12)) || (spawned >= N && simT - lastEnter > 1.6);
+const settled = () => spawned >= N && coins.every(c => c.body && (c.body.isSleeping || Math.hypot(c.body.velocity.x, c.body.velocity.y) < .12)) || (spawned >= N && simT - lastEnter > .6);
 
 /* ═════════════ render ═════════════ */
 function drawFalling(c) {
@@ -387,6 +388,22 @@ let shown = 0, shownInt = -1;
 
 /* ═════════════ run / sequence ═════════════ */
 const prog = { v: 0 };
+/* touch screens only: tap to throw a few coins in, hold to pour a stream. Coins thrown this way count towards the fill,
+   so a visitor who plays gets in sooner; one who doesn't still sees the whole show */
+let tapY = 0, fillTw = null, tapEl = null, holding = false, holdT = 0, tapAcc = 0, tappedOnce = false, onTapDown, onTapUp;
+function tapDrop(n) {
+  let air = 0; for (const c of coins) if (c.state === 'fall' && c.y > tapY - 80) air++;      // only the coins in the lower part of the screen count, so the load stays bounded
+  const room = (lowFx ? 12 : lite ? 16 : 24) - air;
+  n = Math.min(n, room, Math.floor(loadCap * N) - spawned, N - spawned);
+  for (let i = 0; i < n; i++) {
+    spawn(); const c = coins[coins.length - 1];
+    c.y = tapY - 20 - i * 34 - rand(0, 14); c.vy = 900 + rand(0, 320);   // thrown from the ring, so a tap is answered at once
+  }
+  if (fillTw && n > 0) {                                           // the fill moves up to where the thrown coins have taken it
+    const f = clamp(spawned / N, 0, 1), p = f < .5 ? Math.sqrt(f / 2) : 1 - Math.sqrt((1 - f) / 2);   // inverse of power1.inOut
+    if (p > fillTw.progress()) fillTw.progress(p);
+  }
+}
 let master, finishing = false, ticking = false, cb = {}, loadCap = 0, loadStart = 0, dead = false, opened = false;
 const GESTURES = ['pointerup', 'touchend', 'click', 'keydown', 'mouseup'];
 let frameAvg = 16.7, slowRun = 0, ro, onResize, onSndClick, onGesture, resizeT, lastW = 0, lastH = 0;
@@ -412,6 +429,10 @@ const tick = () => {
   frameAvg = lerp(frameAvg, raw * 1000, .05);
   if (!lowFx && simT > 1 && frameAvg > (lite ? 22 : 26)) { if (++slowRun > (lite ? 24 : 40)) { lowFx = true; PH = 100; dust = []; slowRun = 0; } } else slowRun = Math.max(0, slowRun - 1);
 
+  if (holding && !finishing) {                                      // a held finger pours a stream that thickens the longer it stays down
+    holdT += dt;
+    if (holdT > .28) { tapAcc += (14 + 30 * clamp((holdT - .28) / 1.6, 0, 1)) * dt; const k = Math.floor(tapAcc); if (k) { tapAcc -= k; tapDrop(k); } }
+  }
   const cap = Math.min(prog.v, loadCap);
   const want = Math.min(N, Math.floor(cap * N + .0001));
   let guard = 0; while (spawned < want && guard++ < 3) spawn();
@@ -435,7 +456,8 @@ const tick = () => {
 };
 
 function finish() {
-  finishing = true; shown = 100; numEl.textContent = '100';
+  finishing = true; holding = false; shown = 100;
+  if (tapEl) gsap.to(tapEl, { opacity: 0, duration: .25, overwrite: true }); numEl.textContent = '100';
   SFX.humStop(); SFX.complete();
   const rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   for (let i = 0; i < (lowFx ? 24 : 46); i++) sparks.push({ x: CX + rand(-50, 50), y: RIM + 4, vx: rand(-220, 220), vy: rand(-420, -120), life: 0, max: rand(.5, 1), r: rand(1, 2.6), blue: Math.random() < .45 });
@@ -490,6 +512,21 @@ export function mountPreloader(hostEl, callbacks = {}) {
   return Promise.all([jarLoad, sprLoad]).then(() => {
     if (dead) return null;
     lastW = host.clientWidth; lastH = host.clientHeight;
+    tapEl = null; holding = false; tappedOnce = false;
+    if (matchMedia('(pointer: coarse)').matches && !tv) {
+      tapEl = document.createElement('div'); tapEl.className = 'pre__tap'; tapEl.setAttribute('aria-hidden', 'true'); tapEl.innerHTML = '<i></i><i></i><b></b>';
+      host.appendChild(tapEl);
+      onTapDown = () => {
+        if (finishing || dead) return;
+        holding = true; holdT = 0; tapAcc = 0;
+        tapDrop(3 + Math.floor(Math.random() * 3));
+        try { navigator.vibrate && navigator.vibrate(8); } catch (e) { /* no haptics */ }
+        if (!tappedOnce) { tappedOnce = true; gsap.to(tapEl, { opacity: 0, duration: .3, overwrite: true }); }
+      };
+      onTapUp = () => { holding = false; };
+      host.style.touchAction = 'none';
+      host.addEventListener('pointerdown', onTapDown); host.addEventListener('pointerup', onTapUp); host.addEventListener('pointercancel', onTapUp); host.addEventListener('pointerleave', onTapUp);
+    }
     layout(); resetSim(); trackLoad();
     host.style.clipPath = 'inset(0% 0% 0% 0%)';
 
@@ -513,7 +550,7 @@ export function mountPreloader(hostEl, callbacks = {}) {
     prog.v = .03; spawn(); { const f = coins[0]; f.y = f.y0 = -OY / S - 14; f.vy = 1700; }
     gsap.set([jarParts[0], jarParts[1], jarParts[2], jarParts[3]], { opacity: 0 });
     stage.style.visibility = 'visible';
-    master = gsap.timeline();
+    master = gsap.timeline(); fillTw = null;
     /* the front glass is meant to stay a little see-through (78%) so the coins read as inside the jar; fading it
        to a full 1 is what made them look as if they were behind it */
     master.to([jarParts[0], jarParts[2], jarParts[3]], { opacity: 1, duration: .6, ease: 'power2.out' }, .25)
@@ -522,6 +559,8 @@ export function mountPreloader(hostEl, callbacks = {}) {
           .fromTo(glow, { opacity: 0, scale: 1 }, { opacity: .3, duration: .8, ease: 'power2.out' }, .2)
           .fromTo(glow, { opacity: .3, scale: 1 }, { opacity: .5, scale: 1.06, duration: 1.6, yoyo: true, repeat: -1, ease: 'sine.inOut' }, 1.0)
           .to(prog, { v: 1, duration: DURATION, ease: 'power1.inOut' }, .3);
+    fillTw = master.getChildren(false, true, false).find((t) => t.targets && t.targets()[0] === prog) || null;
+    if (tapEl) master.fromTo(tapEl, { opacity: 0, scale: .85 }, { opacity: 1, scale: 1, duration: .5, ease: 'power2.out' }, 1.0);
     if (!lowFx) master.to(cam, { scale: 1.1, duration: DURATION + 1.6, ease: 'power1.inOut' }, .2);   // slow push-in (skipped on phones: it re-rasters every layer)
     return true;
   });
@@ -533,6 +572,7 @@ export function destroyPreloader() {
   if (ticking) { gsap.ticker.remove(tick); ticking = false; }
   ro && ro.disconnect(); clearTimeout(resizeT);
   GESTURES.forEach((n) => removeEventListener(n, onGesture, true));
+  if (tapEl) { host.removeEventListener('pointerdown', onTapDown); host.removeEventListener('pointerup', onTapUp); host.removeEventListener('pointercancel', onTapUp); host.removeEventListener('pointerleave', onTapUp); tapEl.remove(); tapEl = null; }
   SFX.dispose();
   if (host) { const s = host.querySelector('.pre__stage'); if (s) s.innerHTML = ''; }
   engine && Matter.Engine.clear(engine); engine = null; coins = []; sparks = []; ripples = [];
