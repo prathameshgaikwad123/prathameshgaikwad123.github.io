@@ -109,16 +109,7 @@ export default function Contact() {
                     <MailAddress />
 
                     <div className="contact__cols">
-                        <div className="contact__brand" data-reveal="">
-                            <p className="contact__mono" aria-hidden="true">
-                                PG<span className="contact__mono-dot">.</span>
-                            </p>
-                            <p className="contact__tagline">{SITE.role}</p>
-                            <p className="contact__disc">{SITE.disciplines}</p>
-                            <span className="contact__dash" aria-hidden="true" />
-                        </div>
-
-                        <div data-reveal="">
+                        <div className="contact__interest" data-reveal="">
                             <h3 className="contact__label">Areas of interest</h3>
                             <ul className="contact__interests">
                                 {INTERESTS.map((item) => (
@@ -127,39 +118,35 @@ export default function Contact() {
                             </ul>
                         </div>
 
-                        <div className="contact__nav" data-reveal="">
-                            <h3 className="contact__label">Navigate</h3>
-                            <ul className="contact__navlist">
-                                <li><a href="#about">Me</a></li>
-                                <li><a href="#work">The work</a></li>
-                                <li><a href="#side-quests">Just because</a></li>
-                            </ul>
-                        </div>
-
-                        <div data-reveal="">
+                        <div className="contact__social" data-reveal="">
                             <h3 className="contact__label">Elsewhere</h3>
                             <div className="contact__links">
                                 <a href={SITE.linkedin} target="_blank" rel="noopener noreferrer">
                                     <IconLinkedIn />
-                                    LinkedIn
+                                    <span className="contact__txt">LinkedIn</span>
                                 </a>
                                 <a href={SITE.github} target="_blank" rel="noopener noreferrer">
                                     <IconGitHub />
-                                    GitHub
+                                    <span className="contact__txt">GitHub</span>
                                 </a>
                                 <a href={SITE.behance} target="_blank" rel="noopener noreferrer">
                                     <IconExternal />
-                                    Behance
+                                    <span className="contact__bee" aria-hidden="true">Bē</span>
+                                    <span className="contact__txt">Behance</span>
                                 </a>
                                 <a href={SITE.resume} download>
                                     <IconDownload />
-                                    Résumé (PDF)
+                                    <span className="contact__txt">Résumé (PDF)</span>
                                 </a>
-                                <span>
+                                <span className="contact__place">
                                     <IconPin />
                                     {SITE.place}
                                 </span>
                             </div>
+                        </div>
+
+                        <div className="contact__feet">
+                            <Presence />
                         </div>
                     </div>
 
@@ -167,6 +154,11 @@ export default function Contact() {
                         <p className="contact__copy">
                             {`© ${new Date().getFullYear()} ${SITE.name}`}
                         </p>
+                        <nav className="contact__nav" aria-label="Sections">
+                            <a href="#about">Me</a>
+                            <a href="#work">The work</a>
+                            <a href="#side-quests">Just because</a>
+                        </nav>
                         <p className="contact__where">
                             <span className="contact__where-place">
                                 <IconPin />
@@ -179,7 +171,6 @@ export default function Contact() {
                         </p>
                         <div className="contact__foot-end">
                             <BackToTop />
-                            <Presence />
                         </div>
                     </footer>
 
