@@ -117,6 +117,15 @@ export default function Contact() {
                             </ul>
                         </div>
 
+                        <div className="contact__nav" data-reveal="">
+                            <h3 className="contact__label">Navigate</h3>
+                            <ul className="contact__navlist">
+                                <li><a href="#about">Me</a></li>
+                                <li><a href="#work">The work</a></li>
+                                <li><a href="#side-quests">Just because</a></li>
+                            </ul>
+                        </div>
+
                         <div data-reveal="">
                             <h3 className="contact__label">Elsewhere</h3>
                             <div className="contact__links">
