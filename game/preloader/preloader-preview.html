@@ -119,8 +119,8 @@
 /* ═════════════ constants — stage space = the 700×560 jar crop ═════════════ */
 const SW = 700, SH = 560;
 const CX = 350, RIM = 262, FLOOR = 382;
-const N = 47;                       // coins that fill the jar
-const DURATION = 3.6;               // seconds of the fill (real site: max(this, real load))
+const N = 64;                       // coins that fill the jar
+const DURATION = 4.2;               // seconds of the fill (real site: max(this, real load))
 const HC = 34, HALF = 23;                      // coin draw height (stage px)
 const RISE = 7;                     // pile growth per coin
 const G = 2700, V0 = 380;           // gravity / initial speed (stage px)
@@ -332,8 +332,20 @@ function toBody(c) {
   ripples.push({ t: 0, x: c.x }); SFX.rim(c.x);
 }
 
+// a coin that slides off the jar becomes a thin flat disc so it lands and lies flat on the table, like a real coin
+function spill(c) {
+  const o = c.body, k = HC / 44 * c.sc;
+  const nb = Bodies.rectangle(o.position.x, o.position.y, 44 * k, 12 * k, {
+    chamfer: { radius: 3 }, restitution: .34, friction: .6, frictionStatic: .9, frictionAir: .01, density: .003, sleepThreshold: 45, angle: o.angle
+  });
+  nb.coin = c; Body.setVelocity(nb, o.velocity); Body.setAngularVelocity(nb, o.angularVelocity + rand(-.05, .05));
+  Composite.remove(engine.world, o); Composite.add(engine.world, nb);
+  c.body = nb; c.spilled = true; c.kind = Math.random() < .72 ? 'tilt' : 'angle'; c.squash = .8;
+}
+
 function update(dt) {
   simT += dt;
+  for (const c of coins) if (c.body && !c.spilled && (c.body.position.x < LW - 3 || c.body.position.x > RW + 3) && c.body.position.y > RIM - 40) spill(c);
   for (const c of coins) if (c.state === 'fall') {
     c.vy += G * dt; c.y += c.vy * dt; c.ph += c.phs * dt; c.rot += c.spin * dt;
     if (c.y > RIM + 6) toBody(c);
@@ -361,7 +373,7 @@ function drawFalling(c) {
 }
 function drawResting(c) {
   const img = SPR[c.kind]; if (!img) return;
-  const hh = HC * c.sc, ww = img.width / img.height * hh, p = c.body.position;
+  const hh = HC * c.sc, ww = img.width / img.height * hh * (c.squash || 1), p = c.body.position;
   ctx.save();
   ctx.filter = `brightness(${clamp(.72 + .28 * (FLOORY - p.y) / 90, .72, 1).toFixed(2)})`;       // deeper coins sit in shadow
   ctx.translate(p.x, p.y); ctx.rotate(c.body.angle + Math.PI / 2); if (c.flip) ctx.scale(-1, 1);
@@ -494,7 +506,7 @@ $('goSound').onclick = () => go(true);
 $('goQuiet').onclick = () => go(false);
 $('replay').onclick = () => { SFX.humStop(); start(!SFX.muted && SFX.on); };
 layout(); resetSim();
-window.__preloader = { get finishing() { return finishing; } };
+window.__preloader = { dbg(){const ys=coins.filter(c=>c.body).map(c=>[c.body.position.x,c.body.position.y]);return JSON.stringify({top:Math.round(Math.min(...ys.map(a=>a[1]))),out:ys.filter(a=>a[0]<265||a[0]>435).length,n:ys.length})}, get finishing() { return finishing; } };
 })();
 </script>
 </body>
