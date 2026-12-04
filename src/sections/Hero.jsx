@@ -75,10 +75,10 @@ export default function Hero({ ready = false }) {
 
                     <div className="hero__foot">
                         <a className="hero__scroll" href="#work" aria-label="Scroll to selected work">
-                            <span className="hero__drop" aria-hidden="true" />
-                            <svg className="hero__chev" viewBox="0 0 20 10" aria-hidden="true" focusable="false">
-                                <path d="M1 1l9 7.5L19 1" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" />
+                            <svg className="hero__tri" viewBox="0 0 14 10" aria-hidden="true" focusable="false">
+                                <path d="M1.2 1h11.6a.4.4 0 0 1 .35.6L7.35 9.3a.4.4 0 0 1-.7 0L.85 1.6A.4.4 0 0 1 1.2 1z" fill="currentColor" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" />
                             </svg>
+                            <span className="hero__shadow" aria-hidden="true" />
                         </a>
                     </div>
                 </div>
