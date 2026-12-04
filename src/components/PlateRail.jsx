@@ -66,7 +66,6 @@ export default function PlateRail({ items, profile, reduced }) {
                                             <figcaption className="cap beh__cap">
                                                 <span className="beh__names">
                                                     <span className="beh__title">{item.title}</span>
-                                                    <span className="beh__type">{item.type}</span>
                                                 </span>
                                                 <span className="beh__go" aria-hidden="true">
                                                     ↗
@@ -80,7 +79,6 @@ export default function PlateRail({ items, profile, reduced }) {
                     </ul>
                 </div>
 
-                {live ? <span className="beh__gate" aria-hidden="true" /> : null}
             </div>
 
             <div className="shell">

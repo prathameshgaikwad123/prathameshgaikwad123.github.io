@@ -1,4 +1,3 @@
-import { ArrowDown } from '../components/Icons.jsx';
 import useTypewriter from '../hooks/useTypewriter.js';
 
 const STATEMENT = [
@@ -75,9 +74,8 @@ export default function Hero({ ready = false }) {
                     </div>
 
                     <div className="hero__foot">
-                        <a className="hero__scroll" href="#work">
-                            Scroll
-                            <ArrowDown />
+                        <a className="hero__scroll" href="#work" aria-label="Scroll to selected work">
+                            <span className="hero__drop" aria-hidden="true" />
                         </a>
                     </div>
                 </div>

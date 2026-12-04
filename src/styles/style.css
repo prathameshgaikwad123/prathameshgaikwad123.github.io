@@ -4413,3 +4413,34 @@ img, video { margin-inline: auto; }
 #behance { padding-bottom: calc(var(--band-y) * 0.55); }
 #behance > .shell { padding-block: 0; }
 #behance > .shell:last-child { display: none; }
+
+/* ====== HERO: scroll cue — a hairline with a drop that runs down it === */
+.hero__foot { justify-content: center; }
+.hero__scroll { display: inline-flex; justify-content: center; padding: 0.25rem 1rem; }
+.hero__drop {
+    position: relative;
+    display: block;
+    width: 1px;
+    height: clamp(3rem, 8vh, 4.5rem);
+    background: var(--rule);
+    overflow: hidden;
+}
+.hero__drop::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1px;
+    height: 45%;
+    background: linear-gradient(to bottom, transparent, var(--flow));
+    transform: translateY(-100%);
+    animation: hero-drop 2.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@keyframes hero-drop {
+    0%   { transform: translateY(-100%); }
+    70%, 100% { transform: translateY(230%); }
+}
+.hero__scroll:hover .hero__drop { background: var(--flow); }
+@media (prefers-reduced-motion: reduce) {
+    .hero__drop::after { animation: none; transform: translateY(40%); }
+}
