@@ -4407,3 +4407,6 @@ img, video { margin-inline: auto; }
 .gem-panel__title { max-width: 24ch; margin-inline: auto; }
 .gem-panel__text { max-width: 60ch; margin-inline: auto; text-align: center !important; hyphens: manual !important; -webkit-hyphens: manual !important; text-wrap: balance; }
 .case-gem__traits > * { padding-inline: 0.75rem; }
+
+/* Behance rail: counter, progress line and "View all" link removed */
+.beh__foot { display: none !important; }
