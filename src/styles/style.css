@@ -4557,6 +4557,9 @@ html.is-pre .pre,
 .pre.is-on { display: block; }
 html.is-pre,
 html.is-pre body { overflow: hidden; }
+/* the page underneath is not painted while the jar plays — it is the single biggest cost on a phone,
+   and it is revealed the instant the curtain starts to lift */
+html.is-pre #root > :not(.pre) { visibility: hidden; }
 
 .pre__stage,
 .pre__cam { position: absolute; inset: 0; }
@@ -4598,7 +4601,7 @@ html.is-pre body { overflow: hidden; }
     top: 0; padding-top: max(22px, 3.2vh, env(safe-area-inset-top)); align-items: flex-start;
     font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: rgba(255, 255, 255, .62);
 }
-.pre__hud--bot { bottom: 0; padding-bottom: max(22px, 3.6vh, env(safe-area-inset-bottom)); }
+.pre__hud--bot { justify-content: flex-end; bottom: 0; padding-bottom: max(22px, 3.6vh, env(safe-area-inset-bottom)); }
 .pre__status {
     font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: rgba(255, 255, 255, .62);
     padding-bottom: 1.1em; min-width: 16em;
@@ -4634,3 +4637,9 @@ html.is-pre body { overflow: hidden; }
 .pre__snd.is-on .pre__snd-off { display: none; }
 @media (max-width: 640px) { .pre__hud--top span:nth-child(2) { display: none; } }
 @media (prefers-reduced-motion: reduce) { .pre { display: none !important; } }
+
+/* phones: plain alpha instead of blend modes — on a black stage they look the same and cost far less */
+@media (pointer: coarse), (max-width: 700px) {
+    .pre__glow, .pre__pulse, .pre__rimglow, .pre__sweep { mix-blend-mode: normal; }
+    .pre__sweep { display: none; }
+}

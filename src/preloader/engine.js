@@ -50,7 +50,7 @@ const smooth = (t) => t * t * (3 - 2 * t);
 let N = 100;                         // coins that fill the jar (fewer on weak devices)
 let lowFx = false;                   // set on weak devices, or when frames start to slip
 let DPRCAP = 2;
-let host, sndBtn, sndl, ctx, fx, cv, cvfx, layer, cam, glow, glowGold, pulseEl, rimGlowEl, jarParts, numEl, statusT, bar, hudEls;
+let host, ctx, fx, cv, cvfx, layer, cam, glow, glowGold, pulseEl, rimGlowEl, jarParts, numEl, hudEls;
 let W = 0, H = 0, CW = 0, CX0 = 0, DPR = 1, S = 1, OX = 0, OY = 0;
 let spriteH = 0;
 const SRC = {}, SPR = {}, SPRD = {};
@@ -111,7 +111,7 @@ function buildSprites() {
 function layout() {
   W = host.clientWidth || innerWidth; H = host.clientHeight || innerHeight;
   const portrait = W < H * 0.8;
-  S = portrait ? Math.min(0.44 * W / 190, 0.22 * H / 150) : 0.16 * H / 150;       // a small jar in a big black space
+  S = portrait ? Math.min(0.30 * W / 190, 0.15 * H / 150) : 0.16 * H / 150;       // a small jar in a big black space
   OX = W / 2 - CX * S;
   /* the coin and effect canvases only cover a strip around the jar, not the whole screen, and their
      resolution is capped by total pixels — a big monitor must not mean a big per-frame clear */
@@ -280,21 +280,27 @@ function drawResting(c) {
   ctx.drawImage(img, -ww / 2, -hh / 2, ww, hh); ctx.restore();
 }
 
-// thin blue light streaks trailing a falling coin (as in the reference frame)
+// thin blue light streaks trailing a falling coin. Both pieces are painted once into small sprites and only
+// stretched per frame — building gradients for every falling coin on every frame is what makes phones stutter.
+const streakSpr = (() => {
+  const k = document.createElement('canvas'); k.width = 12; k.height = 128; const g = k.getContext('2d');
+  const grad = (a) => { const l = g.createLinearGradient(0, 0, 0, 128); l.addColorStop(0, 'rgba(70,140,255,0)'); l.addColorStop(.7, `rgba(110,170,255,${.55 * a})`); l.addColorStop(1, `rgba(200,225,255,${.95 * a})`); return l; };
+  g.fillStyle = grad(.35); g.fillRect(2, 0, 8, 128);           // soft glow
+  g.fillStyle = grad(1); g.fillRect(5, 0, 2, 128);              // bright core
+  return k;
+})();
+const coinGlow = (() => {
+  const k = document.createElement('canvas'); k.width = k.height = 68; const g = k.getContext('2d');
+  const r = g.createRadialGradient(34, 34, 2, 34, 34, 34); r.addColorStop(0, 'rgba(90,160,255,.28)'); r.addColorStop(1, 'rgba(90,160,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 68, 68); return k;
+})();
 function drawStreaks(c) {
   const len = clamp(c.vy * .085, 0, 200); if (len < 30) return;
-  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
-  c.st.forEach((ox, i) => {
-    const L = len * (i === 1 ? 1 : .55 + .12 * i), x = c.x + ox, y1 = c.y - 8 - i * 4, y0 = y1 - L;
-    const g = ctx.createLinearGradient(0, y0, 0, y1);
-    g.addColorStop(0, 'rgba(70,140,255,0)'); g.addColorStop(.7, 'rgba(110,170,255,.55)'); g.addColorStop(1, 'rgba(200,225,255,.95)');
-    ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1);
-    ctx.globalAlpha = .35; ctx.strokeStyle = g; ctx.lineWidth = i === 1 ? 4.5 : 3.2; ctx.stroke();    // soft glow
-    ctx.globalAlpha = 1; ctx.lineWidth = i === 1 ? 1.5 : 1; ctx.stroke();
-  });
-  const gl = ctx.createRadialGradient(c.x, c.y, 2, c.x, c.y, 34); gl.addColorStop(0, 'rgba(90,160,255,.28)'); gl.addColorStop(1, 'rgba(90,160,255,0)');
-  ctx.fillStyle = gl; ctx.fillRect(c.x - 34, c.y - 34, 68, 68);
-  ctx.restore();
+  for (let i = lowFx ? 1 : 0; i < (lowFx ? 2 : 3); i++) {
+    const L = len * (i === 1 ? 1 : .55 + .12 * i), x = c.x + c.st[i], y1 = c.y - 8 - i * 4;
+    ctx.drawImage(streakSpr, x - (i === 1 ? 6 : 5), y1 - L, i === 1 ? 12 : 10, L);
+  }
+  ctx.drawImage(coinGlow, c.x - 34, c.y - 34);
 }
 
 // drifting light motes in the glow around the jar
@@ -356,7 +362,10 @@ function render() {
   ctx.setTransform(DPR * S, 0, 0, DPR * S, DPR * (OX - CX0), DPR * OY);
   drawDust(); drawReflections();
   for (const c of coins) if (c.body) drawResting(c);
-  for (const c of coins) if (c.state === 'fall') { drawStreaks(c); drawFalling(c); }
+  ctx.globalCompositeOperation = 'lighter';
+  for (const c of coins) if (c.state === 'fall') drawStreaks(c);
+  ctx.globalCompositeOperation = 'source-over';
+  for (const c of coins) if (c.state === 'fall') drawFalling(c);
   ctx.globalCompositeOperation = 'lighter';
   for (const p of sparks) {
     const a = 1 - p.life / p.max; ctx.fillStyle = p.blue ? `rgba(120,180,255,${a})` : `rgba(255,214,110,${a})`;
@@ -372,15 +381,7 @@ function render() {
 
 
 /* ═════════════ UI ═════════════ */
-const STATUS = [[0, 'Warming up'], [.22, 'Collecting assets'], [.5, 'Polishing pixels'], [.8, 'Almost there'], [1, 'Ready']];
-let curStatus = '', shown = 0, shownInt = -1, lastScale = -1;
-function setStatus(p) {
-  let s = STATUS[0][1]; for (const [t, l] of STATUS) if (p >= t) s = l;
-  if (s !== curStatus) {
-    curStatus = s; statusT.textContent = s;
-    gsap.fromTo(statusT, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: .35, ease: 'power2.out', overwrite: true });
-  }
-}
+let shown = 0, shownInt = -1;
 
 /* ═════════════ run / sequence ═════════════ */
 const prog = { v: 0 };
@@ -414,11 +415,9 @@ const tick = () => {
   shown = lerp(shown, target, 1 - Math.exp(-dt * 14));
   const si = Math.round(shown);
   if (si !== shownInt) { shownInt = si; numEl.textContent = si; }
-  const sc = Math.round(clamp(shown / 100, 0, 1) * 1000) / 1000;
-  if (sc !== lastScale) { lastScale = sc; bar.style.transform = `scaleX(${sc})`; }
   const p = clamp(landed / N, 0, 1);
   if (!finishing) { glowGold.style.opacity = (.12 + .5 * p).toFixed(3); pulseEl.style.opacity = (.16 + .2 * p + .55 * pulseV).toFixed(3); }
-  setStatus(p); SFX.humSet(p);
+  SFX.humSet(p);
   rimGlowEl.style.opacity = (.22 + .78 * rimGlow).toFixed(3);
   if (shake > .02) {
     const sx = (Math.random() - .5) * 2 * shake * S, sy = (Math.random() - .5) * shake * S;
@@ -429,7 +428,7 @@ const tick = () => {
 };
 
 function finish() {
-  finishing = true; shown = 100; numEl.textContent = '100'; bar.style.transform = 'scaleX(1)';
+  finishing = true; shown = 100; numEl.textContent = '100';
   SFX.humStop(); SFX.complete();
   const rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   for (let i = 0; i < (lowFx ? 24 : 46); i++) sparks.push({ x: CX + rand(-50, 50), y: RIM + 4, vx: rand(-220, 220), vy: rand(-420, -120), life: 0, max: rand(.5, 1), r: rand(1, 2.6), blue: Math.random() < .45 });
@@ -439,7 +438,6 @@ function finish() {
    .to(glow, { opacity: 1, scale: 1.3, duration: .35, ease: 'power2.out', overwrite: true }, 0)
    .to(layer, { scale: 1.035, duration: .5, ease: 'power2.out' }, 0)
    .to([glowGold, glow], { opacity: .55, duration: .6, ease: 'power1.inOut' }, .4)
-   .call(() => setStatus(1), null, 0)
    .addLabel('open', .95)
    .call(() => { SFX.whoosh(); opened = true; cb.onOpen && cb.onOpen(); }, null, 'open')
    .to(hudEls, { opacity: 0, duration: .35, ease: 'power1.in' }, 'open')
@@ -447,12 +445,6 @@ function finish() {
    .to(host, { clipPath: 'inset(0% 0% 100% 0%)', duration: 1.05, ease: 'expo.inOut' }, 'open+=.05');
 }
 
-function syncSndUI() {
-  const m = SFX.muted;
-  sndl.textContent = m ? 'Sound off' : 'Sound on';
-  sndBtn.setAttribute('aria-pressed', m ? 'false' : 'true');
-  sndBtn.classList.toggle('is-on', !m);
-}
 
 function sizeCheck() {
   const w = host.clientWidth, h = host.clientHeight;
@@ -470,15 +462,14 @@ export function mountPreloader(hostEl, callbacks = {}) {
   cam = q('cam'); layer = q('layer'); glow = q('glow'); glowGold = q('glowGold'); pulseEl = q('pulse'); rimGlowEl = q('rimglow');
   cv = q('cv'); cvfx = q('cvfx'); ctx = cv.getContext('2d'); fx = cvfx.getContext('2d');
   jarParts = [q('jar'), q('front'), q('glassfx'), q('sweep')];
-  numEl = q('num'); statusT = q('status'); bar = q('bar'); sndBtn = q('snd'); sndl = q('sndl');
+  numEl = q('num');
   hudEls = host.querySelectorAll('.pre__hud');
 
   const weak = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3;
-  lowFx = weak; DPRCAP = weak ? 1.5 : 2; N = 100;
-  frameAvg = 16.7; slowRun = 0; shown = 0; shownInt = -1; lastScale = -1; curStatus = '';
+  const touch = matchMedia('(pointer: coarse)').matches || innerWidth < 700;
+  lowFx = weak || touch; DPRCAP = lowFx ? 1.5 : 2; N = 100;
+  frameAvg = 16.7; slowRun = 0; shown = 0; shownInt = -1;
 
-  SFX.setMuted(true);
-  try { if (localStorage.getItem('pg-pre-sound') === '1') SFX.pending = true; } catch (e) { /* storage blocked */ }
 
   const imgs = { face: faceUrl, tilt: tiltUrl, angle: angleUrl, edge: edgeUrl };
   const load = (src) => new Promise((res, rej) => { const i = new Image(); i.decoding = 'async'; i.onload = () => res(i); i.onerror = rej; i.src = src; });
@@ -490,18 +481,16 @@ export function mountPreloader(hostEl, callbacks = {}) {
     lastW = host.clientWidth; lastH = host.clientHeight;
     layout(); resetSim(); trackLoad();
     host.style.clipPath = 'inset(0% 0% 0% 0%)';
-    syncSndUI();
 
-    /* sound only ever starts from a user gesture (autoplay rules), either the button or the first tap/key */
-    const startSound = () => { SFX.init(); SFX.resume(); SFX.humStart(); SFX.setMuted(false); syncSndUI(); try { localStorage.setItem('pg-pre-sound', '1'); } catch (e) { /* ok */ } };
-    onSndClick = (e) => {
-      e.stopPropagation();
-      if (!SFX.on) startSound();
-      else { SFX.setMuted(!SFX.muted); syncSndUI(); try { localStorage.setItem('pg-pre-sound', SFX.muted ? '0' : '1'); } catch (e2) { /* ok */ } }
+    /* sound is on from the start. A browser only lets audio make noise after the first touch or key press,
+       so it is armed now and wakes on that first gesture */
+    try { SFX.init(); SFX.setMuted(false); SFX.humStart(); } catch (e) { /* no audio */ }
+    onGesture = () => {
+      SFX.resume();
+      removeEventListener('pointerdown', onGesture); removeEventListener('touchstart', onGesture); removeEventListener('keydown', onGesture);
     };
-    sndBtn.addEventListener('click', onSndClick);
-    onGesture = () => { if (!SFX.on && SFX.pending) startSound(); removeEventListener('pointerdown', onGesture); removeEventListener('keydown', onGesture); };
-    addEventListener('pointerdown', onGesture); addEventListener('keydown', onGesture);
+    addEventListener('pointerdown', onGesture, { passive: true }); addEventListener('touchstart', onGesture, { passive: true }); addEventListener('keydown', onGesture);
+    SFX.resume();
 
     ro = new ResizeObserver(() => { clearTimeout(resizeT); resizeT = setTimeout(sizeCheck, 120); });
     ro.observe(host);
@@ -512,7 +501,8 @@ export function mountPreloader(hostEl, callbacks = {}) {
           .fromTo(hudEls, { opacity: 0, y: -8 }, { opacity: 1, y: 0, duration: .7, ease: 'power2.out' }, .1)
           .fromTo(glow, { opacity: .3, scale: 1 }, { opacity: .5, scale: 1.06, duration: 1.6, yoyo: true, repeat: -1, ease: 'sine.inOut' }, 0)
           .to(prog, { v: 1, duration: DURATION, ease: 'power1.inOut' }, .45)
-          .to(cam, { scale: 1.1, duration: DURATION + 1.6, ease: 'power1.inOut' }, .2);
+          ;
+    if (!lowFx) master.to(cam, { scale: 1.1, duration: DURATION + 1.6, ease: 'power1.inOut' }, .2);   // slow push-in (skipped on phones: it re-rasters every layer)
     prog.v = 0;
     return true;
   });
@@ -520,11 +510,10 @@ export function mountPreloader(hostEl, callbacks = {}) {
 
 export function destroyPreloader() {
   dead = true;
-  try { master && master.kill(); gsap.killTweensOf([layer, glow, glowGold, host, statusT, hudEls, cam, prog]); } catch (e) { /* ok */ }
+  try { master && master.kill(); gsap.killTweensOf([layer, glow, glowGold, host, hudEls, cam, prog]); } catch (e) { /* ok */ }
   if (ticking) { gsap.ticker.remove(tick); ticking = false; }
   ro && ro.disconnect(); clearTimeout(resizeT);
-  if (sndBtn && onSndClick) sndBtn.removeEventListener('click', onSndClick);
-  removeEventListener('pointerdown', onGesture); removeEventListener('keydown', onGesture);
+  removeEventListener('pointerdown', onGesture); removeEventListener('touchstart', onGesture); removeEventListener('keydown', onGesture);
   SFX.dispose();
   if (host) { const s = host.querySelector('.pre__stage'); if (s) s.innerHTML = ''; }
   engine && Matter.Engine.clear(engine); engine = null; coins = []; sparks = []; ripples = [];
