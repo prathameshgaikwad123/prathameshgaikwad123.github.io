@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import useTypewriter from '../hooks/useTypewriter.js';
 import { motionOK } from '../hooks/dom.js';
-import HeroMosaic from '../components/HeroMosaic.jsx';
 
 const STATEMENT = [
     { text: 'Just' },
@@ -45,7 +44,6 @@ export default function Hero({ ready = false }) {
 
     return (
         <section className="hero" aria-labelledby="hero-title">
-            <HeroMosaic on={cue} />
             <div className="shell hero__inner">
                 <div className="grid hero__grid">
                     <div className="hero__stage">
