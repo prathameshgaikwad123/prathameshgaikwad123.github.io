@@ -4099,3 +4099,45 @@ html:not(.js) .gem-reel__ctl { display: none; }
         text-wrap: pretty;
     }
 }
+
+/* ====== TRIAL: CENTRE-ALIGNED LAYOUT ================================ */
+/* Experiment. To revert, delete this whole block. */
+
+body, main, section, header, footer, article, figure, p, h1, h2, h3, h4, li,
+.prose p, .gem-panel__text, .case-block__note, .notfound__body p {
+    text-align: center;
+    text-justify: auto;
+}
+
+.tag, .eyebrow, .metalist, .sub, .sub__title, .statement, .lead, .prose,
+.quests__lead, .case-hero__lead, .gem-panel__text, .case-block__note,
+.notfound__body p, [class*="__lead"], [class*="__title"], [class*="__text"],
+[class*="__note"], [class*="__meta"], [class*="__head"] {
+    margin-inline: auto;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+}
+
+.tag--end { justify-content: center; }
+
+img, video, svg { margin-inline: auto; }
+
+.grid > * { grid-column: 1 / -1 !important; justify-self: center; }
+.grid { justify-items: center; }
+.tag, .eyebrow { justify-content: center; }
+.about__body, .contact__cols, .practice, .sub__head {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: clamp(1.5rem, 3vw, 2.5rem);
+}
+.about__body > *, .contact__cols > * { grid-column: auto !important; width: 100%; max-width: var(--measure, 40rem); }
+.about__portrait { margin-inline: auto; max-width: 22rem !important; }
+.contact__interests, .contact__links, .metalist, .shelf__row { justify-content: center; align-items: center; }
+.contact__links { display: flex; flex-direction: column; }
+.about__prose, .practice__copy { max-width: var(--measure, 40rem); margin-inline: auto; }
+.work__count, .beh__count, .beh__foot, .beh__all { justify-self: center !important; align-self: center !important; justify-content: center; }
+.quest__meta, .quest__link, .cap, .beh__cap, .beh__names { justify-content: center; align-items: center; text-align: center; }
+.contact__statement, .shelf { grid-row: auto !important; align-self: center; margin-top: clamp(1.25rem, 2.6vw, 2rem); }
+.shelf { width: auto; }
+.shelf__row { justify-content: center; }
+.contact__cols { margin-top: clamp(2rem, 5vw, 4rem); }
