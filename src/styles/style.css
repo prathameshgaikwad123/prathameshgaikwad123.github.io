@@ -4410,3 +4410,6 @@ img, video { margin-inline: auto; }
 
 /* Behance rail: counter, progress line and "View all" link removed */
 .beh__foot { display: none !important; }
+#behance { padding-bottom: calc(var(--band-y) * 0.55); }
+#behance > .shell { padding-block: 0; }
+#behance > .shell:last-child { display: none; }
