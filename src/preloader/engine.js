@@ -243,7 +243,7 @@ function update(dt) {
     if (ac0 < .72 && Math.abs(Math.cos(c.ph)) >= .72 && c.y > -OY / S + 30 && Math.random() < .55) { glints.push({ x: c.x + rand(-8, 8), y: c.y + rand(-10, 10), t: 0, life: rand(.28, .42), size: rand(11, 20) }); if (Math.random() < .3) SFX.glint(); }
     if (c.y > RIM + 6) toBody(c);
   }
-  if (spawned > 0 && spawned < N) { decorAcc += dt * (lowFx ? 70 : 100); while (decorAcc >= 1) { decorAcc -= 1; spawnDecor(); } }
+  if (spawned > 0 && spawned < N) { decorAcc += dt * (lowFx ? 150 : 210); while (decorAcc >= 1) { decorAcc -= 1; if (decor.length < (lowFx ? 130 : 190)) spawnDecor(); } }
   for (let i = decor.length - 1; i >= 0; i--) {
     const d = decor[i]; d.vy += G * .5 * dt; d.y += d.vy * dt; d.x = funnelX(d); d.ph += d.phs * dt; d.rot += d.spin * dt;
     if (d.y > RIM - 20) decor.splice(i, 1);
