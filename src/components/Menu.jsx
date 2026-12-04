@@ -1,5 +1,6 @@
 import { SECTIONS, SITE } from '../data/site.js';
 import MenuWall from './MenuWall.jsx';
+import { IconDownload, IconGitHub, IconLinkedIn } from './Icons.jsx';
 import { useEnhanced, usePathname } from '../hooks/dom.js';
 
 export default function Menu({ base, work, current = null, open, panelRef, onClick }) {
@@ -51,7 +52,8 @@ export default function Menu({ base, work, current = null, open, panelRef, onCli
                                         target="_blank"
                                         rel="noopener noreferrer"
                                     >
-                                        LinkedIn ↗
+                                        <span className="menu__ico" aria-hidden="true"><IconLinkedIn /></span>
+                                        <span className="menu__word">LinkedIn ↗</span>
                                     </a>
                                 </li>
                                 <li data-menu-reveal="s">
@@ -61,10 +63,11 @@ export default function Menu({ base, work, current = null, open, panelRef, onCli
                                         target="_blank"
                                         rel="noopener noreferrer"
                                     >
-                                        GitHub ↗
+                                        <span className="menu__ico" aria-hidden="true"><IconGitHub /></span>
+                                        <span className="menu__word">GitHub ↗</span>
                                     </a>
                                 </li>
-                                <li data-menu-reveal="s">
+                                <li data-menu-reveal="s" className="menu__li--mail">
                                     <a className="menu__small" href={`mailto:${SITE.email}`}>
                                         Email
                                     </a>
@@ -76,12 +79,14 @@ export default function Menu({ base, work, current = null, open, panelRef, onCli
                                         target="_blank"
                                         rel="noopener noreferrer"
                                     >
-                                        Behance ↗
+                                        <span className="menu__ico menu__ico--bee" aria-hidden="true">Bē</span>
+                                        <span className="menu__word">Behance ↗</span>
                                     </a>
                                 </li>
                                 <li data-menu-reveal="s">
                                     <a className="menu__small" href={SITE.resume} download>
-                                        Résumé ↓
+                                        <span className="menu__ico" aria-hidden="true"><IconDownload /></span>
+                                        <span className="menu__word">Résumé ↓</span>
                                     </a>
                                 </li>
                             </ul>
