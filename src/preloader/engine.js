@@ -111,14 +111,14 @@ function buildSprites() {
 function layout() {
   W = host.clientWidth || innerWidth; H = host.clientHeight || innerHeight;
   const portrait = W < H * 0.8;
-  S = portrait ? Math.min(0.30 * W / 190, 0.15 * H / 150) : 0.16 * H / 150;       // a small jar in a big black space
+  S = portrait ? Math.min(0.17 * W / 190, 0.15 * H / 150) : 0.16 * H / 150;       // a small jar in a big black space
   OX = W / 2 - CX * S;
   /* the coin and effect canvases only cover a strip around the jar, not the whole screen, and their
      resolution is capped by total pixels — a big monitor must not mean a big per-frame clear */
   CW = Math.round(Math.min(W, SW * S)); CX0 = Math.round((W - CW) / 2);
   DPR = Math.max(1, Math.min(devicePixelRatio || 1, DPRCAP, Math.sqrt(1.7e6 / (CW * H))));
   for (const c of [cv, cvfx]) { c.width = Math.round(CW * DPR); c.height = Math.round(H * DPR); c.style.left = CX0 + 'px'; c.style.width = CW + 'px'; c.style.height = H + 'px'; }
-  OY = (portrait ? H * 0.66 : H * 0.6) - 335 * S;                                  // lower on a phone, so the coins have a long way to fall
+  OY = (portrait ? H * 0.72 : H * 0.6) - 335 * S;                                  // lower on a phone, so the coins have a long way to fall
   for (const el of jarParts) Object.assign(el.style, { left: OX + 'px', top: OY + 'px', width: SW * S + 'px', height: SH * S + 'px' });
   Object.assign(rimGlowEl.style, { left: OX + (CX - 98) * S + 'px', top: OY + (RIM - 20) * S + 'px', width: 196 * S + 'px', height: 44 * S + 'px' });
   const pw = 600 * S, ph = 420 * S;
