@@ -81,31 +81,26 @@ export const SFX = (() => {
     // rising loading hum that follows progress
     humStart() {
       if (!ac || hum) return;
-      const t = ac.currentTime, g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(.022, t + .8);
-      const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500; lp.Q.value = 3;
-      const o1 = ac.createOscillator(), o2 = ac.createOscillator(), o3 = ac.createOscillator();
-      o1.type = 'sine'; o2.type = 'triangle'; o3.type = 'sawtooth'; o3.detune.value = 7;
-      const mix = ac.createGain(); mix.gain.value = 1;
-      const g3 = ac.createGain(); g3.gain.value = .25;
-      o1.connect(mix); o2.connect(mix); o3.connect(g3); g3.connect(mix); mix.connect(lp); lp.connect(g); out(g, 0, .35);
-      const sh = ac.createBufferSource(); sh.buffer = noiseBuf; sh.loop = true;
-      const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 6500;
-      const sg = ac.createGain(); sg.gain.value = 0.0001; sh.connect(hp); hp.connect(sg); out(sg, 0, .2);
-      [o1, o2, o3, sh].forEach(n => n.start(t));
-      hum = { o1, o2, o3, g, lp, sh, sg };
+      /* a very quiet, soft tone: a plain sine pair with the low end filtered away, so it can never sound like an engine or a motor */
+      const t = ac.currentTime, g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(.006, t + 1.2);
+      const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = .5;
+      const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 160;
+      const o1 = ac.createOscillator(), o2 = ac.createOscillator();
+      o1.type = 'sine'; o2.type = 'sine'; o2.detune.value = 6;
+      o1.connect(hp); o2.connect(hp); hp.connect(lp); lp.connect(g); out(g, 0, .45);
+      [o1, o2].forEach(n => n.start(t));
+      hum = { o1, o2, g };
       this.humSet(0);
     },
     humSet(p) {
-      if (!hum) return; const t = ac.currentTime, f = 74 + 190 * Math.pow(p, 1.15);
-      hum.o1.frequency.setTargetAtTime(f, t, .08); hum.o2.frequency.setTargetAtTime(f * 2.005, t, .08); hum.o3.frequency.setTargetAtTime(f * .5, t, .08);
-      hum.lp.frequency.setTargetAtTime(380 + 2600 * p, t, .08);
-      hum.g.gain.setTargetAtTime(.02 + .028 * p, t, .1);
-      hum.sg.gain.setTargetAtTime(.001 + .008 * p, t, .1);
+      if (!hum) return; const t = ac.currentTime, f = 220 + 110 * p;
+      hum.o1.frequency.setTargetAtTime(f, t, .2); hum.o2.frequency.setTargetAtTime(f * 1.5, t, .2);
+      hum.g.gain.setTargetAtTime(.006 + .007 * p, t, .2);
     },
     humStop() {
       if (!hum) return; const t = ac.currentTime, h = hum; hum = null;
-      for (const gn of [h.g, h.sg]) { gn.gain.cancelScheduledValues(t); gn.gain.setValueAtTime(gn.gain.value, t); gn.gain.linearRampToValueAtTime(0.0001, t + .18); }   // a short, clean fade: no tail left to ring on
-      setTimeout(() => [h.o1, h.o2, h.o3, h.sh].forEach(n => { try { n.stop(); n.disconnect(); } catch (e) {} }), 320);
+      for (const gn of [h.g]) { gn.gain.cancelScheduledValues(t); gn.gain.setValueAtTime(gn.gain.value, t); gn.gain.linearRampToValueAtTime(0.0001, t + .18); }   // a short, clean fade: no tail left to ring on
+      setTimeout(() => [h.o1, h.o2].forEach(n => { try { n.stop(); n.disconnect(); } catch (e) {} }), 320);
     },
     // jar is full: thump + glassy arpeggio
     complete() {
