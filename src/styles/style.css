@@ -4444,3 +4444,12 @@ img, video { margin-inline: auto; }
 @media (prefers-reduced-motion: reduce) {
     .hero__drop::after { animation: none; transform: translateY(40%); }
 }
+
+/* Scroll cue: hairline + chevron, the whole thing bobs gently */
+.hero__scroll { flex-direction: column; align-items: center; gap: 0; color: var(--ink-2); animation: hero-bob 2.2s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+.hero__drop { height: clamp(2rem, 5vh, 3rem); }
+.hero__chev { display: block; width: 0.875rem; height: 0.4375rem; margin-top: -1px; color: var(--ink-2); animation: hero-chev 2.2s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+.hero__scroll:hover .hero__chev { color: var(--flow); }
+@keyframes hero-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(0.5rem); } }
+@keyframes hero-chev { 0%, 55% { color: var(--ink-2); } 75% { color: var(--flow); } 100% { color: var(--ink-2); } }
+@media (prefers-reduced-motion: reduce) { .hero__scroll, .hero__chev { animation: none; } }
