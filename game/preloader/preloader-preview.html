@@ -119,8 +119,8 @@
 /* ═════════════ constants — stage space = the 700×560 jar crop ═════════════ */
 const SW = 700, SH = 560;
 const CX = 350, RIM = 262, FLOOR = 382;
-const N = 32;                       // coins that fill the jar
-const DURATION = 3.2;               // seconds of the fill (real site: max(this, real load))
+const N = 47;                       // coins that fill the jar
+const DURATION = 3.6;               // seconds of the fill (real site: max(this, real load))
 const HC = 34, HALF = 23;                      // coin draw height (stage px)
 const RISE = 7;                     // pile growth per coin
 const G = 2700, V0 = 380;           // gravity / initial speed (stage px)
@@ -269,7 +269,7 @@ const SFX = (() => {
 
 /* ═════════════ coin simulation: free-fall above the rim, real rigid-body physics (Matter.js) inside the jar ═════════════ */
 const { Engine, Bodies, Body, Composite, Events } = Matter;
-const LW = 270, RW = 430, FLOORY = 398;           // inner glass walls / inner floor (stage px)
+const LW = 271, RW = 429, FLOORY = 428;           // inner glass walls / inner floor (stage px)
 const DIMS = { face: [40, 34], tilt: [44, 21], angle: [44, 12] };   // body size along / across the sprite
 let engine, coins, sparks, ripples, spawned, landed, running, ticking = false, simT, lastEnter, fillFx;
 function resetSim() {
@@ -277,11 +277,11 @@ function resetSim() {
   engine = Engine.create({ enableSleeping: true });
   engine.gravity.y = 1; engine.gravity.scale = 0.0027;
   engine.positionIterations = 10; engine.velocityIterations = 8;
-  const glass = { isStatic: true, friction: .35, restitution: .25, label: 'glass' };
+  const glass = { isStatic: true, friction: .7, restitution: .2, label: 'glass' };
   Composite.add(engine.world, [
-    Bodies.rectangle(CX, FLOORY + 40, 320, 80, glass),
-    Bodies.rectangle(LW - 40, 330, 80, 400, glass),
-    Bodies.rectangle(RW + 40, 330, 80, 400, glass),
+    Bodies.rectangle(CX, FLOORY + 40, 2400, 80, glass),                              // base / table
+    Bodies.rectangle(LW - 6, (RIM + 4 + FLOORY) / 2, 12, FLOORY - RIM - 4, glass),    // glass walls, open at the rim
+    Bodies.rectangle(RW + 6, (RIM + 4 + FLOORY) / 2, 12, FLOORY - RIM - 4, glass),
     Bodies.rectangle(LW + 9, FLOORY - 5, 30, 12, { ...glass, angle: -.6 }),      // softly rounded bottom corners
     Bodies.rectangle(RW - 9, FLOORY - 5, 30, 12, { ...glass, angle: .6 })
   ]);
@@ -321,7 +321,7 @@ function toBody(c) {
   c.kind = viewOf(c);
   const [w, h] = DIMS[c.kind];
   const k = HC / 44 * c.sc, body = Bodies.rectangle(c.x, c.y, w * k, h * k, {
-    chamfer: { radius: Math.min(h * k / 2.4, 5) }, restitution: .22, friction: .5, frictionStatic: .8, frictionAir: .012,
+    chamfer: { radius: Math.min(h * k / 2.4, 5) }, restitution: .15, friction: .5, frictionStatic: .8, frictionAir: .012,
     density: .003, sleepThreshold: 45, angle: c.rot - Math.PI / 2
   });
   body.coin = c;
