@@ -1,6 +1,6 @@
 /* The preloader's sound. Everything is synthesised with the Web Audio API,
    so there is no audio file to download: inharmonic sine partials for the
-   metallic coin tinks, a glassy ting, a rising hum that follows the fill, a
+   metallic coin tinks, a glassy ting, a
    chime when the jar is full and a whoosh as the curtain lifts.
 
    Browsers will not start audio before the visitor has done something on
@@ -12,7 +12,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 export const SFX = (() => {
-  let ac = null, master, wet, hum = null, muted = false, voices = 0, noiseBuf, cap = 22;
+  let ac = null, master, wet, muted = false, voices = 0, noiseBuf, cap = 22;
   function init() {
     if (ac) return;
     ac = new (window.AudioContext || window.webkitAudioContext)();
@@ -64,48 +64,19 @@ export const SFX = (() => {
       if (!ac || voices > cap) return;
       voices++; setTimeout(() => voices--, 220);
       const t = ac.currentTime, pan = (x - CX) / 120;
-      const f = first ? 1650 : rand(2300, 3900);
-      bell(t, f, { gain: (.1 + .1 * v) * (first ? 1.5 : 1), decay: first ? .9 : rand(.12, .26), pan, send: first ? .5 : .22,
-                   ratios: first ? [1, 2.0, 2.76, 5.4] : [1, 2.32, 4.25, 6.63] });
-      click(t, rand(4500, 7500), .09 + .08 * v, .01, pan);
+      const f = first ? 1500 : rand(1900, 3000);
+      bell(t, f, { gain: (.045 + .045 * v) * (first ? 1.4 : 1), decay: first ? .7 : rand(.09, .18), pan, send: first ? .4 : .16,
+                   ratios: first ? [1, 2.0, 2.76] : [1, 2.32, 4.25], amps: first ? [1, .4, .15] : [1, .3, .1] });
+      click(t, rand(3200, 5200), .03 + .03 * v, .008, pan);
     },
     // coin passes the glass rim — soft airy tick
-    rim(x = CX) { if (!ac) return; const t = ac.currentTime; bell(t, rand(5200, 6400), { gain: .035, decay: .09, ratios: [1, 2.9], amps: [1, .4], pan: (x - CX) / 120, send: .3 }); },
+    rim(x = CX) { if (!ac) return; const t = ac.currentTime; bell(t, rand(4600, 5600), { gain: .02, decay: .09, ratios: [1, 2.9], amps: [1, .4], pan: (x - CX) / 120, send: .3 }); },
     // a coin that lands flat on the table rocks to a stop: ticks that speed up and fade
     rattle(e = .6, x = CX) {
       if (!ac) return; const t0 = ac.currentTime, pan = (x - CX) / 220; let t = t0 + .05, gap = .1;
-      for (let i = 0; i < 6; i++) { bell(t, rand(3200, 4600), { gain: (.05 + .05 * e) * (1 - i * .13), decay: .05, ratios: [1, 2.4], amps: [1, .45], pan, send: .15 }); t += gap; gap *= .72; }
+      for (let i = 0; i < 6; i++) { bell(t, rand(3200, 4600), { gain: (.03 + .03 * e) * (1 - i * .13), decay: .05, ratios: [1, 2.4], amps: [1, .45], pan, send: .15 }); t += gap; gap *= .72; }
     },
     glint() { if (!ac || voices > cap - 4) return; const t = ac.currentTime; bell(t, rand(6800, 9200), { gain: .022, decay: .18, ratios: [1, 1.5], amps: [1, .5], pan: rand(-.5, .5), send: .5 }); },
-    // rising loading hum that follows progress
-    humStart() {
-      if (!ac || hum) return;
-      const t = ac.currentTime, g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(.05, t + .8);
-      const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500; lp.Q.value = 3;
-      const o1 = ac.createOscillator(), o2 = ac.createOscillator(), o3 = ac.createOscillator();
-      o1.type = 'sine'; o2.type = 'triangle'; o3.type = 'sawtooth'; o3.detune.value = 7;
-      const mix = ac.createGain(); mix.gain.value = 1;
-      const g3 = ac.createGain(); g3.gain.value = .25;
-      o1.connect(mix); o2.connect(mix); o3.connect(g3); g3.connect(mix); mix.connect(lp); lp.connect(g); out(g, 0, .35);
-      const sh = ac.createBufferSource(); sh.buffer = noiseBuf; sh.loop = true;
-      const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 6500;
-      const sg = ac.createGain(); sg.gain.value = 0.0001; sh.connect(hp); hp.connect(sg); out(sg, 0, .2);
-      [o1, o2, o3, sh].forEach(n => n.start(t));
-      hum = { o1, o2, o3, g, lp, sh, sg };
-      this.humSet(0);
-    },
-    humSet(p) {
-      if (!hum) return; const t = ac.currentTime, f = 74 + 190 * Math.pow(p, 1.15);
-      hum.o1.frequency.setTargetAtTime(f, t, .08); hum.o2.frequency.setTargetAtTime(f * 2.005, t, .08); hum.o3.frequency.setTargetAtTime(f * .5, t, .08);
-      hum.lp.frequency.setTargetAtTime(380 + 2600 * p, t, .08);
-      hum.g.gain.setTargetAtTime(.045 + .06 * p, t, .1);
-      hum.sg.gain.setTargetAtTime(.002 + .018 * p, t, .1);
-    },
-    humStop() {
-      if (!hum) return; const t = ac.currentTime, h = hum; hum = null;
-      h.g.gain.cancelScheduledValues(t); h.g.gain.setTargetAtTime(0.0001, t, .12); h.sg.gain.setTargetAtTime(0.0001, t, .1);
-      setTimeout(() => [h.o1, h.o2, h.o3, h.sh].forEach(n => { try { n.stop(); } catch (e) {} }), 900);
-    },
     // jar is full: thump + glassy arpeggio
     complete() {
       if (!ac) return; const t = ac.currentTime;
@@ -119,7 +90,7 @@ export const SFX = (() => {
     },
     // hand the audio device back once the tails have rung out
     dispose() {
-      this.humStop(); const a = ac; if (!a) return; ac = null;
+      const a = ac; if (!a) return; ac = null;
       setTimeout(() => { try { a.close(); } catch (e) { /* already closed */ } }, 3200);
     },
     // curtain lifts
