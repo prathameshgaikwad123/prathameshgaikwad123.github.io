@@ -5,7 +5,7 @@ repo = R.parent.parent
 b64 = lambda p: "data:image/webp;base64," + base64.b64encode((R / "assets" / p).read_bytes()).decode()
 html = (R / "preloader.src.html").read_text()
 gsap = (repo / "node_modules/gsap/dist/gsap.min.js").read_text().replace("</script>", "<\\/script>")
-for k, f in {"JAR": "jar.webp", "FACE": "face.webp", "ANGLE": "angle.webp", "EDGE": "edge.webp"}.items():
+for k, f in {"JAR": "jar.webp", "FACE": "face.webp", "TILT": "tilt.webp", "ANGLE": "angle.webp", "EDGE": "edge.webp"}.items():
     html = html.replace("{{%s}}" % k, b64(f))
 html = html.replace("{{GSAP}}", gsap)
 out = R / "preloader-preview.html"

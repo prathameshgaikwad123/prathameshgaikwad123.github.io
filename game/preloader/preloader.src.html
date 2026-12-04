@@ -26,8 +26,9 @@
   .pre.is-hidden{display:none}
   .layer{position:absolute;inset:0;transform-origin:50% 50%;will-change:transform}
   .jar,.jar:not(.jar--front){-webkit-mask-image:radial-gradient(ellipse 92% 96% at 50% 58%,#000 72%,transparent 100%);mask-image:radial-gradient(ellipse 92% 96% at 50% 58%,#000 72%,transparent 100%)}
+  .jar:not(.jar--front){-webkit-mask-image:linear-gradient(to bottom,#000 74%,transparent 97%);mask-image:linear-gradient(to bottom,#000 74%,transparent 97%)}
   .jar--front{position:absolute;background:url("{{JAR}}") center/100% 100% no-repeat;pointer-events:none}
-  .jar--front{mix-blend-mode:screen;opacity:.75;-webkit-mask-image:radial-gradient(ellipse 42% 46% at 50% 60%,#000 50%,transparent 100%);mask-image:radial-gradient(ellipse 42% 46% at 50% 60%,#000 50%,transparent 100%)}
+  .jar--front{mix-blend-mode:screen;opacity:.6;-webkit-mask-composite:source-in;mask-composite:intersect;-webkit-mask-image:linear-gradient(to bottom,#000 74%,transparent 97%),radial-gradient(ellipse 42% 46% at 50% 60%,#000 50%,transparent 100%);mask-image:linear-gradient(to bottom,#000 74%,transparent 97%),radial-gradient(ellipse 42% 46% at 50% 60%,#000 50%,transparent 100%)}
   .glow{position:absolute;pointer-events:none;border-radius:50%;mix-blend-mode:screen;
         background:radial-gradient(closest-side,rgba(60,130,255,.55),rgba(30,80,255,.18) 55%,transparent 100%);opacity:.5}
   .glow--gold{background:radial-gradient(closest-side,rgba(255,200,80,.6),rgba(255,160,40,.15) 55%,transparent 100%);opacity:0}
@@ -100,12 +101,12 @@
 'use strict';
 /* ═════════════ constants — stage space = the 700×560 jar crop ═════════════ */
 const SW = 700, SH = 560;
-const CX = 350, RIM = 262, FLOOR = 380;
-const SLOT0 = 270, NSLOT = 4, SLOTW = 40;
-const N = 64;                       // coins that fill the jar
-const DURATION = 4.2;               // seconds of the fill (real site: max(this, real load))
-const HC = 44;                      // coin draw height (stage px)
-const RISE = 6;                     // pile growth per coin
+const CX = 350, RIM = 262, FLOOR = 382;
+const SLOT0 = 274, NSLOT = 3, SLOTW = 52;
+const N = 39;                       // coins that fill the jar
+const DURATION = 3.6;               // seconds of the fill (real site: max(this, real load))
+const HC = 44, HALF = 23;                      // coin draw height (stage px)
+const RISE = 7;                     // pile growth per coin
 const G = 2700, V0 = 380;           // gravity / initial speed (stage px)
 
 const $ = id => document.getElementById(id);
@@ -118,7 +119,7 @@ const smooth = t => t * t * (3 - 2 * t);
 
 /* ═════════════ sprites ═════════════ */
 const SPR = {};
-const spriteSrc = { face: '{{FACE}}', angle: '{{ANGLE}}', edge: '{{EDGE}}' };
+const spriteSrc = { face: '{{FACE}}', tilt: '{{TILT}}', angle: '{{ANGLE}}', edge: '{{EDGE}}' };
 const loadImgs = Promise.all(Object.entries(spriteSrc).map(([k, src]) => new Promise(res => {
   const im = new Image(); im.onload = () => { SPR[k] = im; res(); }; im.src = src;
 })));
@@ -128,8 +129,8 @@ let W = 0, H = 0, DPR = 1, S = 1, OX = 0, OY = 0;
 function layout() {
   W = innerWidth; H = innerHeight; DPR = Math.min(devicePixelRatio || 1, 2);
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
-  S = Math.min(0.36 * H / 150, 0.58 * W / 190);
-  OX = W / 2 - CX * S; OY = H * 0.47 - 322 * S;
+  S = W < H * 0.8 ? Math.min(0.5 * W / 190, 0.26 * H / 150) : 0.19 * H / 150;   // small jar in a big black space
+  OX = W / 2 - CX * S; OY = H * 0.6 - 322 * S;
   for (const el of [jarEl, jarFront]) Object.assign(el.style, { left: OX + 'px', top: OY + 'px', width: SW * S + 'px', height: SH * S + 'px' });
   const gw = 520 * S, gh = 340 * S;
   Object.assign(glow.style, { width: gw + 'px', height: gh + 'px', left: W / 2 - gw / 2 + 'px', top: OY + 330 * S - gh / 2 + 'px' });
@@ -262,13 +263,13 @@ function spawn() {
   let slot = 0, best = 1e9;
   for (let i = 0; i < NSLOT; i++) { const v = plan[i] + Math.random() * 7; if (v < best) { best = v; slot = i; } }
   plan[slot] += RISE;
-  const tx = SLOT0 + SLOTW * (slot + .5) + rand(-5, 5);
-  const topY = -OY / S - 70;                         // just above the visible screen
+  const tx = SLOT0 + SLOTW * (slot + .5) + rand(-7, 7) + ((plan[slot] / RISE) % 2 ? 9 : -9) * (slot === 1 ? 0 : slot === 0 ? -0 : 0) + (slot === 1 ? ((plan[slot] / RISE) % 2 ? 10 : -10) : 0);
+  const topY = -OY / S - 60;                         // just above the visible screen
   const c = {
     state: 'fall', ex: CX + rand(-38, 38), tx, hw,
     x: 0, y: topY - rand(0, 60), vy: V0 + rand(0, 260), sc: rand(.9, 1.12),
-    rot: rand(-.6, .6), spin: rand(-7, 7), ph: rand(0, 6.28), phs: rand(9, 19) * (Math.random() < .5 ? -1 : 1),
-    slot, crossed: false, t: 0, restRot: rand(-.8, .8), restView: Math.random() < .68 ? 'face' : 'angle', top: 0, bounce: 0
+    rot: rand(-.6, .6), st: [rand(-10, -5), rand(-2, 2), rand(5, 10)].map(o => o), sl: rand(.7, 1.15), spin: rand(-7, 7), ph: rand(0, 6.28), phs: rand(9, 19) * (Math.random() < .5 ? -1 : 1),
+    slot, crossed: false, t: 0, restRot: rand(-1.1, 1.1), restView: Math.random() < .55 ? 'face' : 'tilt', top: 0, bounce: 0
   };
   c.x = c.ex; coins.push(c); spawned++;
   return c;
@@ -280,13 +281,13 @@ function update(dt) {
       c.vy += G * dt; c.y += c.vy * dt;
       c.ph += c.phs * dt; c.rot += c.spin * dt;
       if (!c.crossed && c.y > RIM) { c.crossed = true; ripples.push({ t: 0, x: c.x }); SFX.rim(c.x); }
-      const top = h[c.slot], surf = FLOOR - top - 11;       // resting centre y
+      const top = h[c.slot], surf = FLOOR - top - HALF;       // resting centre y
       if (c.y > RIM + 8) {                                              // drift sideways once inside the body
         const u = clamp((c.y - RIM - 8) / Math.max(40, surf - RIM - 8), 0, 1);
         c.x = lerp(c.ex, c.tx, smooth(u));
       }
       if (c.y >= surf) {                                                // impact
-        c.state = 'settle'; c.t = 0; c.y = surf; c.top = top;
+        c.state = 'settle'; c.t = 0; c.y = surf; c.top = top; c.layer = top / RISE; c.yy = c.y;
         const e = clamp(c.vy / 1500, .15, 1);
         c.bounce = 3 + 7 * e;
         h[c.slot] = top + RISE;
@@ -299,7 +300,7 @@ function update(dt) {
       const k = Math.exp(-c.t * 9);
       c.yy = c.y - c.bounce * k * Math.abs(Math.sin(c.t * 24));
       c.rot = lerp(c.rot, c.restRot, 1 - Math.exp(-dt * 12));
-      c.ph = lerp(c.ph, c.restView === 'face' ? 0 : .55, 1 - Math.exp(-dt * 14));
+      c.ph = lerp(c.ph, c.restView === 'face' ? 0 : .6, 1 - Math.exp(-dt * 14));
       if (c.t > .4) { c.state = 'rest'; c.yy = c.y; }
     }
   }
@@ -311,25 +312,35 @@ function update(dt) {
 }
 
 /* ═════════════ render ═════════════ */
-const clipPath = (() => {
-  const p = new Path2D();
-  p.rect(-4000, -4000, 8000, RIM + 6 + 4000);                        // everything above the rim stays visible
-  p.moveTo(276, RIM + 4); p.lineTo(424, RIM + 4); p.lineTo(424, 300); p.lineTo(431, 312);
-  p.lineTo(431, 366); p.lineTo(421, 387); p.lineTo(279, 387); p.lineTo(269, 366); p.lineTo(269, 312); p.lineTo(276, 300); p.closePath();
-  return p;
-})();
-
-function drawCoin(c, alpha = 1, dy = 0) {
+function drawCoin(c, alpha = 1) {
   const cs = Math.cos(c.ph), ac = Math.abs(cs);
-  const img = c.state === 'settle' || c.state === 'rest' ? SPR[c.restView] : (ac > .72 ? SPR.face : ac > .34 ? SPR.angle : SPR.edge);
+  const resting = c.state !== 'fall';
+  const img = resting ? SPR[c.restView] : (ac > .74 ? SPR.face : ac > .5 ? SPR.tilt : ac > .26 ? SPR.angle : SPR.edge);
   if (!img) return;
   const hh = HC * c.sc, ww = img.width / img.height * hh;
   ctx.save();
   ctx.globalAlpha = alpha;
-  ctx.translate(c.x, (c.yy !== undefined && c.state !== 'fall' ? c.yy : c.y) + dy);
+  if (resting) ctx.filter = `brightness(${(.7 + .3 * Math.min(1, c.layer / (N / NSLOT - 1))).toFixed(2)})`;   // deeper coins sit in shadow
+  ctx.translate(c.x, resting ? c.yy : c.y);
   ctx.rotate(c.rot);
-  if (c.state === 'fall' && cs < 0) ctx.scale(-1, 1);
+  if (!resting && cs < 0) ctx.scale(-1, 1);
   ctx.drawImage(img, -ww / 2, -hh / 2, ww, hh);
+  ctx.restore();
+}
+
+// thin blue light streaks trailing a falling coin (as in the reference frame)
+function drawStreaks(c) {
+  const len = clamp(c.vy * .085, 0, 200); if (len < 30) return;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+  c.st.forEach((ox, i) => {
+    const L = len * (i === 1 ? 1 : .55 + .12 * i), x = c.x + ox, y1 = c.y - 8 - i * 4, y0 = y1 - L;
+    const g = ctx.createLinearGradient(0, y0, 0, y1);
+    g.addColorStop(0, 'rgba(70,140,255,0)'); g.addColorStop(.7, 'rgba(110,170,255,.55)'); g.addColorStop(1, 'rgba(200,225,255,.95)');
+    ctx.strokeStyle = g; ctx.lineWidth = i === 1 ? 1.5 : 1; ctx.shadowColor = 'rgba(80,150,255,.9)'; ctx.shadowBlur = 5;
+    ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke();
+  });
+  const gl = ctx.createRadialGradient(c.x, c.y, 2, c.x, c.y, 34); gl.addColorStop(0, 'rgba(90,160,255,.28)'); gl.addColorStop(1, 'rgba(90,160,255,0)');
+  ctx.shadowBlur = 0; ctx.fillStyle = gl; ctx.fillRect(c.x - 34, c.y - 34, 68, 68);
   ctx.restore();
 }
 
@@ -337,29 +348,14 @@ function render() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.clearRect(0, 0, W, H);
   ctx.setTransform(DPR * S, 0, 0, DPR * S, DPR * OX, DPR * OY);
-  ctx.save(); ctx.clip(clipPath);
-
-  // settled + settling coins in landing order, then the falling ones
   for (const c of coins) if (c.state !== 'fall') drawCoin(c);
-  for (const c of coins) if (c.state === 'fall') {
-    if (c.vy > 700) for (let i = 3; i >= 1; i--) drawCoin(c, .16 / i * 1.5, -c.vy * .0105 * i);   // motion-blur ghosts
-    drawCoin(c);
-  }
-  // depth: darker toward the bottom of the pile
-  const dg = ctx.createLinearGradient(0, RIM + 20, 0, FLOOR + 6); dg.addColorStop(0, 'rgba(0,6,24,0)'); dg.addColorStop(1, 'rgba(0,6,28,.42)');
-  ctx.fillStyle = dg; ctx.fillRect(250, RIM, 200, 140);
-  // sparks
+  for (const c of coins) if (c.state === 'fall') { drawStreaks(c); drawCoin(c); }
   ctx.globalCompositeOperation = 'lighter';
   for (const p of sparks) {
     const a = 1 - p.life / p.max; ctx.fillStyle = p.blue ? `rgba(120,180,255,${a})` : `rgba(255,214,110,${a})`;
     ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
   }
-  ctx.globalCompositeOperation = 'source-over';
-  ctx.restore();
-
-  // rim ripples (blue ring as a coin enters the jar)
-  ctx.globalCompositeOperation = 'lighter';
-  for (const r of ripples) {
+  for (const r of ripples) {                                         // blue ring as a coin enters the jar
     const k = r.t / .5, rx = lerp(30, 82, 1 - Math.pow(1 - k, 2));
     ctx.strokeStyle = `rgba(110,170,255,${.55 * (1 - k)})`; ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.ellipse(CX, RIM + 3, rx, rx * .13, 0, 0, 6.283); ctx.stroke();
@@ -435,8 +431,7 @@ function finish() {
    .to('.hud', { opacity: 0, duration: .35, ease: 'power1.in' }, 'open')
    .to(layer, { y: rm ? 0 : -H * .1, scale: rm ? 1 : 1.22, duration: 1.1, ease: 'power3.in' }, 'open')
    .to(pre, { clipPath: 'inset(0% 0% 100% 0%)', duration: 1.05, ease: 'expo.inOut' }, 'open+=.05')
-   .to('#page [data-r]', { opacity: 1, duration: 0 }, 'open+=.45')
-   .from('#page [data-r]', { y: 70, opacity: 0, duration: 1.1, stagger: .1, ease: 'power3.out' }, 'open+=.45');
+   .fromTo('#page [data-r]', { y: 70, opacity: 0 }, { y: 0, opacity: 1, duration: 1.1, stagger: .1, ease: 'power3.out', immediateRender: false }, 'open+=.45');
 }
 
 /* ═════════════ wiring ═════════════ */
@@ -459,7 +454,7 @@ $('goSound').onclick = () => go(true);
 $('goQuiet').onclick = () => go(false);
 $('replay').onclick = () => { SFX.humStop(); start(!SFX.muted && SFX.on); };
 layout(); resetSim();
-window.__preloader = { dbg(){return JSON.stringify({maxh:Math.max(...h),ys:coins.map(c=>Math.round(c.y)).sort((a,b)=>a-b).slice(0,8),OY,S,topY:-OY/S-70})}, start, get landed() { return landed; }, get finishing() { return finishing; } };
+window.__preloader = { get finishing() { return finishing; } };
 })();
 </script>
 </body>
