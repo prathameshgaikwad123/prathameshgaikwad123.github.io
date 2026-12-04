@@ -115,7 +115,7 @@ function layout() {
   OX = W / 2 - CX * S;
   /* the coin and effect canvases only cover a strip around the jar, not the whole screen, and their
      resolution is capped by total pixels — a big monitor must not mean a big per-frame clear */
-  CW = Math.round(Math.min(W, SW * S)); CX0 = Math.round((W - CW) / 2);
+  CW = Math.round(W); CX0 = 0;
   DPR = Math.max(1, Math.min(devicePixelRatio || 1, DPRCAP, Math.sqrt(1.7e6 / (CW * H))));
   for (const c of [cv, cvfx]) { c.width = Math.round(CW * DPR); c.height = Math.round(H * DPR); c.style.left = CX0 + 'px'; c.style.width = CW + 'px'; c.style.height = H + 'px'; }
   OY = (portrait ? H * 0.72 : H * 0.6) - 335 * S;                                  // lower on a phone, so the coins have a long way to fall
@@ -135,11 +135,11 @@ function layout() {
 const { Engine, Bodies, Body, Composite, Events } = Matter;
 const LW = 271, RW = 429, FLOORY = 428;           // inner glass walls / inner floor (stage px)
 const DIMS = { face: [40, 34], tilt: [44, 21], angle: [44, 12] };   // body size along / across the sprite
-let glints, flares, dust, rimGlow = 0, pulseV = 0, shake = 0, engine, coins, sparks, ripples, spawned, landed, simT, lastEnter, fillFx;
+let decor, decorAcc, glints, flares, dust, rimGlow = 0, pulseV = 0, shake = 0, engine, coins, sparks, ripples, spawned, landed, simT, lastEnter, fillFx;
 function resetSim() {
   glints = []; flares = []; rimGlow = 0; pulseV = 0; shake = 0;
   dust = Array.from({ length: lowFx ? 0 : 46 }, () => ({ x: rand(140, 560), y: rand(110, 450), vx: rand(-4, 4), vy: rand(-16, -5), r: rand(.5, 1.3), ph: rand(0, 6.28), sp: rand(.8, 2.2), blue: Math.random() < .7 }));
-  coins = []; sparks = []; ripples = []; spawned = 0; landed = 0; simT = 0; lastEnter = 0; fillFx = 0;
+  decor = []; decorAcc = 0; coins = []; sparks = []; ripples = []; spawned = 0; landed = 0; simT = 0; lastEnter = 0; fillFx = 0;
   engine = Engine.create({ enableSleeping: true });
   engine.gravity.y = 1; engine.gravity.scale = 0.0027;
   engine.positionIterations = 10; engine.velocityIterations = 8;
@@ -185,12 +185,21 @@ function spawn() {
   const t = pileTops(); let i = 0; for (let k = 1; k < 3; k++) if (t[k] > t[i]) i = k;   // aim for the emptiest third
   if (Math.random() < .25) i = Math.floor(Math.random() * 3);
   const ex = clamp(LW + (RW - LW) * (i + .5) / 3 + rand(-16, 16), 302, 398);
+  const y0 = -OY / S - 60 - rand(0, 50);
   const c = {
-    state: 'fall', x: ex, y: -OY / S - 60 - rand(0, 50), vy: V0 + rand(0, 260), sc: rand(.92, 1.1),
+    state: 'fall', ex, off0: rand(-1, 1) * (W / 2 / S) * .95, y0, x: ex, y: y0, vy: V0 + rand(0, 260), sc: rand(.92, 1.1),
     rot: rand(-.5, .5), spin: rand(-6, 6), ph: rand(0, 6.28), phs: rand(9, 19) * (Math.random() < .5 ? -1 : 1),
     st: [rand(-10, -5), rand(-2, 2), rand(5, 10)], crossed: false, body: null, flip: Math.random() < .5
   };
   coins.push(c); spawned++;
+}
+/* the funnel: coins start spread across the whole top of the screen and are drawn in towards the jar mouth,
+   so the pour reads as a wide swirl that narrows into a single stream */
+const funnelX = (c) => c.ex + c.off0 * Math.pow(1 - clamp((c.y - c.y0) / (RIM - c.y0), 0, 1), 2.3);
+function spawnDecor() {
+  const y0 = -OY / S - 40 - rand(0, 120);
+  decor.push({ ex: CX + rand(-16, 16), off0: rand(-1, 1) * (W / 2 / S) * 1.05, y0, x: 0, y: y0, vy: V0 * .5 + rand(0, 160), sc: rand(.85, 1.2),
+    rot: rand(-.6, .6), spin: rand(-5, 5), ph: rand(0, 6.28), phs: rand(8, 17) * (Math.random() < .5 ? -1 : 1) });
 }
 function toBody(c) {
   c.kind = viewOf(c);
@@ -230,9 +239,14 @@ function update(dt) {
   for (const d of dust) { d.x += d.vx * dt; d.y += d.vy * dt; d.ph += d.sp * dt; if (d.y < 100) { d.y = 450; d.x = rand(140, 560); } }
   for (const c of coins) if (c.body && !c.spilled && (c.body.position.x < LW - 3 || c.body.position.x > RW + 3) && c.body.position.y > RIM - 40) spill(c);
   for (const c of coins) if (c.state === 'fall') {
-    const ac0 = Math.abs(Math.cos(c.ph)); c.vy += G * dt; c.y += c.vy * dt; c.ph += c.phs * dt; c.rot += c.spin * dt;
+    const ac0 = Math.abs(Math.cos(c.ph)); c.vy += G * dt; c.y += c.vy * dt; c.x = funnelX(c); c.ph += c.phs * dt; c.rot += c.spin * dt;
     if (ac0 < .72 && Math.abs(Math.cos(c.ph)) >= .72 && c.y > -OY / S + 30 && Math.random() < .55) { glints.push({ x: c.x + rand(-8, 8), y: c.y + rand(-10, 10), t: 0, life: rand(.28, .42), size: rand(11, 20) }); if (Math.random() < .3) SFX.glint(); }
     if (c.y > RIM + 6) toBody(c);
+  }
+  if (spawned > 0 && spawned < N) { decorAcc += dt * (lowFx ? 70 : 100); while (decorAcc >= 1) { decorAcc -= 1; spawnDecor(); } }
+  for (let i = decor.length - 1; i >= 0; i--) {
+    const d = decor[i]; d.vy += G * .5 * dt; d.y += d.vy * dt; d.x = funnelX(d); d.ph += d.phs * dt; d.rot += d.spin * dt;
+    if (d.y > RIM - 20) decor.splice(i, 1);
   }
   const steps = clamp(Math.round(dt * (lowFx ? 100 : 180)), 1, lowFx ? 3 : 6);
   for (let i = 0; i < steps; i++) {
@@ -251,7 +265,7 @@ const settled = () => spawned >= N && coins.every(c => c.body && (c.body.isSleep
 function drawFalling(c) {
   const cs = Math.cos(c.ph), ac = Math.abs(cs);
   const img = ac > .74 ? SPR.face : ac > .5 ? SPR.tilt : ac > .26 ? SPR.angle : SPR.edge; if (!img) return;
-  const hh = HC * c.sc, ww = img.width / img.height * hh;
+  const hh = HC * (c.dsc || c.sc), ww = img.width / img.height * hh;
   ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.rot); if (cs < 0) ctx.scale(-1, 1);
   ctx.drawImage(img, -ww / 2, -hh / 2, ww, hh); ctx.restore();
 }
@@ -365,6 +379,11 @@ function render() {
   ctx.globalCompositeOperation = 'lighter';
   for (const c of coins) if (c.state === 'fall') drawStreaks(c);
   ctx.globalCompositeOperation = 'source-over';
+  for (const d of decor) {                                        // the swirl: fades into the stream near the jar mouth
+    const k = clamp((d.y - d.y0) / (RIM - d.y0), 0, 1); ctx.globalAlpha = clamp(Math.min(k * 5, (1 - k) * 4), 0, .95);
+    d.dsc = d.sc * (1.55 - .85 * k); drawFalling(d);       // larger up in the swirl, smaller as it converges
+  }
+  ctx.globalAlpha = 1;
   for (const c of coins) if (c.state === 'fall') drawFalling(c);
   ctx.globalCompositeOperation = 'lighter';
   for (const p of sparks) {
