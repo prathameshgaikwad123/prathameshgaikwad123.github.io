@@ -1,4 +1,6 @@
+import { useEffect, useRef, useState } from 'react';
 import useTypewriter from '../hooks/useTypewriter.js';
+import { motionOK } from '../hooks/dom.js';
 
 const STATEMENT = [
     { text: 'Just' },
@@ -22,6 +24,24 @@ const LINE = STATEMENT.map((word) => word.text).join('');
 
 export default function Hero({ ready = false }) {
     const { typed, typing } = useTypewriter(LINE, ready);
+
+    /* The scroll cue only arrives once the line has finished typing. */
+    const [cue, setCue] = useState(false);
+    const seen = useRef(false);
+    useEffect(() => {
+        if (!ready) return undefined;
+        if (!motionOK()) {
+            setCue(true);
+            return undefined;
+        }
+        if (typing) {
+            seen.current = true;
+            return undefined;
+        }
+        if (!seen.current) return undefined;
+        const t = window.setTimeout(() => setCue(true), 700);
+        return () => window.clearTimeout(t);
+    }, [ready, typing]);
 
     return (
         <section className="hero" aria-labelledby="hero-title">
@@ -74,7 +94,7 @@ export default function Hero({ ready = false }) {
                     </div>
 
                     <div className="hero__foot">
-                        <a className="hero__scroll" href="#work" aria-label="Scroll to selected work">
+                        <a className={`hero__scroll${cue ? ' is-cue' : ''}`} href="#work" aria-label="Scroll to selected work">
                             <svg className="hero__tri" viewBox="0 0 14 10" aria-hidden="true" focusable="false">
                                 <path d="M1.2 1h11.6a.4.4 0 0 1 .35.6L7.35 9.3a.4.4 0 0 1-.7 0L.85 1.6A.4.4 0 0 1 1.2 1z" fill="currentColor" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" />
                             </svg>
