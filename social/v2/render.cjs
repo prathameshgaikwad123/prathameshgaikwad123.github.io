@@ -1,6 +1,6 @@
 /* node social/v2/render.cjs [macro,one,...]  → social/v2/out/<design>.png at 2x (4K for the 16:9 ones) */
 const { chromium } = require('playwright'); const path = require('path');
-const SIZES = { macro: [1920, 1080], one: [1920, 1080], rotate: [1080, 1920], jar1: [1080, 1080], edge: [1080, 1350] };
+const SIZES = { macroA: [1920, 1080], macroB: [1920, 1080], macroC: [1920, 1080], fall: [1920, 1080], fallP: [1080, 1350], ui: [1920, 1080], pct: [1080, 1080], edge: [1080, 1350] };
 (async () => {
   const list = (process.argv[2] || Object.keys(SIZES).join(',')).split(','); const b = await chromium.launch();
   for (const d of list) {

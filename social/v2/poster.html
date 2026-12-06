@@ -7,7 +7,8 @@
      poster.html?d=macro|one|rotate|jar1|edge   — each design has its own base size (see SIZES); render.cjs shoots it at 2x.
      Nothing here is a screenshot of the preloader. -->
 <style>
-@font-face { font-family: 'Google Sans'; font-style: normal; font-weight: 400 700; src: url('assets/google-sans-normal-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Google Sans'; font-style: normal; font-weight: 400 700; src: url('assets/google-sans-normal-latin.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215; }
+@font-face { font-family: 'Google Sans'; font-style: normal; font-weight: 400 700; src: url('assets/google-sans-normal-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA,U+20A0-20AB,U+20AD-20C0,U+2113; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { background: #000; overflow: hidden; }
 body { font-family: 'Google Sans', system-ui, sans-serif; color: #fff; -webkit-font-smoothing: antialiased; }
@@ -22,6 +23,12 @@ body { font-family: 'Google Sans', system-ui, sans-serif; color: #fff; -webkit-f
 .body { font-size: 19px; line-height: 1.5; color: rgba(255,255,255,.52); font-weight: 400; letter-spacing: -.003em; }
 .foot { font-size: 13px; font-weight: 500; letter-spacing: .02em; color: rgba(255,255,255,.7); white-space: nowrap; }
 .foot.dim { color: rgba(255,255,255,.38); }
+.gl { position: absolute; mix-blend-mode: screen; pointer-events: none; }
+.gl i { position: absolute; left: 50%; top: 50%; display: block; }
+.gl .gc { width: 34%; height: 34%; margin: -17% 0 0 -17%; border-radius: 50%; background: radial-gradient(circle, #fff 0, rgba(255,247,215,.95) 28%, rgba(255,215,120,.35) 55%, rgba(255,200,90,0) 72%); }
+.gl .gh { width: 100%; height: 3px; margin: -1.5px 0 0 -50%; background: linear-gradient(90deg, transparent, #fff 50%, transparent); }
+.gl .gv2 { width: 3px; height: 100%; margin: -50% 0 0 -1.5px; background: linear-gradient(180deg, transparent, #fff 50%, transparent); }
+.gl .gd { width: 56%; height: 2px; margin: -1px 0 0 -28%; background: linear-gradient(90deg, transparent, rgba(255,250,225,.85) 50%, transparent); }
 .rule { height: 1px; background: rgba(255,255,255,.13); }
 </style>
 </head>
@@ -29,7 +36,7 @@ body { font-family: 'Google Sans', system-ui, sans-serif; color: #fff; -webkit-f
 <div id="p"></div>
 <script>
 const D = new URLSearchParams(location.search).get('d') || 'macro';
-const SIZES = { macro: [1920, 1080], one: [1920, 1080], rotate: [1080, 1920], jar1: [1080, 1080], edge: [1080, 1350] };
+const SIZES = { macroA: [1920, 1080], macroB: [1920, 1080], macroC: [1920, 1080], fall: [1920, 1080], fallP: [1080, 1350], ui: [1920, 1080], pct: [1080, 1080], edge: [1080, 1350] };
 const [W, H] = SIZES[D];
 const P = document.getElementById('p'); P.style.width = W + 'px'; P.style.height = H + 'px';
 const add = (html, css = '') => { const t = document.createElement('div'); t.innerHTML = html; const e = t.firstElementChild; if (css) e.style.cssText += ';' + css; P.appendChild(e); return e; };
@@ -54,68 +61,116 @@ function jar(cx, floor, s, coinInside = '', glowK = 1) {
   return { left, top, w, h, u, rim: top + 524 * s };
 }
 const glow = (x, y, w, h, rgba, mid = .0) => add('<div class="glow scr"></div>', `left:${x - w / 2}px;top:${y - h / 2}px;width:${w}px;height:${h}px;background:radial-gradient(closest-side,${rgba},transparent 100%)`);
-const frame = (idx, tag, M) => {                       // the same quiet frame on every poster
+const frame = (idx, tag, M, noRight) => {                       // the same quiet frame on every poster
   add(`<div class="label"><b>${idx}</b>${tag}</div>`, `left:${M}px;top:${M * .9}px`);
   add('<div class="foot">Prathamesh Gaikwad</div>', `left:${M}px;bottom:${M * .8}px`);
-  add('<div class="foot dim">Brand &amp; Web Design</div>', `right:${M}px;bottom:${M * .8}px`);
+  if (!noRight) add('<div class="foot dim">Brand &amp; Web Design</div>', `right:${M}px;bottom:${M * .8}px`);
 };
 
+
+/* a coin placed by its centre: wrapper carries rotation, so glints stay stuck to the metal */
+const AR = { hero: 1678 / 2060, angle: 972 / 1750, edge: 513 / 2151, small: 419 / 515 };
+function coin(kind, { cx, cy, h, rot = 0, op = 1, flip = false, glints = [], css = '' }) {
+  const w = h * AR[kind];
+  const el = add(`<div style="left:${cx - w / 2}px;top:${cy - h / 2}px;width:${w}px;height:${h}px;transform:rotate(${rot}deg)${flip ? ' scaleX(-1)' : ''};opacity:${op};${css}"><img src="assets/coin-${kind}-a.png" alt="" style="position:absolute;inset:0;width:100%;height:100%;max-width:none"></div>`);
+  for (const [fx, fy, sz, o = 1, r = 0] of glints) el.insertAdjacentHTML('beforeend', glintHTML(fx * w, fy * h, sz, o, r));
+  return el;
+}
+function glintHTML(x, y, s, o = 1, r = 0) {                    // a small four-point star with a hot core
+  return `<div class="gl" style="left:${x - s}px;top:${y - s}px;width:${2 * s}px;height:${2 * s}px;opacity:${o};transform:rotate(${r}deg)">
+    <i class="gc"></i><i class="gh"></i><i class="gv2"></i><i class="gd" style="transform:rotate(45deg)"></i><i class="gd" style="transform:rotate(-45deg)"></i></div>`;
+}
+const dust = (n, x0, y0, x1, y1, seed = 3, size = 3) => { let r = seed; const rn = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < n; i++) { const t = rn(), x = x0 + (x1 - x0) * t + (rn() - .5) * 60, y = y0 + (y1 - y0) * t, d = (rn() * .8 + .35) * size;
+    add('<div class="scr" style="border-radius:50%"></div>', `left:${x}px;top:${y}px;width:${d}px;height:${d}px;background:rgba(190,220,255,${.25 + rn() * .55});box-shadow:0 0 ${d * 3}px rgba(110,170,255,.7)`); } };
+
 const DESIGNS = {
-  /* 1 — a coin so large it leaves the frame. Content upper left, nothing else. */
-  macro() {
-    glow(1420, 420, 1700, 1500, 'rgba(40,100,255,.26)');
-    glow(1280, 700, 1100, 800, 'rgba(255,170,40,.07)');
-    img('coin-hero-a.png', `left:${1480 - 536}px;top:${-440}px;height:1380px;transform:rotate(-9deg);`);
+  /* 01a — a coin so large it leaves the frame; one line that says what the studio believes */
+  macroA() {
+    glow(1420, 420, 1700, 1500, 'rgba(40,100,255,.26)'); glow(1280, 700, 1100, 800, 'rgba(255,170,40,.07)');
+    coin('hero', { cx: 1480, cy: 250, h: 1380, rot: -9 });
+    add(glintHTML(70, 70, 70, 1), 'left:1090px;top:6px;width:140px;height:140px'); add(glintHTML(30, 30, 30, .8), 'left:972px;top:206px;width:60px;height:60px');
     frame('01', 'Banking &amp; Finance', 96);
-    add('<div class="h">Value,<br>designed.</div>', 'left:90px;top:210px;font-size:156px');
-    add('<div class="body">Brand identity and web design<br>for banks, fintech and wealth brands.</div>', 'left:96px;top:706px');
+    add('<div class="h">The <i>gold</i><br>standard.</div>', 'left:90px;top:210px;font-size:156px');
+    add('<div class="body">Brand identity and web design for<br>finance brands that must be trusted.</div>', 'left:96px;top:706px');
   },
-  /* 2 — one coin, mid-fall, above a very small jar. Everything else is space. */
-  one() {
-    glow(960, 940, 1500, 560, 'rgba(40,100,255,.16)');
-    add('<div></div>', 'left:959px;top:0;width:2px;height:238px;background:linear-gradient(to bottom,rgba(120,180,255,0),rgba(170,210,255,.95));');
-    add('<div class="scr"></div>', 'left:954px;top:30px;width:12px;height:212px;filter:blur(5px);background:linear-gradient(to bottom,rgba(70,140,255,0),rgba(110,170,255,.55))');
-    glow(960, 300, 230, 230, 'rgba(90,160,255,.30)');
-    img('coin-angle-a.png', 'left:918px;top:226px;height:150px;transform:rotate(14deg)');
-    add('<div></div>', 'left:959.5px;top:392px;width:1px;height:150px;background:linear-gradient(to bottom,rgba(255,255,255,.10),rgba(255,255,255,0))');
-    jar(960, 905, .5);
-    frame('02', 'Banking &amp; Finance', 96);
-    add('<div class="h">Everything<br>starts with <i>one</i>.</div>', 'left:90px;top:392px;font-size:100px');
-    add('<div class="body">Brand systems for banks and fintech.</div>', 'left:96px;top:608px');
+  /* 01b — same coin, other corner; the line turns into a belief */
+  macroB() {
+    glow(1500, 860, 1700, 1500, 'rgba(40,100,255,.28)'); glow(1700, 1000, 900, 700, 'rgba(255,170,40,.07)');
+    coin('hero', { cx: 1540, cy: 905, h: 1500, rot: 15, glints: [[.40, .055, 76, 1, 0], [.70, .96, 30, .7, 20]] });
+    frame('01', 'Banking &amp; Finance', 96, true);
+    add('<div class="h">Trust is the<br>only <i>currency</i>.</div>', 'left:90px;top:210px;font-size:132px');
+    add('<div class="body">Design that makes money feel safe.<br>Identity &nbsp;·&nbsp; Web &nbsp;·&nbsp; Product</div>', 'left:96px;top:520px');
   },
-  /* 3 — one huge coin turning toward you; its ghosts show the turn. A tiny coin falls to a tiny jar. */
-  rotate() {
-    glow(560, 640, 1300, 1300, 'rgba(40,100,255,.24)');
-    img('coin-edge-a.png', 'left:' + (540 - 330) + 'px;top:190px;height:820px;opacity:.20');
-    img('coin-angle-a.png', 'left:' + (540 - 250) + 'px;top:176px;height:840px;opacity:.38');
-    img('coin-hero-a.png', 'left:' + (540 - 372 + 60) + 'px;top:120px;height:900px;transform:rotate(-6deg)');
-    add('<div></div>', 'left:539.5px;top:1330px;width:1px;height:380px;background:linear-gradient(to bottom,rgba(255,255,255,.14),rgba(255,255,255,0))');
-    img('coin-small-a.png', 'left:513px;top:1384px;height:56px;transform:rotate(10deg)');
-    jar(540, 1790, .4);
-    frame('03', 'Banking &amp; Finance', 72);
-    add('<div class="h" style="text-align:center">Trust has<br>weight.</div>', 'left:0;width:1080px;top:1040px;font-size:112px');
+  /* 01c — one word, big enough to be an object. The coin sits in front of it. */
+  macroC() {
+    glow(1500, 520, 1500, 1300, 'rgba(40,100,255,.24)');
+    add('<div class="h" style="font-weight:600;letter-spacing:-.055em;line-height:.8">Worth.</div>', 'left:64px;top:300px;font-size:372px;color:#fff');
+    coin('hero', { cx: 1585, cy: 540, h: 1160, rot: -12, glints: [[.39, .052, 70, 1, 0], [.96, .44, 30, .8, 8]] });
+    frame('01', 'Banking &amp; Finance', 96, true);
+    add('<div class="body" style="font-size:22px">People decide what you are worth in three seconds.<br>Design for those three seconds.</div>', 'left:96px;top:760px');
   },
-  /* 4 — a jar and one coin. */
-  jar1() {
-    glow(540, 600, 1300, 700, 'rgba(40,100,255,.13)');
-    const s = .95, u = 2 * s;
-    const coin = `<div class="glow scr" style="position:absolute;left:${(350 - 100) * u}px;top:${(392 - 40) * u}px;width:${200 * u}px;height:${80 * u}px;background:radial-gradient(closest-side,rgba(255,190,70,.40),transparent)"></div>
-      <img src="assets/tilt.png" alt="" style="position:absolute;max-width:none;height:${86 * u}px;left:${(350 - 26) * u}px;top:${(391 - 43) * u}px;transform:rotate(-82deg);transform-origin:50% 50%">`;
-    jar(540, 862, s, coin, 1);
+  /* 02 — one coin falling: a stronger light, echoes of the fall, dust in its wake, a ripple waiting on the glass */
+  fall() { fallScene(1920, 1080, 960, 345, 280, 960, 930, .56, { x: 96, y: 410, fs: 100 }, { x: 96, y: 640 }); },
+  fallP() { fallScene(1080, 1350, 540, 310, 240, 540, 1180, .62, { x: 68, y: 590, fs: 86, center: true }, { x: 68, y: 800, center: true }, 560); },
+  /* 03 — old money, new interface: gold behind a frosted glass card */
+  ui() {
+    glow(1360, 520, 1600, 1300, 'rgba(40,100,255,.22)'); glow(1180, 860, 900, 600, 'rgba(255,170,40,.07)');
+    coin('hero', { cx: 1400, cy: 470, h: 1040, rot: -8, glints: [[.40, .05, 56, 1, 0]] });
+    add(`<div style="left:1010px;top:560px;width:600px;height:380px;border-radius:40px;background:linear-gradient(160deg,rgba(24,36,70,.52),rgba(8,12,26,.46));border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(34px) saturate(1.5);-webkit-backdrop-filter:blur(34px) saturate(1.5);box-shadow:0 40px 90px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.25);padding:40px 44px">
+       <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.62);font-weight:500">Total savings</div><div style="font-size:15px;font-weight:600;color:#fff;background:rgba(255,255,255,.14);padding:7px 14px;border-radius:99px">+8.4%</div></div>
+       <div style="margin-top:20px;font-size:76px;font-weight:500;letter-spacing:-.04em;line-height:1;color:#fff">&#8377;12,48,300</div>
+       <svg viewBox="0 0 520 110" style="position:absolute;left:44px;bottom:72px;width:512px;height:100px" fill="none"><defs><linearGradient id="sl" x1="0" x2="1"><stop offset="0" stop-color="#8fc0ff"/><stop offset="1" stop-color="#ffd15a"/></linearGradient><linearGradient id="sf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fc0ff" stop-opacity=".30"/><stop offset="1" stop-color="#8fc0ff" stop-opacity="0"/></linearGradient></defs>
+         <path d="M0 88 C60 84 80 60 130 64 S210 90 260 58 S350 30 400 40 S480 12 520 6 V110 H0Z" fill="url(#sf)"/><path d="M0 88 C60 84 80 60 130 64 S210 90 260 58 S350 30 400 40 S480 12 520 6" stroke="url(#sl)" stroke-width="3.5" stroke-linecap="round"/><circle cx="520" cy="6" r="6" fill="#ffd15a"/></svg>
+       <div style="position:absolute;left:44px;right:44px;bottom:26px;display:flex;gap:28px;font-size:14px;font-weight:500;color:rgba(255,255,255,.5)"><span>1W</span><span>1M</span><span style="color:#fff">1Y</span><span>All</span></div></div>`);
+    frame('03', 'Banking &amp; Fintech', 96);
+    add('<div class="h">Old money.<br>New <i>interface</i>.</div>', 'left:90px;top:210px;font-size:132px');
+    add('<div class="body">Banking and fintech design that feels as solid<br>as gold and as simple as a tap.</div>', 'left:96px;top:520px');
+  },
+  /* 04 — the preloader's own number, as a poster */
+  pct() {
+    glow(540, 440, 1200, 800, 'rgba(40,100,255,.20)');
+    add('<div style="font-weight:300;letter-spacing:-.06em;line-height:.8;white-space:nowrap;background:linear-gradient(180deg,#fff 0%,#a9c7ff 55%,#ffd15a 120%);-webkit-background-clip:text;background-clip:text;color:transparent">100<span style="font-size:.26em;letter-spacing:0;vertical-align:top;position:relative;top:.45em;margin-left:.06em;-webkit-text-fill-color:rgba(255,255,255,.55)">%</span></div>', 'left:22px;top:190px;font-size:530px');
+    add('<div style="left:539px;top:0;width:2px;height:420px;background:linear-gradient(to bottom,rgba(120,180,255,0),rgba(190,220,255,.9))"></div>');
+    glow(540, 520, 280, 280, 'rgba(90,160,255,.30)');
+    coin('angle', { cx: 540, cy: 520, h: 230, rot: 12 });
     frame('04', 'Banking &amp; Finance', 72);
-    add('<div class="h">Start<br>with <i>one</i>.</div>', 'left:68px;top:132px;font-size:92px');
+    add('<div class="h">Fully<br><i>invested.</i></div>', 'left:68px;top:748px;font-size:110px');
+    add('<div class="body" style="font-size:18px;text-align:right">A hundred percent of the craft,<br>on every brand.</div>', 'right:72px;top:834px');
   },
-  /* 5 — a coin seen from the side, with its reflection. */
+  /* 05 — a coin that stands on its edge: blue backlight, a floor, a reflection */
   edge() {
-    glow(700, 640, 760, 1200, 'rgba(40,100,255,.22)');
-    img('coin-edge-a.png', 'left:' + (700 - 105) + 'px;top:150px;height:900px;transform:rotate(5deg)');
-    add('<div class="rule"></div>', 'left:0;top:1056px;width:1080px');
-    add(`<img src="assets/coin-edge-a.png" alt="" style="position:absolute;max-width:none;height:900px;left:${700 - 105}px;top:1060px;transform:scaleY(-1) rotate(5deg);mix-blend-mode:screen;opacity:.30;-webkit-mask-image:linear-gradient(to top,#000,transparent 34%);mask-image:linear-gradient(to top,#000,transparent 34%)">`);
+    glow(540, 560, 900, 1000, 'rgba(40,100,255,.20)');
+    add('<div class="glow scr"></div>', 'left:90px;top:880px;width:900px;height:150px;background:radial-gradient(closest-side,rgba(60,130,255,.55),rgba(30,80,255,.12) 60%,transparent)');
+    const h = 640, cx = 540, top = 250, base = top + h, w = h * AR.edge;
+    add('<div class="glow"></div>', `left:${cx - w * .9}px;top:${base - 16}px;width:${w * 1.8}px;height:34px;background:radial-gradient(closest-side,rgba(0,0,0,.95),transparent);`);
+    add(`<img src="assets/coin-edge-a.png" alt="" style="position:absolute;max-width:none;height:${h}px;left:${cx - w / 2}px;top:${base + 4}px;transform:scaleY(-1);opacity:.30;-webkit-mask-image:linear-gradient(to top,#000,transparent 38%);mask-image:linear-gradient(to top,#000,transparent 38%)">`);
+    const el = coin('edge', { cx, cy: top + h / 2, h, rot: 3, glints: [[.55, .035, 46, 1, 0], [.50, .92, 22, .7, 0]] });
+    add('<div class="rule"></div>', `left:0;top:${base + 2}px;width:1080px;opacity:.7`);
+    add(`<div style="left:${cx - w / 2 - 30}px;top:${top}px;width:${w + 60}px;height:${h}px;transform:rotate(3deg);background:linear-gradient(90deg,rgba(80,150,255,.55),transparent 30%);-webkit-mask-image:url(assets/coin-edge-a.png);mask-image:url(assets/coin-edge-a.png);-webkit-mask-size:${w}px ${h}px;mask-size:${w}px ${h}px;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:30px 0;mask-position:30px 0;mix-blend-mode:screen;opacity:.8"></div>`);
     frame('05', 'Banking &amp; Finance', 72);
-    add('<div class="h">Seen from<br>every <i>angle</i>.</div>', 'left:68px;top:132px;font-size:80px');
-    add('<div class="body">One idea, from<br>every side.</div>', 'left:72px;top:330px;font-size:18px');
+    add('<div class="h">Built<br>to <i>stand</i>.</div>', 'left:68px;top:1020px;font-size:112px');
+    add('<div class="body" style="font-size:18px;text-align:right">Identity and web design for<br>finance brands made to last.</div>', 'right:72px;top:1112px');
   }
 };
+function fallScene(Wd, Hd, cx, cy, ch, jx, floor, js, T, B, lineEnd) {
+  glow(cx, floor - 40, Wd * .8, 560, 'rgba(40,100,255,.16)');
+  glow(cx, cy, ch * 2.4, ch * 2.4, 'rgba(90,160,255,.34)');
+  /* the trail: three fine lines of different length, a soft wide bloom, dust */
+  add('<div class="scr"></div>', `left:${cx - 12}px;top:0;width:24px;height:${cy}px;filter:blur(7px);background:linear-gradient(to bottom,rgba(70,140,255,0),rgba(110,170,255,.55) 80%)`);
+  for (const [dx, len, wd, a] of [[-11, .62, 2, .7], [0, 1, 4, 1], [10, .74, 2, .75]]) add('<div></div>', `left:${cx + dx - wd / 2}px;top:${cy * (1 - len)}px;width:${wd}px;height:${cy * len}px;background:linear-gradient(to bottom,rgba(120,180,255,0),rgba(190,225,255,${a}));`);
+  dust(16, cx - 30, cy * .1, cx + 30, cy * .9, 5, 5);
+  /* echoes: where the coin has just been */
+  [[.42, .17], [.74, .07]].forEach(([k, o], i) => coin('angle', { cx: cx + (i + 1) * 3, cy: cy - ch * (.62 + i * .6), h: ch * (.97 - i * .04), rot: 14 - (i + 1) * 5, op: o * 1.7, css: 'filter:blur(' + (3 + i * 3) + 'px) hue-rotate(188deg) saturate(.7) brightness(1.5);mix-blend-mode:screen' }));
+  coin('angle', { cx, cy, h: ch, rot: 14, glints: [[.30, .22, 26, .95, 0]] });
+  /* the jar, with a ripple waiting on the glass, and a hairline that says where it will land */
+  add('<div></div>', `left:${cx - .5}px;top:${cy + ch * .6}px;width:1px;height:${(lineEnd || (floor - 332 * js - 24)) - (cy + ch * .6)}px;background:linear-gradient(to bottom,rgba(255,255,255,.14),rgba(255,255,255,.02))`);
+  const j = jar(jx, floor, js);
+  add('<div class="glow"></div>', `left:${jx - 110 * j.u * .5}px;top:${j.rim - 10 * j.u * .5}px;width:${220 * j.u * .5}px;height:${28 * j.u * .5}px;border:1.5px solid rgba(130,185,255,.55);border-radius:50%;background:none;box-shadow:0 0 14px rgba(90,160,255,.4)`);
+  frame('02', 'Banking &amp; Finance', Wd > 1500 ? 96 : 72);
+  const t = add(`<div class="h"${T.center ? ' style="text-align:center"' : ''}>Everything<br>starts with <i>one</i>.</div>`, `left:${T.center ? 0 : T.x - 6}px;${T.center ? `width:${Wd}px;` : ''}top:${T.y}px;font-size:${T.fs}px`);
+  add(`<div class="body"${B.center ? ' style="text-align:center"' : ''}>One deposit. One decision.<br>One brand they trust.</div>`, `left:${B.center ? 0 : B.x}px;${B.center ? `width:${Wd}px;` : ''}top:${B.y}px`);
+}
 DESIGNS[D]();
 window.ready = Promise.all([document.fonts.load('500 40px "Google Sans"'), document.fonts.load('400 20px "Google Sans"'), ...[...document.images].map((i) => i.decode().catch(() => 0))]).then(() => true);
 </script>
