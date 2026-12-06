@@ -1,0 +1,116 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Gold rain — cinematic</title>
+<!-- Cinematic coin scenes composited from the original coin renders: hundreds of coins at many depths, depth of field,
+     directional motion blur, warm top spotlights + electric-blue rim light, glints, dust, streaks, grade.  ?d=rain|tunnel -->
+<style>
+@font-face{font-family:'Google Sans';font-weight:400 700;src:url('../v2/assets/google-sans-normal-latin.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215}
+*{margin:0;padding:0;box-sizing:border-box}html,body{background:#000;overflow:hidden}
+#w{position:relative;overflow:hidden;font-family:'Google Sans',system-ui,sans-serif;color:#fff;-webkit-font-smoothing:antialiased}
+canvas{position:absolute;left:0;top:0;filter:contrast(1.07) saturate(1.06)}
+.t{position:absolute;white-space:nowrap}
+.v{position:absolute;inset:0;background:radial-gradient(120% 100% at 50% 45%,transparent 55%,rgba(0,0,0,.72) 100%)}
+.gr{position:absolute;inset:0;opacity:.07;mix-blend-mode:overlay}
+</style></head><body><div id="w"></div>
+<script>
+const D=new URLSearchParams(location.search).get('d')||'rain';
+const SZ={rain:[1920,1080],tunnel:[1080,1350]};const [W,H]=SZ[D];const S=2;
+const root=document.getElementById('w');root.style.width=W+'px';root.style.height=H+'px';
+const cv=document.createElement('canvas');cv.width=W*S;cv.height=H*S;cv.style.width=W+'px';cv.style.height=H+'px';root.appendChild(cv);
+const ctx=cv.getContext('2d');
+let seed=D==='rain'?42:77;const R=()=>(seed=(seed*16807)%2147483647)/2147483647;const rr=(a,b)=>a+R()*(b-a);
+const A='../v2/assets/';const names=['hero','angle','edge','small'];const IM={};
+const load=n=>new Promise(r=>{const i=new Image();i.onload=()=>{IM[n]=i;r()};i.src=A+'coin-'+n+'-a.png'});
+const GL={hero:[[.293,.071,1],[.029,.426,.5]],angle:[[.047,.406,.8]],edge:[[.901,.318,.8]],small:[[.5,.12,.7]]};
+function lightRay(x0,x1a,x1b,y1,a,blur){ctx.save();ctx.globalCompositeOperation='screen';ctx.filter=`blur(${blur*S}px)`;
+  const g=ctx.createLinearGradient(0,-40*S,0,y1*S);g.addColorStop(0,`rgba(255,196,100,${a})`);g.addColorStop(.6,`rgba(255,170,70,${a*.35})`);g.addColorStop(1,'rgba(255,160,60,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo((x0-8)*S,-40*S);ctx.lineTo((x0+8)*S,-40*S);ctx.lineTo(x1b*S,y1*S);ctx.lineTo(x1a*S,y1*S);ctx.fill();ctx.restore();}
+function glow(x,y,rx,ry,col,a){ctx.save();ctx.globalCompositeOperation='screen';ctx.translate(x*S,y*S);ctx.scale(1,ry/rx);const g=ctx.createRadialGradient(0,0,0,0,0,rx*S);g.addColorStop(0,col.replace('A',a));g.addColorStop(1,col.replace('A',0));ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,rx*S,0,7);ctx.fill();ctx.restore();}
+function star(x,y,s,o=1,rot=0){ctx.save();ctx.globalCompositeOperation='screen';ctx.translate(x*S,y*S);ctx.rotate(rot);ctx.globalAlpha=o;
+  const g=ctx.createRadialGradient(0,0,0,0,0,s*S*.55);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.25,'rgba(255,244,210,.8)');g.addColorStop(.6,'rgba(255,205,110,.25)');g.addColorStop(1,'rgba(255,190,90,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,s*S*.55,0,7);ctx.fill();
+  for(const [len,th,ang] of [[1,2.2,0],[1,2.2,Math.PI/2],[.55,1.4,Math.PI/4],[.55,1.4,-Math.PI/4]]){ctx.save();ctx.rotate(ang);const l=g2(len*s*S);ctx.fillStyle=l;ctx.fillRect(-len*s*S,-th*S/2,2*len*s*S,th*S);ctx.restore();}
+  ctx.restore();}
+const g2=L=>{const g=ctx.createLinearGradient(-L,0,L,0);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.5,'rgba(255,255,255,1)');g.addColorStop(1,'rgba(255,255,255,0)');return g;};
+function bake(c){ // one coin: rotate/squash/flip → rim light + warm top light → depth-of-field blur + dimming
+  const im=IM[c.kind],h=c.h*S,w=h*im.width/im.height*c.sq,pad=c.blur*S*3+6,sz=Math.ceil(Math.hypot(w,h)+pad*2);
+  const a=document.createElement('canvas');a.width=a.height=sz;const g=a.getContext('2d');
+  g.translate(sz/2,sz/2);g.rotate(c.rot*Math.PI/180);if(c.flip)g.scale(-1,1);g.drawImage(im,-w/2,-h/2,w,h);g.setTransform(1,0,0,1,0,0);
+  g.globalCompositeOperation='source-atop';
+  const x0=sz/2+c.side*w*.5,gr=g.createLinearGradient(x0,0,x0-c.side*w*.1,0);gr.addColorStop(0,`rgba(70,150,255,${c.rim})`);gr.addColorStop(1,'rgba(70,150,255,0)');g.fillStyle=gr;g.fillRect(0,0,sz,sz);
+  const gt=g.createLinearGradient(0,sz/2-h/2,0,sz/2+h*.1);gt.addColorStop(0,'rgba(255,230,160,.22)');gt.addColorStop(1,'rgba(255,230,160,0)');g.fillStyle=gt;g.fillRect(0,0,sz,sz);
+  const b=document.createElement('canvas');b.width=b.height=sz;const g3=b.getContext('2d');g3.filter=`blur(${c.blur*S}px) brightness(${c.br}) saturate(${c.sat})`;g3.drawImage(a,0,0);
+  return {b,sz,w:w/S,h:h/S};
+}
+function place(c,x,y,vx,vy,len){const k=bake(c);const n=Math.max(2,Math.min(16,Math.round(len*S/3)));
+  ctx.save();ctx.globalCompositeOperation='source-over';const op=c.op??1;
+  if(len<1.5){ctx.globalAlpha=op;ctx.drawImage(k.b,x*S-k.sz/2,y*S-k.sz/2);}
+  else for(let i=0;i<n;i++){const t=i/(n-1)-.5;ctx.globalAlpha=op/(i+1);ctx.drawImage(k.b,(x+vx*t*len)*S-k.sz/2,(y+vy*t*len)*S-k.sz/2);}
+  ctx.restore();return k;}
+function glints(c,k,x,y,sc){ // star on the coin's own specular peaks (positions in image-local fractions)
+  for(const [fx,fy,m] of GL[c.kind]){let lx=(fx-.5)*k.w*(c.flip?-1:1),ly=(fy-.5)*k.h;const r=c.rot*Math.PI/180;
+    const px=x+lx*Math.cos(r)-ly*Math.sin(r),py=y+lx*Math.sin(r)+ly*Math.cos(r);star(px,py,sc*m,.95,rr(-.2,.2));}}
+const dust=(n,col,x0,y0,x1,y1,sz)=>{ctx.save();ctx.globalCompositeOperation='screen';for(let i=0;i<n;i++){const x=rr(x0,x1),y=rr(y0,y1),d=rr(.5,1)*sz*S;ctx.shadowColor=col;ctx.shadowBlur=d*4;ctx.fillStyle=col;ctx.globalAlpha=rr(.25,.9);ctx.beginPath();ctx.arc(x*S,y*S,d,0,7);ctx.fill();}ctx.restore();};
+function streak(x,y,len,ang,th,a){ctx.save();ctx.globalCompositeOperation='screen';ctx.translate(x*S,y*S);ctx.rotate(ang);ctx.filter=`blur(${th*S*.6}px)`;
+  const g=ctx.createLinearGradient(0,0,len*S,0);g.addColorStop(0,'rgba(90,170,255,0)');g.addColorStop(.7,`rgba(110,185,255,${a})`);g.addColorStop(1,`rgba(235,246,255,${a})`);ctx.fillStyle=g;ctx.fillRect(0,-th*S/2,len*S,th*S);ctx.restore();}
+const mk=(z,focus,o={})=>{ // coin attributes from depth z (1 = near the lens … big z = far)
+  const kind=o.kind||(R()<.34?'hero':R()<.55?'angle':R()<.8?'small':'edge');
+  const dof=Math.abs(Math.log(z/focus));const blur=Math.min(z<focus?22:2.6,Math.max(0,(dof-.3)*(z<focus?34:12)));
+  return {kind,h:o.h,rot:o.rot??rr(-80,80),flip:R()<.5,sq:o.sq??1,blur,br:z<1.2?.7:Math.min(1.12,Math.max(.38,1.1-.12*z)),op:z<1.2?.82:1,sat:z>3?.85:1.05,side:R()<.5?-1:1,rim:rr(.5,.85)};};
+
+async function main(){
+  await Promise.all(names.map(load));await document.fonts.ready;
+  ctx.fillStyle='#000';ctx.fillRect(0,0,W*S,H*S);
+  // environment light: black, with a cool pool below and warm cones above
+  glow(W*.2,H*1.05,W*.55,H*.55,'rgba(40,110,255,A)',.28);glow(W*.85,H*.95,W*.4,H*.4,'rgba(40,110,255,A)',.18);
+  if(D==='rain'){lightRay(W*.62,W*.30,W*.9,H*.95,.2,22);lightRay(W*.74,W*.52,W*1.05,H*.9,.12,30);lightRay(W*.5,W*.2,W*.65,H,.1,40);}
+  else{lightRay(W*.5,W*.15,W*.85,H*.8,.2,26);lightRay(W*.44,W*.0,W*.5,H*.8,.1,36);}
+  const coins=[];
+  if(D==='rain'){
+    const TXT={x:60,y:250,w:900,h:560};const BANDS=[[120,3,8],[42,1.8,3],[9,1.0,1.6],[4,.6,.85]];
+    for(const [n,za,zb] of BANDS)for(let i=0;i<n;i++){const z=Math.exp(rr(Math.log(za),Math.log(zb)));const h=330/z;
+      const x=rr(-.06,1.06)*W,y=rr(-.1,1.08)*H;
+      if(z<.9&&x>W*.12&&x<W*.88&&y>H*.1&&y<H*.9&&R()<.85)continue;                            // very near coins hug the frame edges
+      if(x>TXT.x-60&&x<TXT.x+TXT.w&&y>TXT.y&&y<TXT.y+TXT.h&&z>.9&&z<3.2&&R()<.9)continue;      // calm zone for the headline
+      const c=mk(z,2.2,{h});coins.push({c,z,x,y,vang:rr(80,98)*Math.PI/180});}
+    // hand-placed sharp heroes with the strongest light
+    coins.push({c:{...mk(2.1,2.2,{h:240,kind:'hero',rot:-12,sq:1}),blur:0,br:1.1,rim:.9,side:-1},z:2.1,x:W*.69,y:H*.46,vang:1.45,hero:1});
+    coins.push({c:{...mk(2.3,2.2,{h:150,kind:'angle',rot:22,sq:1}),blur:0,br:1.06,rim:.85,side:1},z:2.3,x:W*.86,y:H*.7,vang:1.5,hero:1});
+    coins.push({c:{...mk(2.0,2.2,{h:190,kind:'hero',rot:30,sq:.8}),blur:0,br:1.06,rim:.85,side:-1},z:2.0,x:W*.47,y:H*.78,vang:1.4,hero:1});
+  }else{
+    const vp={x:W*.5,y:H*.4};
+    for(const [n,za,zb] of [[110,3,8],[26,1.8,3],[7,1.0,1.6],[4,.6,.85]])for(let i=0;i<n;i++){const z=Math.exp(rr(Math.log(za),Math.log(zb)));const th=rr(0,Math.PI*2);const r=(Math.min(W,H)*.78/z)*rr(.65,1.35);
+      const x=vp.x+Math.cos(th)*r*1.05,y=vp.y+Math.sin(th)*r*1.2;const h=420/z;const c=mk(z,2,{h});
+      coins.push({c,z,x,y,vang:th});}
+    coins.push({c:{...mk(1.9,2,{h:430,kind:'hero',rot:-14,sq:1}),blur:0,br:1.1,rim:.9,side:-1},z:1.9,x:W*.56,y:H*.42,vang:Math.PI/2+.5,hero:1});
+  }
+  coins.sort((a,b)=>b.z-a.z);
+  for(const o of coins){const {c}=o;const speed=D==='rain'?(1+Math.max(0,2.4-o.z)*.4):1;
+    const len=Math.min(D==='rain'?200:90,(o.hero?10:(c.blur>6?c.h*.55:c.h*.16))*speed);
+    const dir=D==='rain'?[Math.cos(o.vang),Math.sin(o.vang)]:[Math.cos(o.vang),Math.sin(o.vang)];
+    const k=place(c,o.x,o.y,dir[0],dir[1],len);
+    if(c.blur<1.2&&c.h>120&&(o.hero||(o.z<2.7&&R()<.55))){glints(c,k,o.x,o.y,Math.min(64,c.h*.26));}
+    if(c.blur<1.2&&c.h>90&&R()<.5)streak(o.x-dir[0]*c.h*.2,o.y-dir[1]*c.h*.2,-c.h*rr(1,2.4)*0+c.h*rr(1.2,2.6),Math.atan2(-dir[1],-dir[0]),rr(1.2,2.6),rr(.35,.7));
+    if(o.hero){glow(o.x,o.y,c.h*.9,c.h*.9,'rgba(255,170,50,A)',.12);}}
+  // anamorphic lens streak + light streaks + particles
+  ctx.save();ctx.globalCompositeOperation='screen';const ax=(D==='rain'?W*.62:W*.5),ay=(D==='rain'?H*.4:H*.4);
+  ctx.translate(ax*S,ay*S);ctx.scale(1,.012);glow(0,0,W*.5,W*.5,'rgba(110,180,255,A)',.5);ctx.restore();
+  for(let i=0;i<(D==='rain'?18:14);i++)streak(rr(0,W),rr(-100,H*.8),rr(180,520),(D==='rain'?rr(74,100):rr(60,120))*Math.PI/180,rr(1,2.4),rr(.3,.7));
+  dust(260,'rgba(255,205,110,1)',0,0,W,H,1.6);dust(160,'rgba(120,190,255,1)',0,0,W,H,1.5);
+  // type
+  const T=(h,css)=>{const e=document.createElement('div');e.className='t';e.innerHTML=h;e.style.cssText+=css;root.appendChild(e);};
+  if(D==='rain'){
+    ctx.save();const g=ctx.createRadialGradient(480*S,540*S,0,480*S,540*S,620*S);g.addColorStop(0,'rgba(0,0,0,.55)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W*S,H*S);ctx.restore();
+    T('Banking &amp; Finance','left:96px;top:296px;font-size:15px;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.6);font-weight:500');
+    T('Trust,<br><span style="background:linear-gradient(180deg,#fff0b8,#f2b730 60%,#b87a0a);-webkit-background-clip:text;color:transparent">minted.</span>','left:88px;top:340px;font-size:170px;font-weight:500;letter-spacing:-.055em;line-height:.92');
+    T('Brand identity and web design for finance brands that must be believed.','left:96px;top:700px;font-size:22px;color:rgba(255,255,255,.7);line-height:1.45;white-space:normal;width:520px');
+    T('Prathamesh Gaikwad','left:96px;bottom:64px;font-size:15px;font-weight:500;color:rgba(255,255,255,.8)');
+  }else{
+    ctx.save();const g=ctx.createLinearGradient(0,H*.66*S,0,H*S);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.78)');ctx.fillStyle=g;ctx.fillRect(0,0,W*S,H*S);ctx.restore();
+    T('Banking &amp; Finance','left:72px;top:72px;font-size:14px;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.65);font-weight:500');
+    T('Built to be<br>kept.','left:66px;bottom:150px;font-size:128px;font-weight:500;letter-spacing:-.055em;line-height:.93');
+    T('Prathamesh Gaikwad','left:72px;bottom:64px;font-size:15px;font-weight:500;color:rgba(255,255,255,.8)');
+    T('Brand &amp; Web Design','right:72px;bottom:64px;font-size:15px;font-weight:500;color:rgba(255,255,255,.5)');
+  }
+  root.insertAdjacentHTML('beforeend','<div class="v"></div><svg class="gr" width="100%" height="100%"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>');
+  window.ready=true;
+}
+window.ready=false;main();
+</script></body></html>
