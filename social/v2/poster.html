@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gravity Jar — posters v2</title>
+<!-- Posters built from the original assets (hi-res coin renders, the jar and its glass layer) on the black stage.
+     poster.html?d=macro|one|rotate|jar1|edge   — each design has its own base size (see SIZES); render.cjs shoots it at 2x.
+     Nothing here is a screenshot of the preloader. -->
+<style>
+@font-face { font-family: 'Google Sans'; font-style: normal; font-weight: 400 700; src: url('assets/google-sans-normal-latin.woff2') format('woff2'); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #000; overflow: hidden; }
+body { font-family: 'Google Sans', system-ui, sans-serif; color: #fff; -webkit-font-smoothing: antialiased; }
+#p { position: relative; overflow: hidden; background: #000; }
+#p > * { position: absolute; }
+.scr { mix-blend-mode: screen; }
+.glow { border-radius: 50%; pointer-events: none; }
+.label { font-size: 13px; font-weight: 500; letter-spacing: .26em; text-transform: uppercase; color: rgba(255,255,255,.5); white-space: nowrap; }
+.label b { color: #f5c542; font-weight: 500; margin-right: 1.1em; }
+.h { font-weight: 500; letter-spacing: -.045em; line-height: .98; color: #fff; }
+.h i { font-style: normal; color: #f5c542; }
+.body { font-size: 19px; line-height: 1.5; color: rgba(255,255,255,.52); font-weight: 400; letter-spacing: -.003em; }
+.foot { font-size: 13px; font-weight: 500; letter-spacing: .02em; color: rgba(255,255,255,.7); white-space: nowrap; }
+.foot.dim { color: rgba(255,255,255,.38); }
+.rule { height: 1px; background: rgba(255,255,255,.13); }
+</style>
+</head>
+<body>
+<div id="p"></div>
+<script>
+const D = new URLSearchParams(location.search).get('d') || 'macro';
+const SIZES = { macro: [1920, 1080], one: [1920, 1080], rotate: [1080, 1920], jar1: [1080, 1080], edge: [1080, 1350] };
+const [W, H] = SIZES[D];
+const P = document.getElementById('p'); P.style.width = W + 'px'; P.style.height = H + 'px';
+const add = (html, css = '') => { const t = document.createElement('div'); t.innerHTML = html; const e = t.firstElementChild; if (css) e.style.cssText += ';' + css; P.appendChild(e); return e; };
+const img = (src, css) => add(`<img src="assets/${src}" alt="" style="position:absolute;max-width:none">`, css);
+
+/* ── the jar: back glass (screen on black) → coins → front glass at 78% → highlights, same stack as the preloader ── */
+const GLASSFX = `<svg viewBox="0 0 700 560" style="position:absolute;inset:0;width:100%;height:100%;max-width:none" aria-hidden="true">
+  <defs><linearGradient id="gv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".22" stop-color="#fff" stop-opacity=".6"/><stop offset=".78" stop-color="#cfe4ff" stop-opacity=".4"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+  <rect x="276" y="312" width="13" height="104" rx="6.5" fill="url(#gv)" opacity=".85"/><rect x="294" y="322" width="3.2" height="84" rx="1.6" fill="url(#gv)" opacity=".55"/>
+  <rect x="412" y="318" width="6" height="96" rx="3" fill="url(#gv)" opacity=".5"/><rect x="421" y="330" width="2.4" height="70" rx="1.2" fill="url(#gv)" opacity=".4"/>
+  <path d="M284 266 Q350 254 416 266" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.5" stroke-linecap="round"/><path d="M296 270 Q350 262 404 270" fill="none" stroke="#9ec8ff" stroke-opacity=".45" stroke-width="1"/>
+  <path d="M272 316 V404" stroke="#fff" stroke-opacity=".3" stroke-width="1"/><path d="M428 316 V404" stroke="#fff" stroke-opacity=".22" stroke-width="1"/></svg>`;
+/* cx = centre line, floor = y of the glass floor, s = size of the 1400px jar picture, coinInside = html placed between the glass layers */
+function jar(cx, floor, s, coinInside = '', glowK = 1) {
+  const u = 2 * s, left = cx - 700 * s, top = floor - 856 * s, w = 1400 * s, h = 1120 * s;
+  add('<div class="glow scr"></div>', `left:${cx - 330 * u}px;top:${top + 335 * u - 215 * u}px;width:${660 * u}px;height:${430 * u}px;background:radial-gradient(closest-side,rgba(60,130,255,${.5 * glowK}),rgba(30,80,255,${.13 * glowK}) 55%,transparent 100%)`);
+  add('<div class="scr"></div>', `left:${left}px;top:${top}px;width:${w}px;height:${h}px;background:url(assets/jar.webp) center/100% 100%;-webkit-mask-image:linear-gradient(to bottom,#000 74%,transparent 97%);mask-image:linear-gradient(to bottom,#000 74%,transparent 97%)`);
+  if (coinInside) add(`<div style="left:${left}px;top:${top}px;width:${w}px;height:${h}px">${coinInside}</div>`);
+  add('<div></div>', `left:${left}px;top:${top}px;width:${w}px;height:${h}px;background:url(assets/front.webp) center/100% 100%;opacity:.78`);
+  add(`<div>${GLASSFX}</div>`, `left:${left}px;top:${top}px;width:${w}px;height:${h}px`);
+  add('<div class="glow scr"></div>', `left:${cx - 98 * u}px;top:${top + 242 * u}px;width:${196 * u}px;height:${44 * u}px;background:radial-gradient(closest-side,rgba(190,225,255,.9),rgba(70,140,255,.32) 55%,transparent 100%);opacity:.5`);
+  return { left, top, w, h, u, rim: top + 524 * s };
+}
+const glow = (x, y, w, h, rgba, mid = .0) => add('<div class="glow scr"></div>', `left:${x - w / 2}px;top:${y - h / 2}px;width:${w}px;height:${h}px;background:radial-gradient(closest-side,${rgba},transparent 100%)`);
+const frame = (idx, tag, M) => {                       // the same quiet frame on every poster
+  add(`<div class="label"><b>${idx}</b>${tag}</div>`, `left:${M}px;top:${M * .9}px`);
+  add('<div class="foot">Prathamesh Gaikwad</div>', `left:${M}px;bottom:${M * .8}px`);
+  add('<div class="foot dim">Brand &amp; Web Design</div>', `right:${M}px;bottom:${M * .8}px`);
+};
+
+const DESIGNS = {
+  /* 1 — a coin so large it leaves the frame. Content upper left, nothing else. */
+  macro() {
+    glow(1420, 420, 1700, 1500, 'rgba(40,100,255,.26)');
+    glow(1280, 700, 1100, 800, 'rgba(255,170,40,.07)');
+    img('coin-hero-a.png', `left:${1480 - 536}px;top:${-440}px;height:1380px;transform:rotate(-9deg);`);
+    frame('01', 'Banking &amp; Finance', 96);
+    add('<div class="h">Value,<br>designed.</div>', 'left:90px;top:210px;font-size:156px');
+    add('<div class="body">Brand identity and web design<br>for banks, fintech and wealth brands.</div>', 'left:96px;top:706px');
+  },
+  /* 2 — one coin, mid-fall, above a very small jar. Everything else is space. */
+  one() {
+    glow(960, 940, 1500, 560, 'rgba(40,100,255,.16)');
+    add('<div></div>', 'left:959px;top:0;width:2px;height:238px;background:linear-gradient(to bottom,rgba(120,180,255,0),rgba(170,210,255,.95));');
+    add('<div class="scr"></div>', 'left:954px;top:30px;width:12px;height:212px;filter:blur(5px);background:linear-gradient(to bottom,rgba(70,140,255,0),rgba(110,170,255,.55))');
+    glow(960, 300, 230, 230, 'rgba(90,160,255,.30)');
+    img('coin-angle-a.png', 'left:918px;top:226px;height:150px;transform:rotate(14deg)');
+    add('<div></div>', 'left:959.5px;top:392px;width:1px;height:150px;background:linear-gradient(to bottom,rgba(255,255,255,.10),rgba(255,255,255,0))');
+    jar(960, 905, .5);
+    frame('02', 'Banking &amp; Finance', 96);
+    add('<div class="h">Everything<br>starts with <i>one</i>.</div>', 'left:90px;top:392px;font-size:100px');
+    add('<div class="body">Brand systems for banks and fintech.</div>', 'left:96px;top:608px');
+  },
+  /* 3 — one huge coin turning toward you; its ghosts show the turn. A tiny coin falls to a tiny jar. */
+  rotate() {
+    glow(560, 640, 1300, 1300, 'rgba(40,100,255,.24)');
+    img('coin-edge-a.png', 'left:' + (540 - 330) + 'px;top:190px;height:820px;opacity:.20');
+    img('coin-angle-a.png', 'left:' + (540 - 250) + 'px;top:176px;height:840px;opacity:.38');
+    img('coin-hero-a.png', 'left:' + (540 - 372 + 60) + 'px;top:120px;height:900px;transform:rotate(-6deg)');
+    add('<div></div>', 'left:539.5px;top:1330px;width:1px;height:380px;background:linear-gradient(to bottom,rgba(255,255,255,.14),rgba(255,255,255,0))');
+    img('coin-small-a.png', 'left:513px;top:1384px;height:56px;transform:rotate(10deg)');
+    jar(540, 1790, .4);
+    frame('03', 'Banking &amp; Finance', 72);
+    add('<div class="h" style="text-align:center">Trust has<br>weight.</div>', 'left:0;width:1080px;top:1040px;font-size:112px');
+  },
+  /* 4 — a jar and one coin. */
+  jar1() {
+    glow(540, 600, 1300, 700, 'rgba(40,100,255,.13)');
+    const s = .95, u = 2 * s;
+    const coin = `<div class="glow scr" style="position:absolute;left:${(350 - 100) * u}px;top:${(392 - 40) * u}px;width:${200 * u}px;height:${80 * u}px;background:radial-gradient(closest-side,rgba(255,190,70,.40),transparent)"></div>
+      <img src="assets/tilt.png" alt="" style="position:absolute;max-width:none;height:${86 * u}px;left:${(350 - 26) * u}px;top:${(391 - 43) * u}px;transform:rotate(-82deg);transform-origin:50% 50%">`;
+    jar(540, 862, s, coin, 1);
+    frame('04', 'Banking &amp; Finance', 72);
+    add('<div class="h">Start<br>with <i>one</i>.</div>', 'left:68px;top:132px;font-size:92px');
+  },
+  /* 5 — a coin seen from the side, with its reflection. */
+  edge() {
+    glow(700, 640, 760, 1200, 'rgba(40,100,255,.22)');
+    img('coin-edge-a.png', 'left:' + (700 - 105) + 'px;top:150px;height:900px;transform:rotate(5deg)');
+    add('<div class="rule"></div>', 'left:0;top:1056px;width:1080px');
+    add(`<img src="assets/coin-edge-a.png" alt="" style="position:absolute;max-width:none;height:900px;left:${700 - 105}px;top:1060px;transform:scaleY(-1) rotate(5deg);mix-blend-mode:screen;opacity:.30;-webkit-mask-image:linear-gradient(to top,#000,transparent 34%);mask-image:linear-gradient(to top,#000,transparent 34%)">`);
+    frame('05', 'Banking &amp; Finance', 72);
+    add('<div class="h">Seen from<br>every <i>angle</i>.</div>', 'left:68px;top:132px;font-size:80px');
+    add('<div class="body">One idea, from<br>every side.</div>', 'left:72px;top:330px;font-size:18px');
+  }
+};
+DESIGNS[D]();
+window.ready = Promise.all([document.fonts.load('500 40px "Google Sans"'), document.fonts.load('400 20px "Google Sans"'), ...[...document.images].map((i) => i.decode().catch(() => 0))]).then(() => true);
+</script>
+</body>
+</html>
