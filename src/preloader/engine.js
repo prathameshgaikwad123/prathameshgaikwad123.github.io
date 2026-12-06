@@ -193,6 +193,7 @@ function spawn() {
     rot: rand(-.5, .5), spin: rand(-6, 6), ph: rand(0, 6.28), phs: rand(9, 19) * (Math.random() < .5 ? -1 : 1),
     st: [rand(-10, -5), rand(-2, 2), rand(5, 10)], crossed: false, body: null, flip: Math.random() < .5
   };
+  if (spawned === N - 1) { c.last = true; c.x = CX + rand(-8, 8); c.vy = 650; c.spin *= .3; }   // the last coin: it comes down slower, in the middle, and gets a moment to itself
   coins.push(c); spawned++;
 }
 function toBody(c) {
@@ -207,6 +208,11 @@ function toBody(c) {
   Body.setAngularVelocity(body, rand(-.1, .1));
   Composite.add(engine.world, body);
   c.body = body; c.state = 'body'; landed++; lastEnter = simT;
+  if (c.last) {                                                      // the last coin lands: one clear glint and a small shower of light, then quiet
+    glints.push({ x: c.x, y: RIM + 2, t: 0, life: .75, size: 38 });
+    for (let i = 0; i < (lowFx ? 8 : 16); i++) sparks.push({ x: c.x + rand(-10, 10), y: RIM, vx: rand(-90, 90), vy: rand(-260, -90), life: 0, max: rand(.35, .7), r: rand(.8, 1.8), blue: Math.random() < .35 });
+    SFX.glint();
+  }
   ripples.push({ t: 0, x: c.x }); SFX.rim(c.x); rimGlow = Math.min(1, rimGlow + .55); pulseV = Math.min(1, pulseV + .08);
 }
 
@@ -233,7 +239,7 @@ function update(dt) {
   for (const d of dust) { d.x += d.vx * dt; d.y += d.vy * dt; d.ph += d.sp * dt; if (d.y < 100) { d.y = 450; d.x = rand(140, 560); } }
   for (const c of coins) if (c.body && !c.spilled && (c.body.position.x < LW - 3 || c.body.position.x > RW + 3) && c.body.position.y > RIM - 40) spill(c);
   for (const c of coins) if (c.state === 'fall') {
-    const ac0 = Math.abs(Math.cos(c.ph)); c.vy += G * dt; c.y += c.vy * dt; c.ph += c.phs * dt; c.rot += c.spin * dt;
+    const ac0 = Math.abs(Math.cos(c.ph)); c.vy += (c.last ? G * .45 : G) * dt; c.y += c.vy * dt; c.ph += c.phs * dt; c.rot += c.spin * dt;
     if (ac0 < .72 && Math.abs(Math.cos(c.ph)) >= .72 && c.y > -OY / S + 30 && Math.random() < .55) { glints.push({ x: c.x + rand(-8, 8), y: c.y + rand(-10, 10), t: 0, life: rand(.28, .42), size: rand(11, 20) }); if (Math.random() < .3) SFX.glint(); }
     if (c.y > RIM + 6) toBody(c);
   }
@@ -248,7 +254,7 @@ function update(dt) {
   }
   for (let i = ripples.length - 1; i >= 0; i--) { ripples[i].t += dt; if (ripples[i].t > .5) ripples.splice(i, 1); }
 }
-const settled = () => spawned >= N && coins.every(c => c.body && (c.body.isSleeping || Math.hypot(c.body.velocity.x, c.body.velocity.y) < .12)) || (spawned >= N && simT - lastEnter > .6);
+const settled = () => spawned >= N && simT - lastEnter > .5 && coins.every(c => c.body && (c.body.isSleeping || Math.hypot(c.body.velocity.x, c.body.velocity.y) < .12)) || (spawned >= N && simT - lastEnter > .6);
 
 /* ═════════════ render ═════════════ */
 function drawFalling(c) {
@@ -397,6 +403,7 @@ function tapDrop(n) {
   n = Math.min(n, room, Math.floor(loadCap * N) - spawned, N - spawned);
   for (let i = 0; i < n; i++) {
     spawn(); const c = coins[coins.length - 1];
+    if (c.last) continue;
     c.y = tapY - 20 - i * 34 - rand(0, 14); c.vy = 900 + rand(0, 320);   // thrown from the ring, so a tap is answered at once
   }
   if (fillTw && n > 0) {                                           // the fill moves up to where the thrown coins have taken it
