@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>v5 — brand posters</title></head><body><div id="p"></div>
+<script src="lib.js"></script>
+<script>
+/* poster.html?d=keep|ring|spiral|mini|neon   — sizes below, render.cjs shoots at 2x */
+const D = new URLSearchParams(location.search).get('d') || 'keep';
+const SIZES = { keep:[1080,1350], ring:[1920,1080], spiral:[1080,1350], mini:[1080,1350], neon:[1080,1080] };
+const [W, H] = SIZES[D]; P.style.width = W + 'px'; P.style.height = H + 'px';
+const NAVY = 'radial-gradient(120% 95% at 50% 0%,#0b1440 0%,#050818 55%,#020308 100%)';
+const mark = (x, y, col = '#fff', s = 21, dot = '#f5b83a') => add(`<div style="display:flex;align-items:center;gap:10px;font-weight:500;font-size:${s}px;letter-spacing:-.03em;color:${col};white-space:nowrap"><i style="width:${s * .42}px;height:${s * .42}px;border-radius:50%;background:${dot};display:block;position:static;box-shadow:0 0 14px ${dot}"></i>Prathamesh Gaikwad</div>`, `left:${x}px;top:${y}px`);
+const T = (html, css) => add(`<div>${html}</div>`, css);
+const jarImg = (par, cx, floorY, s, op = 1) => add('<img src="assets/jar.png">', `left:${cx - 700 * s}px;top:${floorY - 856 * s}px;width:${1400 * s}px;height:${1120 * s}px;mix-blend-mode:screen;opacity:${op}`, par);
+const pill = (x, y, w, h, label, bg, fg, bd = 'none', fs = 20) => add(`<div class="btn">${label}</div>`, `left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:${bg};color:${fg};border:${bd};font-size:${fs}px;letter-spacing:-.01em`);
+const arrowRight = (c) => `<svg viewBox="0 0 24 24" style="position:static;width:1.05em;height:1.05em;margin-left:.5em"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+
+/* Grid: φ = 1.618. margin m, split 38.2 / 61.8, one hero object per poster, text on the margin line only. */
+const PHI = 1.618, lab = (x, y, html, col = 'rgba(255,255,255,.55)') => T(html, `left:${x}px;top:${y}px;font-size:14px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:${col};line-height:1.7;white-space:nowrap`);
+const L = {
+/* jar sits on the golden vertical (61.8%) and golden floor (80.9%); text mass top-left balances it on the diagonal */
+keep() {
+  P.style.background = '#000';
+  const s = 1.15, cx = W * .618, floor = H * .809;
+  glow(P, cx, floor - 60, 900, 420, 'rgba(40,100,255,.2)');
+  add('<img src="assets/jar1.png">', `left:${cx - 700 * s}px;top:${floor - 856 * s}px;width:${1400 * s}px;height:${1120 * s}px;mix-blend-mode:screen`);
+  lab(72, 72, 'Brand &amp; web design for finance');
+  T('Keep what’s<br>worth keeping.', 'left:66px;top:128px;font-size:108px;color:#fff;font-weight:500;letter-spacing:-.058em;line-height:.94');
+  T('Fortunes start small.<br>So do brands people trust.', 'left:72px;top:1156px;font-size:24px;line-height:1.4;color:rgba(255,255,255,.7);letter-spacing:-.01em');
+  mark(72, 1262, 'rgba(255,255,255,.9)', 20);
+},
+
+/* 38.2% paper column for words, 61.8% dark field for the ring; ring fully inside, centred in its field */
+ring() {
+  P.style.background = '#ece8e1';
+  const x0 = Math.round(W * .382), fw = W - x0;
+  add('<div></div>', `left:${x0}px;top:0;width:${fw}px;height:${H}px;background:${NAVY}`);
+  const rs = 900, rcx = x0 + fw / 2, rcy = H / 2;
+  glow(P, rcx, rcy, 1000, 1000, 'rgba(60,130,255,.5)');
+  add('<img src="assets/ring.png">', `left:${rcx - rs / 2}px;top:${rcy - rs / 2}px;width:${rs}px;height:${rs}px;filter:drop-shadow(0 26px 40px rgba(0,0,0,.5))`);
+  mark(96, 96, '#0b0c10', 21, '#e0a024');
+  T('Brands that<br>hold their<br>value.', 'left:90px;top:392px;font-size:98px;color:#0b0c10;font-weight:500;letter-spacing:-.06em;line-height:.93');
+  T('Identity and web design<br>for finance brands.', 'left:96px;top:716px;font-size:24px;line-height:1.4;color:rgba(10,12,16,.65);letter-spacing:-.01em');
+  pill(96, 880, 252, 64, `Let’s talk${arrowRight('#fff')}`, '#0b0c10', '#fff', 'none', 20);
+},
+
+/* the tower is the whole poster: its centre of mass on the golden vertical, headline low-left */
+spiral() {
+  P.style.background = 'linear-gradient(170deg,#1c1f26 0%,#101216 55%,#08090c 100%)';
+  glow(P, 360, 700, 900, 1100, 'rgba(60,130,255,.2)');
+  glow(P, 740, 520, 800, 900, 'rgba(255,190,80,.12)');
+  const s = .66, cx = W * .618, left = cx - 500 * s, top = 120 - 120 * s;
+  add('<img src="assets/spiral.png">', `left:${left}px;top:${top}px;width:${900 * s}px;height:${1700 * s}px;filter:drop-shadow(0 30px 44px rgba(0,0,0,.6))`);
+  lab(72, 72, 'Brand &amp; web design for finance');
+  T('Stack it<br>slowly.', 'left:66px;top:944px;font-size:108px;color:#fff;font-weight:500;letter-spacing:-.058em;line-height:.94');
+  mark(72, 1262, 'rgba(255,255,255,.9)', 20);
+},
+
+/* one coin on the golden horizon (61.8% down), one hairline circle, headline top-left */
+mini() {
+  P.style.background = '#f4f2ed';
+  const cx = W / 2, cy = H * .618, ch = 470;
+  add('<div></div>', `left:${cx - 330}px;top:${cy - 330}px;width:660px;height:660px;border-radius:50%;border:1.5px solid rgba(11,12,16,.16)`);
+  add('<div></div>', `left:${cx - 170}px;top:${cy + ch / 2 - 6}px;width:340px;height:40px;border-radius:50%;background:radial-gradient(closest-side,rgba(11,12,16,.34),rgba(11,12,16,0));filter:blur(8px)`);
+  coin(P, 'edge', { cx, cy, h: ch, rot: 8, g: 56, sh: 18 });
+  T('Worth is built<br>slowly.', 'left:66px;top:66px;font-size:108px;color:#0b0c10;font-weight:500;letter-spacing:-.06em;line-height:.94');
+  lab(72, 1236, 'Brand &amp; web design<br>for finance', 'rgba(11,12,16,.5)');
+  mark(W - 72 - 222, 1258, '#0b0c10', 20, '#e0a024');
+},
+
+/* three slabs, one coin: stack centred on the golden vertical, legend hung off its right edge */
+neon() {
+  P.style.background = 'radial-gradient(100% 90% at 70% 40%,#150a45 0%,#070420 52%,#02010a 100%)';
+  glow(P, 550, 640, 900, 760, 'rgba(90,60,255,.42)');
+  glow(P, 430, 780, 700, 520, 'rgba(0,190,255,.26)');
+  const sc = add('<div></div>', 'left:0;top:0;width:1080px;height:1080px;perspective:2100px');
+  const st = add('<div></div>', 'left:250px;top:450px;width:440px;height:440px;transform-style:preserve-3d;transform:rotateX(58deg) rotateZ(-36deg)', sc);
+  const slab = (z, c0, c1) => {
+    for (let i = 0; i < 12; i++) add('<div></div>', `left:0;top:0;width:440px;height:440px;border-radius:118px;transform:translateZ(${z + i * 2.4}px);background:linear-gradient(135deg,rgba(${c0},.95),rgba(${c1},.95))`, st);
+    add('<div></div>', `left:0;top:0;width:440px;height:440px;border-radius:118px;transform:translateZ(${z + 30}px);background:linear-gradient(140deg,rgba(255,255,255,.62) 0%,rgba(${c0},.38) 34%,rgba(${c1},.55) 100%);box-shadow:inset 0 0 0 2.5px rgba(255,255,255,.85),inset 0 0 70px rgba(255,255,255,.28),0 0 70px rgba(${c0},.8)`, st);
+  };
+  slab(0, '70,50,255', '20,10,120'); slab(140, '40,120,255', '10,40,160'); slab(280, '0,225,255', '10,90,190');
+  glow(P, 470, 540, 360, 360, 'rgba(255,200,90,.32)');
+  coin(P, 'hero', { cx: 470, cy: 498, h: 330, rot: -10, g: 56, sh: 22 });
+  T('Trust has<br>layers.', 'left:66px;top:66px;font-size:108px;color:#fff;font-weight:500;letter-spacing:-.058em;line-height:.94');
+  const ll = (n, t, y, x1) => { add('<div></div>', `left:${x1}px;top:${y + 12}px;width:${822 - x1}px;height:1px;background:linear-gradient(90deg,rgba(255,255,255,.55),rgba(255,255,255,.12))`); add('<div></div>', `left:${x1 - 5}px;top:${y + 8}px;width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 0 14px #7fc4ff`); T(`<span style="position:static;color:#7fc4ff;margin-right:12px">${n}</span>${t}`, `left:834px;top:${y - 4}px;font-size:22px;color:#fff;letter-spacing:-.01em;white-space:nowrap`); };
+  ll('03', 'Experience', 500, 730); ll('02', 'Interface', 640, 720); ll('01', 'Identity', 760, 710);
+  lab(72, 972, 'Brand &amp; web design for finance');
+  mark(72, 1004, 'rgba(255,255,255,.92)', 20);
+}
+};
+L[D]();
+window.ready = document.fonts.ready.then(() => new Promise(r => setTimeout(r, 700)));
+</script></body></html>
