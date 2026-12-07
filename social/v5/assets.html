@@ -1,0 +1,12 @@
+<!doctype html><html><head><meta charset="utf-8"><title>v5 assets</title></head><body style="background:transparent"><div id="p"></div>
+<script src="lib.js"></script>
+<script>
+const a=new URLSearchParams(location.search).get('a')||'jar';
+const S={jar:[1400,1120],ring:[1400,1400],spiral:[900,1700]}[a];
+P.style.width=S[0]+'px';P.style.height=S[1]+'px';
+document.documentElement.style.background=document.body.style.background='transparent';
+if(a==='jar'){P.style.background='#000';document.documentElement.style.background=document.body.style.background='#000';jarScene(P);}
+if(a==='spiral')spiralScene(P,{w:900,h:1700});
+if(a==='ring')ringScene(P,{cx:700,cy:700,R:430,n:9,h:520});
+window.ready=document.fonts.ready.then(()=>new Promise(r=>setTimeout(r,400)));
+</script></body></html>

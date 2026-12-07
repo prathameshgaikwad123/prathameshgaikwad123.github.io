@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>v5 — brand posters</title></head><body><div id="p"></div>
+<script src="lib.js"></script>
+<script>
+/* poster.html?d=keep|ring|arrow|neon|wide|story|glass|mini   — sizes below, render.cjs shoots at 2x */
+const D = new URLSearchParams(location.search).get('d') || 'keep';
+const SIZES = { keep:[1080,1350], ring:[1920,1080], arrow:[1080,1350], neon:[1080,1080], wide:[2400,800], story:[1080,1920], glass:[1920,1080], mini:[1080,1350] };
+const [W, H] = SIZES[D]; P.style.width = W + 'px'; P.style.height = H + 'px';
+const NAVY = 'radial-gradient(120% 95% at 50% 0%,#0b1440 0%,#050818 55%,#020308 100%)';
+const mark = (x, y, col = '#fff', s = 21, dot = '#f5b83a') => add(`<div style="display:flex;align-items:center;gap:10px;font-weight:500;font-size:${s}px;letter-spacing:-.03em;color:${col};white-space:nowrap"><i style="width:${s * .42}px;height:${s * .42}px;border-radius:50%;background:${dot};display:block;position:static;box-shadow:0 0 14px ${dot}"></i>Prathamesh Gaikwad</div>`, `left:${x}px;top:${y}px`);
+const T = (html, css) => add(`<div>${html}</div>`, css);
+const jarImg = (par, cx, floorY, s, op = 1) => add('<img src="assets/jar.png">', `left:${cx - 700 * s}px;top:${floorY - 856 * s}px;width:${1400 * s}px;height:${1120 * s}px;mix-blend-mode:screen;opacity:${op}`, par);
+const pill = (x, y, w, h, label, bg, fg, bd = 'none', fs = 20) => add(`<div class="btn">${label}</div>`, `left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:${bg};color:${fg};border:${bd};font-size:${fs}px;letter-spacing:-.01em`);
+const arrowRight = (c) => `<svg viewBox="0 0 24 24" style="position:static;width:1.05em;height:1.05em;margin-left:.5em"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+const L = {
+/* 1 — a rounded card the jar sits in; the coins fall out of it onto the black page */
+keep() {
+  P.style.background = '#000';
+  glow(P, 540, 1010, 1100, 520, 'rgba(40,100,255,.22)');
+  const card = add('<div></div>', `left:36px;top:408px;width:1008px;height:906px;border-radius:84px;background:${NAVY};box-shadow:inset 0 0 0 1px rgba(120,160,255,.22),0 0 80px rgba(40,100,255,.18)`);
+  jarImg(P, 540, 1252, .94);
+  T('Brand &amp; web design<br>for finance', 'left:68px;top:66px;font-size:15px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.55);line-height:1.7');
+  T('Keep what’s<br>worth keeping.', 'left:62px;top:128px;font-size:132px;color:#fff;font-weight:500;letter-spacing:-.06em;line-height:.93');
+  T('Fortunes start small.<br>So do brands people trust.', 'left:84px;top:1186px;font-size:22px;line-height:1.35;color:rgba(255,255,255,.72);letter-spacing:-.01em');
+  pill(738, 1204, 266, 64, `Start a project${arrowRight('#05070f')}`, '#fff', '#05070f');
+  mark(1080 - 62 - 218, 74, 'rgba(255,255,255,.9)', 20);
+},
+
+/* 2 — a ring of coins breaking out of a circular plate */
+ring() {
+  P.style.background = '#ebe7df';
+  /* orbit lines */
+  add('<div></div>', 'left:610px;top:-190px;width:1500px;height:1500px;border-radius:50%;border:1.5px solid rgba(10,12,16,.14)');
+  add('<div></div>', `left:850px;top:50px;width:1020px;height:1020px;border-radius:50%;background:${NAVY};box-shadow:0 40px 100px rgba(10,16,60,.38),inset 0 0 0 1.5px rgba(110,160,255,.45)`);
+  glow(P, 1360, 560, 900, 900, 'rgba(60,130,255,.55)');
+  const g = add('<div></div>', 'left:730px;top:-70px;width:1260px;height:1260px;pointer-events:none');
+  add('<img src="assets/ring.png">', 'left:0;top:0;width:1260px;height:1260px;filter:drop-shadow(0 24px 40px rgba(0,0,0,.45))', g);
+  add('<div></div>', 'left:1298px;top:488px;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,rgba(255,220,130,.5),transparent 70%);mix-blend-mode:screen');
+  T('Identity systems<br>&amp; websites for finance', 'left:104px;top:112px;font-size:15px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:rgba(10,12,16,.55);line-height:1.7');
+  T('Brands<br>that hold<br>their value.', 'left:98px;top:236px;font-size:158px;color:#0b0c10;font-weight:500;letter-spacing:-.062em;line-height:.9');
+  T('For banks, funds and fintechs that<br>have to be believed on first glance.', 'left:106px;top:760px;font-size:26px;line-height:1.4;color:rgba(10,12,16,.65);letter-spacing:-.01em');
+  pill(106, 868, 280, 70, `Let’s build yours${arrowRight('#fff')}`, '#0b0c10', '#fff', 'none', 22);
+  mark(104, 984, '#0b0c10', 22, '#e0a024');
+},
+
+/* 3 — a glass arrow climbing through coins, very light and quiet */
+arrow() {
+  P.style.background = 'linear-gradient(160deg,#cfd1d6 0%,#e9eaed 52%,#d7d9de 100%)';
+  glow(P, 780, 330, 900, 900, 'rgba(255,255,255,.9)', false);
+  const path = 'M150 1190 C340 1190 410 930 520 760 S720 520 820 470';
+  const ang = Math.atan2(470 - 520, 820 - 720), tx = 840, ty = 462;           // tangent at the tip
+  const arm = (d) => { const a2 = ang + Math.PI + d; return `${tx + Math.cos(a2) * 150} ${ty + Math.sin(a2) * 150}`; };
+  const head = `M${arm(.78)} L${tx} ${ty} L${arm(-.78)}`;
+  const body = (extra) => `<path d="${path}" fill="none" ${extra} stroke-linecap="round"/>`;
+  const hd = (extra) => `<path d="${head}" fill="none" ${extra} stroke-linecap="round" stroke-linejoin="round"/>`;
+  add(`<svg viewBox="0 0 1080 1350" style="left:0;top:0;width:1080px;height:1350px">
+    <defs>
+      <linearGradient id="ga" gradientUnits="userSpaceOnUse" x1="150" y1="1190" x2="840" y2="460"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".45" stop-color="#f4f8ff" stop-opacity=".62"/><stop offset="1" stop-color="#fff" stop-opacity=".96"/></linearGradient>
+      <filter id="bl" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="24"/></filter>
+      <filter id="bl2"><feGaussianBlur stdDeviation="2.5"/></filter>
+    </defs>
+    <g transform="translate(30 52)" filter="url(#bl)" opacity=".5">${body('stroke="#2c3544" stroke-width="86"')}${hd('stroke="#2c3544" stroke-width="86"')}</g>
+    ${body('stroke="#8a95a8" stroke-opacity=".5" stroke-width="92"')}${hd('stroke="#8a95a8" stroke-opacity=".5" stroke-width="92"')}
+    ${body('stroke="url(#ga)" stroke-width="86"')}${hd('stroke="url(#ga)" stroke-width="86"')}
+    <g transform="translate(-22 -12)" filter="url(#bl2)">${body('stroke="#fff" stroke-width="9" stroke-opacity=".95"')}${hd('stroke="#fff" stroke-width="9" stroke-opacity=".95"')}</g>
+    <g transform="translate(20 14)" filter="url(#bl2)" opacity=".55">${body('stroke="#9fb0cc" stroke-width="6"')}${hd('stroke="#9fb0cc" stroke-width="6"')}</g>
+  </svg>`);
+  const gp = (kind, cx, cy, h, rot, flip = false, g = 0) => { coin(P, kind, { cx, cy, h, rot, flip, g, sh: 16 }); };
+  gp('hero', 880, 760, 250, 18, false, 40);
+  gp('small', 190, 800, 150, -24, true, 0);
+  gp('angle', 430, 560, 190, -14, false, 40);
+  gp('small', 700, 1020, 120, 30, false, 0);
+  gp('hero', 160, 1060, 190, -16, true, 30);
+  gp('small', 930, 1100, 90, -10, false, 0);
+  T('Growth,<br>designed.', 'left:70px;top:70px;font-size:154px;color:#0b0c10;font-weight:500;letter-spacing:-.064em;line-height:.9');
+  T('Interfaces that make<br>progress feel obvious.', 'left:70px;top:1196px;font-size:27px;line-height:1.35;color:rgba(11,12,16,.7);letter-spacing:-.01em');
+  mark(70, 1274, '#0b0c10', 21, '#e0a024');
+  T('Brand &amp; web design<br>for finance', 'left:772px;top:1190px;font-size:14px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:rgba(11,12,16,.55);line-height:1.7;text-align:right;width:240px');
+},
+
+/* 4 — three glass layers, extruded: identity / interface / experience */
+neon() {
+  P.style.background = 'radial-gradient(100% 90% at 70% 40%,#150a45 0%,#070420 52%,#02010a 100%)';
+  glow(P, 640, 620, 900, 760, 'rgba(90,60,255,.45)');
+  glow(P, 520, 760, 700, 520, 'rgba(0,190,255,.28)');
+  const sc = add('<div></div>', 'left:0;top:0;width:1080px;height:1080px;perspective:2100px');
+  const st = add('<div></div>', 'left:370px;top:470px;width:440px;height:440px;transform-style:preserve-3d;transform:rotateX(58deg) rotateZ(-36deg)', sc);
+  const slab = (z, c0, c1, label) => {
+    for (let i = 0; i < 12; i++) add('<div></div>', `left:0;top:0;width:440px;height:440px;border-radius:118px;transform:translateZ(${z + i * 2.4}px);background:linear-gradient(135deg,rgba(${c0},.95),rgba(${c1},.95))`, st);
+    add('<div></div>', `left:0;top:0;width:440px;height:440px;border-radius:118px;transform:translateZ(${z + 30}px);background:linear-gradient(140deg,rgba(255,255,255,.62) 0%,rgba(${c0},.38) 34%,rgba(${c1},.55) 100%);box-shadow:inset 0 0 0 2.5px rgba(255,255,255,.85),inset 0 0 70px rgba(255,255,255,.28),0 0 70px rgba(${c0},.8)`, st);
+  };
+  slab(0, '70,50,255', '20,10,120');
+  slab(140, '40,120,255', '10,40,160');
+  slab(280, '0,225,255', '10,90,190');
+  /* coin hovering above the stack */
+  glow(P, 590, 560, 360, 360, 'rgba(255,200,90,.35)');
+  coin(P, 'hero', { cx: 586, cy: 518, h: 330, rot: -10, g: 56, sh: 22 });
+  coin(P, 'small', { cx: 850, cy: 330, h: 96, rot: 24, g: 0, sh: 8 });
+  coin(P, 'angle', { cx: 190, cy: 640, h: 150, rot: -26, g: 24, sh: 8 });
+  T('Trust has<br>layers.', 'left:62px;top:56px;font-size:132px;color:#fff;font-weight:500;letter-spacing:-.062em;line-height:.9');
+  /* layer legend with hairline leaders */
+  const lab = (n, t, y, x1) => { add('<div></div>', `left:${x1}px;top:${y + 12}px;width:${900 - x1}px;height:1px;background:linear-gradient(90deg,rgba(255,255,255,.55),rgba(255,255,255,.12))`); add('<div></div>', `left:${x1 - 5}px;top:${y + 8}px;width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 0 14px #7fc4ff`); T(`<span style="position:static;color:#7fc4ff;margin-right:14px">${n}</span>${t}`, `left:910px;top:${y - 4}px;font-size:23px;color:#fff;letter-spacing:-.01em;white-space:nowrap`); };
+  lab('03', 'Experience', 420, 858); lab('02', 'Interface', 590, 846); lab('01', 'Identity', 740, 834);
+  T('Brand &amp; web design for finance', 'left:62px;top:988px;font-size:15px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.55)');
+  mark(62, 1020, 'rgba(255,255,255,.92)', 21);
+  pill(790, 996, 228, 58, `Let’s talk${arrowRight('#05070f')}`, '#fff', '#05070f', 'none', 19);
+},
+
+/* 5 — wide header: a curved panel with the jar, coins spilling out onto the black */
+wide() {
+  P.style.background = '#000';
+  glow(P, 1700, 420, 1500, 800, 'rgba(40,100,255,.18)');
+  add('<div></div>', `left:1180px;top:0;width:1220px;height:800px;border-radius:420px 0 0 420px;background:${NAVY};box-shadow:inset 0 0 0 1.5px rgba(120,160,255,.25)`);
+  jarImg(P, 1790, 742, .78);
+  /* coins that leave the panel */
+  coin(P, 'hero', { cx: 1170, cy: 175, h: 250, rot: -26, g: 40, sh: 10 });
+  coin(P, 'angle', { cx: 1250, cy: 560, h: 170, rot: 30, g: 28, sh: 8 });
+  coin(P, 'small', { cx: 990, cy: 520, h: 112, rot: 12, flip: true, sh: 8 });
+  coin(P, 'small', { cx: 2290, cy: 120, h: 190, rot: -34, blur: 5, op: .85 });
+  coin(P, 'hero', { cx: 2350, cy: 640, h: 300, rot: 20, blur: 9, op: .75 });
+  T('Brand &amp; web design for finance', 'left:96px;top:98px;font-size:16px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.55)');
+  T('Your brand is<br>an asset.', 'left:90px;top:172px;font-size:176px;color:#fff;font-weight:500;letter-spacing:-.063em;line-height:.9');
+  T('Treat it like one.', 'left:96px;top:560px;font-size:44px;color:rgba(255,255,255,.62);letter-spacing:-.03em');
+  pill(96, 654, 280, 72, `Start a project${arrowRight('#05070f')}`, '#fff', '#05070f', 'none', 22);
+  mark(440, 676, 'rgba(255,255,255,.85)', 20);
+},
+
+/* 6 — story: a curving coin tower, headline tucked behind it */
+story() {
+  P.style.background = 'linear-gradient(170deg,#1b1e25 0%,#101216 55%,#08090c 100%)';
+  glow(P, 330, 780, 1000, 1500, 'rgba(60,130,255,.22)');
+  glow(P, 720, 560, 900, 1100, 'rgba(255,190,80,.14)');
+  T('Stack it<br>slowly.', 'left:60px;top:1060px;font-size:184px;color:#fff;font-weight:500;letter-spacing:-.068em;line-height:.86');
+  add('<img src="assets/spiral.png">', 'left:230px;top:20px;width:848px;height:1602px;filter:drop-shadow(0 30px 50px rgba(0,0,0,.6))');
+  T('Brand &amp; web design for finance', 'left:64px;top:70px;font-size:15px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.55)');
+  T('Great financial brands are built the way<br>wealth is: patiently, one decision at a time.', 'left:64px;top:1560px;font-size:28px;line-height:1.38;color:rgba(255,255,255,.72);letter-spacing:-.01em');
+  pill(64, 1716, 300, 72, `Start a project${arrowRight('#05070f')}`, '#fff', '#05070f', 'none', 22);
+  mark(1080 - 64 - 232, 1736, 'rgba(255,255,255,.9)', 21);
+},
+
+/* 7 — glassmorphism: UI glass over the jar and a big coin */
+glass() {
+  P.style.background = 'radial-gradient(90% 100% at 70% 40%,#0c1a5c 0%,#060a26 50%,#020309 100%)';
+  glow(P, 1330, 640, 1100, 800, 'rgba(50,110,255,.35)');
+  add('<div></div>', 'left:30px;top:30px;width:1860px;height:1020px;border-radius:70px;border:1.5px solid rgba(255,255,255,.1)');
+  jarImg(P, 1330, 960, 1.28);
+  coin(P, 'hero', { cx: 960, cy: 770, h: 610, rot: -12, g: 80, sh: 26 });
+  coin(P, 'small', { cx: 1620, cy: 190, h: 170, rot: 28, flip: true, sh: 10 });
+  coin(P, 'angle', { cx: 1105, cy: 160, h: 190, rot: -22, g: 36, sh: 10 });
+  const gl = (x, y, w, h, r, extra = '') => add('<div></div>', `left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:${r}px;background:linear-gradient(135deg,rgba(255,255,255,.18),rgba(255,255,255,.05));backdrop-filter:blur(26px) saturate(1.4);-webkit-backdrop-filter:blur(26px) saturate(1.4);border:1.5px solid rgba(255,255,255,.3);box-shadow:0 30px 80px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.4);${extra}`);
+  const c1 = gl(1020, 560, 480, 300, 44);
+  T('Brand trust', 'left:1062px;top:600px;font-size:21px;color:rgba(255,255,255,.75);letter-spacing:-.01em');
+  T('Rising', 'left:1062px;top:632px;font-size:64px;color:#fff;letter-spacing:-.05em;font-weight:500');
+  add('<svg viewBox="0 0 400 110" style="left:1062px;top:728px;width:400px;height:110px"><defs><linearGradient id="sg" x1="0" x2="1"><stop offset="0" stop-color="#7fc4ff"/><stop offset="1" stop-color="#ffd27a"/></linearGradient></defs><path d="M2 100 C60 96 80 70 130 74 S200 50 240 40 S330 30 396 8" fill="none" stroke="url(#sg)" stroke-width="5" stroke-linecap="round"/><circle cx="396" cy="8" r="9" fill="#fff"/></svg>');
+  gl(1560, 800, 300, 78, 39); T('Identity', 'left:1604px;top:822px;font-size:24px;color:#fff;letter-spacing:-.01em');
+  gl(1500, 898, 360, 78, 39); T('Web · Motion', 'left:1546px;top:920px;font-size:24px;color:#fff;letter-spacing:-.01em');
+  T('Brand &amp; web design for finance', 'left:96px;top:98px;font-size:16px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.55)');
+  T('Small details<br>compound.', 'left:90px;top:160px;font-size:158px;color:#fff;font-weight:500;letter-spacing:-.062em;line-height:.9');
+  T('Like coins in a jar, the little things in a brand<br>add up to something people trust.', 'left:96px;top:860px;font-size:25px;line-height:1.4;color:rgba(255,255,255,.7);letter-spacing:-.01em;width:560px');
+  mark(96, 960, 'rgba(255,255,255,.92)', 22);
+},
+
+/* 8 — almost nothing: one coin on its edge, a hairline orbit, lots of paper */
+mini() {
+  P.style.background = '#f4f2ed';
+  add('<div></div>', 'left:90px;top:410px;width:900px;height:900px;border-radius:50%;border:1.5px solid rgba(11,12,16,.16)');
+  add('<div></div>', 'left:330px;top:650px;width:420px;height:420px;border-radius:50%;border:1.5px solid rgba(11,12,16,.1)');
+  add('<div></div>', 'left:366px;top:1093px;width:348px;height:44px;border-radius:50%;background:radial-gradient(closest-side,rgba(11,12,16,.34),rgba(11,12,16,0));filter:blur(8px)');
+  coin(P, 'edge', { cx: 540, cy: 860, h: 520, rot: 8, g: 60, sh: 20 });
+  T('Worth is built<br>slowly.', 'left:70px;top:70px;font-size:122px;color:#0b0c10;font-weight:500;letter-spacing:-.064em;line-height:.92');
+  T('Brand &amp; web design<br>for finance', 'left:70px;top:1236px;font-size:14px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:rgba(11,12,16,.5);line-height:1.7');
+  mark(1080 - 70 - 222, 1258, '#0b0c10', 21, '#e0a024');
+}
+};
+L[D]();
+window.ready = document.fonts.ready.then(() => new Promise(r => setTimeout(r, 700)));
+</script></body></html>
