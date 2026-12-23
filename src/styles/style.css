@@ -4740,12 +4740,11 @@ html:has(> .coinjar-page) { overflow: hidden; scrollbar-gutter: auto; }     /* o
 .grav__scene { position: absolute; inset: 0; }
 .grav__scene > * { position: absolute; top: 0; left: 0; pointer-events: none; max-width: none; }
 .grav__cv { width: 100%; height: 100%; }
-.grav__jar, .grav__front { background-size: 100% 100%; background-repeat: no-repeat; }
+.grav__jar { background-size: 100% 100%; background-repeat: no-repeat; }
 .grav__jar {
     -webkit-mask-image: linear-gradient(to bottom, #000 74%, transparent 97%);
     mask-image: linear-gradient(to bottom, #000 74%, transparent 97%);
 }
-.grav__front { opacity: .78; }
 .grav__bloom { opacity: 0; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 200, 96, .34), rgba(255, 180, 80, .14) 30%, rgba(255, 170, 70, .04) 60%, transparent 100%); }
 .grav__scene { will-change: transform; }
 

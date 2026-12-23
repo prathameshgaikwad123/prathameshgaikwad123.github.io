@@ -55,7 +55,7 @@ let DPRCAP = 2;
 let host, ctx, fx, cv, cvfx, layer, cam, glow, glowGold, pulseEl, rimGlowEl, jarParts, numEl, hudEls;
 let W = 0, H = 0, CW = 0, CX0 = 0, DPR = 1, S = 1, OX = 0, OY = 0;
 let spriteH = 0;
-const SRC = {}, SPR = {}, SPRD = {};
+const SRC = {}, SPR = {}, SPRD = {}, SPRB = {};
 let play = null;                     // set only by mountJar(): the playable Coin Jar. Null for the preloader, which it must never change
 
 function stageHTML() {
@@ -107,6 +107,10 @@ function buildSprites() {
       dg.fillStyle = `rgba(0,0,6,${1 - b})`; dg.fillRect(0, 0, w, th); return d;
     });
     SPRD[k][3] = c;
+    if (play) {                                                 // the row of coins at the back of the jar, where less light reaches
+      const d = document.createElement('canvas'); d.width = w; d.height = th; const dg = d.getContext('2d');
+      dg.drawImage(c, 0, 0); dg.globalCompositeOperation = 'multiply'; dg.fillStyle = 'rgb(133,112,92)'; dg.fillRect(0, 0, w, th); dg.globalCompositeOperation = 'destination-in'; dg.drawImage(c, 0, 0); SPRB[k] = d;
+    }
   }
 }
 
@@ -157,6 +161,11 @@ function resetSim() {
     Bodies.rectangle(LW + 9, FLOORY - 5, 30, 12, { ...glass, angle: -.6 }),      // softly rounded bottom corners
     Bodies.rectangle(RW - 9, FLOORY - 5, 30, 12, { ...glass, angle: .6 })
   ]);
+  /* the toy's glass has the jar's own neck and shoulders, not just straight sides */
+  if (play) for (const d of [-1, 1]) Composite.add(engine.world, [
+    Bodies.rectangle(CX + d * 66, 272, 10, 18, wallOpt),
+    Bodies.rectangle(CX + d * 75, 293, 9, 34, { ...wallOpt, angle: -d * .58 })
+  ]);
   Events.on(engine, 'collisionStart', ev => {
     for (const p of ev.pairs) {
       const A = p.bodyA, B = p.bodyB, ca = A.coin, cb = B.coin; if (!ca && !cb) continue;
@@ -200,6 +209,7 @@ function spawn() {
   if (spawned === N - 1) { c.last = true; c.x = CX + rand(-8, 8); c.vy = 650; c.spin *= .3; }   // the last coin: it comes down slower, in the middle, and gets a moment to itself
   coins.push(c); spawned++;
 }
+const laneOf = (n) => ({ group: 0, category: n ? 4 : 2, mask: n ? 5 : 3 });
 function toBody(c) {
   c.kind = viewOf(c);
   if (play) { const r = Math.random(); c.kind = r < .5 ? 'angle' : r < .88 ? 'tilt' : 'face'; }      // the toy's coins come to rest lying down, as real ones do
@@ -208,6 +218,7 @@ function toBody(c) {
     chamfer: { radius: Math.min(h * k / 2.4, 5) }, restitution: .15, friction: .5, frictionStatic: .8, frictionAir: .012,
     density: .003, sleepThreshold: 45, angle: c.rot - Math.PI / 2
   });
+  if (play) { c.lane = Math.random() < .46 ? 1 : 0; body.collisionFilter = laneOf(c.lane); }      // two rows deep: front and back pass each other, so the jar has an inside
   if (play) { body.friction = .12; body.frictionStatic = .16; body.restitution = .1; }      // polished gold slides over itself until it finds a flat place
   body.coin = c;
   Body.setVelocity(body, { x: rand(-.9, .9), y: Math.min(c.vy, 900) / 60 });
@@ -229,6 +240,7 @@ function spill(c) {
   const nb = Bodies.rectangle(o.position.x, o.position.y, 44 * k, 12 * k, {
     chamfer: { radius: 3 }, restitution: .34, friction: .6, frictionStatic: .9, frictionAir: .01, density: .003, sleepThreshold: 45, angle: o.angle
   });
+  if (play) { nb.collisionFilter = laneOf(0); nb.friction = .1; nb.frictionStatic = .12; }              // on the table there is only one row, and it is polished
   nb.coin = c; Body.setVelocity(nb, o.velocity); Body.setAngularVelocity(nb, o.angularVelocity + rand(-.05, .05));
   Composite.remove(engine.world, o); Composite.add(engine.world, nb);
   c.body = nb; c.spilled = true; c.kind = !play && Math.random() < .72 ? 'tilt' : 'angle'; c.squash = .8;
@@ -286,7 +298,7 @@ function drawResting(c) {
   if (play) {                                          // the toy: a coin in the air turns; once it has touched, its face closes until it lies flat
     const hh = HC * c.sc, rests = (c.kind === 'face' ? .8 : c.kind === 'tilt' ? .5 : .3) * (c.spilled ? .82 : 1);
     if (c.flying) { const cs = Math.cos(c.ph); c.w = lerp(.225, .83, Math.pow(Math.abs(cs), .9)); c.flip = cs < 0; } else c.w += (rests - c.w) * .16;
-    const wd = c.w, set = c.flying || c.body.position.y < FLOORY - 60 ? SPR : { face: SPRD.face[2], tilt: SPRD.tilt[2], angle: SPRD.angle[2], edge: SPRD.edge[2] };
+    const wd = c.w, set = c.lane && !c.spilled && c.body.position.y > RIM - 14 ? SPRB : c.flying || c.body.position.y < FLOORY - 60 ? SPR : { face: SPRD.face[2], tilt: SPRD.tilt[2], angle: SPRD.angle[2], edge: SPRD.edge[2] };
     const im = set[wd > .69 ? 'face' : wd > .4 ? 'tilt' : wd > .245 ? 'angle' : 'edge'], p = c.body.position; let wb = 0;
     if (c.wobStart !== undefined) { const t = simT - c.wobStart, d = Math.exp(-t * 3.4); if (d > .03) wb = c.wobA * d * Math.sin(12 * t + 46 * t * t); }
     if (!c.flying) drawShadow(c);
@@ -387,8 +399,17 @@ function render() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.clearRect(0, 0, CW, H);
   ctx.setTransform(DPR * S, 0, 0, DPR * S, DPR * (OX - CX0), DPR * OY);
-  drawDust(); drawReflections();
-  for (const c of coins) if (c.body) drawResting(c);
+  if (play) {
+    const inside = (c) => c.body && !c.spilled && Math.abs(c.body.position.x - CX) < 96;
+    for (const c of coins) if (c.lane && inside(c)) drawResting(c);
+    for (const c of coins) if (!c.lane && inside(c)) drawResting(c);
+    ctx.globalCompositeOperation = 'source-atop'; ctx.drawImage(glassImg, GLASS.x, GLASS.y, GLASS.w, GLASS.h); ctx.globalCompositeOperation = 'source-over';
+    drawDust(); drawReflections();
+    for (const c of coins) if (c.body && !inside(c)) drawResting(c);
+  } else {
+    drawDust(); drawReflections();
+    for (const c of coins) if (c.body) drawResting(c);
+  }
   ctx.globalCompositeOperation = 'lighter';
   for (const c of coins) if (c.state === 'fall') drawStreaks(c);
   ctx.globalCompositeOperation = 'source-over';
@@ -559,6 +580,9 @@ const playTick = () => {
   update(dt);
   if (play.calm) { shake = 0; sparks.length = 0; }
 
+  /* a coin does not stay standing on its edge: a slow one that is nearly upright is tipped the way it already leans */
+  if (!play.lifting) for (const c of coins) if (c.spilled && !c.flying && c.body.speed < .6) { const a = Math.sin(c.body.angle), up = Math.abs(a); if (up > .35) { Matter.Sleeping.set(c.body, false); Body.setAngularVelocity(c.body, c.body.angularVelocity - Math.sign(Math.cos(c.body.angle) * a || 1) * .006 * up); } }
+
   const top = -OY / S - 70, side = CW / 2 / S + 40;
   if (play.lifting) {
     play.lifting += dt;
@@ -580,13 +604,13 @@ const playTick = () => {
   let n = 0, brim = 0;
   if (!play.lifting) for (const c of coins) if (inJar(c)) { n++; if (c.body.position.y < RIM + 16 && c.body.speed < .4) brim++; }
   if (n !== play.count) { play.count = n; cb.onCount && cb.onCount(n); }
-  if (!play.full && n > 34 && brim > 0) {
+  if (!play.full && n > 58 && brim > 0) {
     play.full = true; SFX.complete(); ripples.push({ t: 0, x: CX }); pulseV = 1;
     for (let i = 0; i < (lowFx ? 20 : 46); i++) sparks.push({ x: CX + rand(-50, 50), y: RIM + 4, vx: rand(-220, 220), vy: rand(-420, -120), life: 0, max: rand(.5, 1), r: rand(1, 2.6), blue: Math.random() < .45 });
     cb.onFull && cb.onFull(n);
   }
 
-  const p = clamp(n / 45, 0, 1);                                     // about what the jar holds level with its rim
+  const p = clamp(n / 80, 0, 1);                                     // about what the jar holds level with its rim
   shown = lerp(shown, p, 1 - Math.exp(-dt * 5));
   setOp(glow, .42 + .1 * Math.sin(simT * 1.1)); setOp(glowGold, .12 + .6 * shown); setOp(pulseEl, .16 + .2 * shown + .55 * pulseV); setOp(rimGlowEl, .22 + .78 * rimGlow);
   if (shake > .02) {
@@ -596,9 +620,14 @@ const playTick = () => {
   render(); renderFx();
 };
 
+/* What the near side of the jar lays over the coins behind it: the lip, the bright bands, the thick foot. It is
+   cut from the jar picture itself, and painted only where there are coins, so an empty jar is the picture, untouched. */
+const GLASS = { x: 265, y: 250, w: 170, h: 190 };      // where it sits, stage px
+let glassImg = null;
 export function mountJar(hostEl, callbacks = {}) {
   play = { count: 0, full: false, lifting: 0, pouring: null, max: 0, calm: matchMedia('(prefers-reduced-motion: reduce)').matches };
-  return mountPreloader(hostEl, callbacks);
+  return import('./assets/glass.webp').then((m) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = m.default; }))
+    .then((i) => { glassImg = i; return play ? mountPreloader(hostEl, callbacks) : null; });
 }
 export function setJarSound(on) { SFX.setMuted(!on); if (on) SFX.resume(); }
 export function jarRim() { return { x: W / 2, y: OY + RIM * S, w: (RW - LW) * S }; }
@@ -648,7 +677,7 @@ export function mountPreloader(hostEl, callbacks = {}) {
       host.style.touchAction = 'none';
       host.addEventListener('pointerdown', onTapDown); host.addEventListener('pointerup', onTapUp); host.addEventListener('pointercancel', onTapUp); host.addEventListener('pointerleave', onTapUp);
     }
-    if (play) { PH = lowFx ? 90 : 120; play.max = lowFx ? 130 : lite ? 160 : 230; }
+    if (play) { PH = lowFx ? 90 : 120; play.max = lowFx ? 140 : lite ? 180 : 250; }
     layout(); resetSim(); if (!play) trackLoad();
     host.style.clipPath = 'inset(0% 0% 0% 0%)';
 
@@ -669,7 +698,7 @@ export function mountPreloader(hostEl, callbacks = {}) {
     if (play) {
       gsap.ticker.add(playTick); ticking = true;
       stage.style.visibility = 'visible';
-      gsap.fromTo(jarParts, { opacity: 0 }, { opacity: (i) => (i === 1 ? .78 : 1), duration: .7, ease: 'power2.out' });
+      gsap.fromTo(jarParts, { opacity: 0 }, { opacity: (i) => (i === 1 || i === 2 ? 0 : 1), duration: .7, ease: 'power2.out' });
       master = gsap.timeline();
       for (let i = 0; i < 14; i++) master.call(() => dropCoins(W / 2 + rand(-34, 34) * S, 0, 1), null, .35 + i * .09);    // a first handful, so the page explains itself
       return true;
