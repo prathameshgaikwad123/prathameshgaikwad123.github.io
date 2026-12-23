@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import PlayNav from './components/PlayNav.jsx';
 
 /* The playable Coin Jar. The scene is the preloader's own engine in its play
    mode (preloader/engine.js, mountJar); this file is the page around it and
@@ -119,6 +120,7 @@ export default function CoinJar() {
                 <a className="coinjar__btn" href="/#side-quests">
                     <span aria-hidden="true">← </span>Portfolio
                 </a>
+                <PlayNav now="pour" />
                 <button type="button" className="coinjar__btn" aria-pressed={sound} onClick={toggleSound}>
                     {sound ? 'Sound on' : 'Sound off'}
                 </button>

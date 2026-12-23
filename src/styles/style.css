@@ -1,3 +1,12 @@
+/* Newsreader light italic, latin — the games' titles only (SIL OFL 1.1) */
+@font-face {
+    font-family: 'Newsreader';
+    font-style: italic;
+    font-weight: 300;
+    font-display: swap;
+    src: url('../fonts/newsreader-300-italic-latin.woff2') format('woff2');
+}
+
 /* Google Sans normal 400-700, latin-ext */
 @font-face {
     font-family: 'Google Sans';
@@ -4715,3 +4724,76 @@ html:has(> .coinjar-page) { overflow: hidden; scrollbar-gutter: auto; }     /* o
     .coinjar__foot .coinjar__btn { grid-row: 2; grid-column: 1 / -1; justify-content: center; }
 }
 @media (max-height: 30rem) { .coinjar__note { display: none; } }
+
+/* The two games link to each other */
+.playnav { pointer-events: auto; position: absolute; left: 50%; transform: translateX(-50%); display: flex; gap: 0.25rem; }
+.playnav a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 0.75rem; font-size: 0.875rem; color: rgba(255, 255, 255, .62); text-decoration: none; transition: color .2s; }
+.playnav a:hover, .playnav a[aria-current] { color: #fff; }
+.playnav a[aria-current] { text-decoration: underline; text-underline-offset: 0.4em; text-decoration-thickness: 1px; }
+.playnav a:focus-visible { outline: 2px solid #7ab4ff; outline-offset: -4px; }
+@media (max-width: 47.99rem) { .playnav { gap: 0; } .playnav a { padding: 0 0.5rem; } }
+
+/* ─────────────────────────────────────────────────────────────
+   Gravity Jar — play/gravity-jar.html. Shares .coinjar's page.
+   ───────────────────────────────────────────────────────────── */
+.grav { touch-action: none; cursor: crosshair; }
+.grav__scene { position: absolute; inset: 0; }
+.grav__scene > * { position: absolute; top: 0; left: 0; pointer-events: none; max-width: none; }
+.grav__cv { width: 100%; height: 100%; }
+.grav__jar, .grav__front { background-size: 100% 100%; background-repeat: no-repeat; }
+.grav__jar {
+    -webkit-mask-image: linear-gradient(to bottom, #000 74%, transparent 97%);
+    mask-image: linear-gradient(to bottom, #000 74%, transparent 97%);
+}
+.grav__front { opacity: .78; }
+
+.grav__serif { font-family: 'Newsreader', Georgia, serif; font-style: italic; font-weight: 300; letter-spacing: -0.02em; line-height: 1; color: #fff; }
+
+.grav__card {
+    position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; text-align: center; gap: 1.25rem;
+    padding: 5rem var(--gutter); pointer-events: none;
+    background: radial-gradient(closest-side, rgba(0, 0, 0, .78), rgba(0, 0, 0, .5) 45%, transparent 100%);
+    animation: grav-in .7s var(--ease) both;
+}
+@keyframes grav-in { from { opacity: 0; transform: translateY(0.75rem); } }
+.grav__card--up { padding-bottom: 42vh; padding-bottom: 42dvh; }        /* the jar is below: the words go above it */
+.grav__card--down { padding-top: 40vh; padding-top: 40dvh; }          /* and the other way round */
+.grav__title--long { font-size: clamp(2.25rem, 4.6vw, 4rem); max-width: 16ch; text-wrap: balance; }
+.grav__title { margin: 0; font-size: clamp(3.25rem, 8vw, 6.5rem); }
+.grav__line { margin: 0; max-width: 30ch; font-size: clamp(1rem, 1.3vw, 1.125rem); line-height: 1.5; color: rgba(255, 255, 255, .78); text-align: center; }
+.grav__stats { margin: 0; display: flex; gap: 2.25rem; justify-content: center; }
+.grav__stats div { display: grid; gap: 0.2rem; }
+.grav__stats dt { font-size: 0.8125rem; color: rgba(255, 255, 255, .62); }
+.grav__stats dd { margin: 0; font-size: 1.5rem; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; color: #fff; }
+.grav__acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.625rem; margin-top: 0.5rem; }
+.grav__go { background: #fff; color: #000; border-color: #fff; padding: 0 1.5rem; }
+.grav__go:hover { background: #dbe8ff; }
+
+.grav__foot { align-items: end; }
+.grav__room { margin: 0; font-size: clamp(2rem, 3.4vw, 3rem); text-align: left; }
+.grav__hint { margin: 0.45rem 0 0; font-size: 0.875rem; line-height: 1.4; color: rgba(255, 255, 255, .72); text-align: left; }
+.grav__rooms { pointer-events: auto; display: flex; gap: 0; margin: 0; padding: 0; list-style: none; }
+.grav__rooms button {
+    min-width: 2.75rem; min-height: 2.75rem; border: 0; background: none; color: rgba(255, 255, 255, .72); font: inherit; font-size: 0.875rem;
+    font-variant-numeric: tabular-nums; cursor: pointer; transition: color .2s;
+}
+.grav__rooms button:hover:not(:disabled) { color: #fff; }
+.grav__rooms button[aria-current] { color: #fff; text-decoration: underline; text-underline-offset: 0.4em; text-decoration-thickness: 1px; }
+.grav__rooms button:disabled { color: rgba(255, 255, 255, .28); cursor: default; }
+.grav__rooms button:focus-visible { outline: 2px solid #7ab4ff; outline-offset: -4px; }
+.grav__score { margin: 0; justify-self: end; text-align: right; font-variant-numeric: tabular-nums; }
+.grav__score b { display: block; font-size: clamp(2.25rem, 4.4vw, 3.75rem); font-weight: 400; line-height: 1; letter-spacing: -0.04em; color: #fff; }
+.grav__score b span { color: rgba(255, 255, 255, .5); }
+.grav__score time { display: block; margin-top: 0.45rem; font-size: 0.875rem; color: rgba(255, 255, 255, .72); }
+
+.grav__stick { position: absolute; width: 7rem; height: 7rem; margin: -3.5rem 0 0 -3.5rem; border: 1px solid rgba(160, 200, 255, .4); border-radius: 50%; pointer-events: none; }
+.grav__stick i { position: absolute; left: 50%; top: 50%; width: 1.5rem; height: 1.5rem; margin: -0.75rem; border-radius: 50%; background: rgba(205, 226, 255, .85); }
+
+@media (max-width: 47.99rem) {
+    .coinjar__foot.grav__foot { grid-template-columns: 1fr auto; }
+    .grav__foot .grav__mid { grid-row: 2; grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; margin-inline: -0.75rem; }
+    .grav__foot .grav__mid .coinjar__btn { grid-column: auto; }
+}
+@media (min-width: 48rem) { .grav__mid { display: grid; justify-items: center; gap: 0.25rem; } }
+@media (max-height: 30rem) { .grav__hint { display: none; } .grav__card { padding-block: 1rem; gap: 0.75rem; } .grav__title { font-size: 2.75rem; } }
+@media (prefers-reduced-motion: reduce) { .grav__card { animation: none; } }
