@@ -23,8 +23,9 @@ one, edit its record in `src/data/behance.js` and save a 1600×1200 cover in
 
 ## 1b. Side quests — shown as red "In the making" plates
 
-`src/data/sideQuests.js` ships six records describing the *kind* of thing that
-belongs there, with placeholder plates and `href: null`. Replace each with a
+Bloomkeep and Nashik Tourism are real. The other four records in
+`src/data/sideQuests.js` describe the *kind* of thing that belongs there, with
+placeholder plates and `href: null`. Replace each with a
 real one: a title, a one-line note, a `family` (the rail above the grid is built
 from them), a 1600×1200 image, and a link if the thing was ever
 published. A record with `href: null` renders as a plate with no link
