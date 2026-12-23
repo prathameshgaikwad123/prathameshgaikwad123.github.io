@@ -1,4 +1,5 @@
 const GAMES = [
+    { id: 'arch', href: '/play/coin-arch.html', label: 'Arch' },
     { id: 'pour', href: '/play/coin-jar.html', label: 'Pour' },
     { id: 'gravity', href: '/play/gravity-jar.html', label: 'Gravity' },
 ];

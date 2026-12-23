@@ -43,7 +43,7 @@ const all = [
         title: 'Coin Jar',
         type: 'Interactive · Physics',
         note: 'It started as this site’s loading screen. I liked it too much to let it disappear after six seconds, so now you can pour the coins.',
-        href: '/play/coin-jar.html',
+        href: '/play/coin-arch.html',
         cover: plate('04-coin-jar-red.webp'),
         alt: 'The word Play in white italics on red, under an arch of thirteen small gold coins, each caught at a different turn and casting a soft shadow.',
     },

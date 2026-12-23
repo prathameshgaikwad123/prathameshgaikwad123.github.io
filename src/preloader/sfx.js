@@ -70,6 +70,13 @@ export const SFX = (() => {
                    ratios: first ? [1, 2.0, 2.76] : [1, 2.32, 4.25], amps: first ? [1, .4, .15] : [1, .3, .1] });
       click(t, rand(3200, 5200), .03 + .03 * v, .008, pan);
     },
+    // an elastic let go: a soft low note that sinks
+    twang(v = .5, x = CX) {
+      if (!live()) return; const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.setValueAtTime(190 + 60 * v, t); o.frequency.exponentialRampToValueAtTime(120, t + .32);
+      g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.05 + .08 * v, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + .32);
+      o.connect(g); out(g, (x - CX) / 160, .12); o.start(t); o.stop(t + .36);
+    },
     // coin passes the glass rim — soft airy tick
     rim(x = CX) { if (!live()) return; const t = ac.currentTime; bell(t, rand(4600, 5600), { gain: .02, decay: .09, ratios: [1, 2.9], amps: [1, .4], pan: (x - CX) / 120, send: .3 }); },
     // a coin that lands flat on the table rocks to a stop: ticks that speed up and fade
