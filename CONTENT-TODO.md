@@ -34,11 +34,12 @@ grid comes back by itself once there is more than one `family` to choose from.
 
 ## 2. Case studies for the new carousel projects
 
-Seven projects are in `src/data/projects.js`. Five have a case study page
-(VOEPL, FLOWID, the three Japan WordPress sites under `wordpress-japan`, the
-NFT project, and the AI-assisted video work). The other two are covers and captions: they carry no `href`, so the carousel
-shows them without making them links, and nothing about them is published as
-a page.
+Seven projects are in `src/data/projects.js`, and all seven have a case study page.
+
+**The Amanoya page's wording needs a read by the owner.** The names on the
+stickers, what Fuji-san says when poked, and the four notes on how the cake maps
+to the mountain were written from the pictures, not from a brief. They are all in
+`src/data/fujisan.js`. The role and deliverables are on the project's record.
 
 **FotoLib Kyoto, Kuwahara Lab and the VOEPL pages are now captured from the live
 sites** (Nov 2026), at 3× for the phone-width FotoLib crops and 1440 px for

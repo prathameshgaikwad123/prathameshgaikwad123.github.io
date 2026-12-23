@@ -66,7 +66,10 @@ rest are covers only, and gain a page if and when they gain a case study.
 | `public/assets/images/projects/gem-opalus-identity/brand-NN.webp` | 2000 × 1413 | A4 landscape | Case study. Pages of the brand identity PDF, rendered at 2000 px wide (NN is the page number in the PDF; pages 2 and 27 are not used). To update, re-render the PDF's pages to the same names |
 | `public/assets/images/projects/gem-opalus-identity/glance-*.webp` | ~1000 wide | Cropped | Case study. The four photographic tiles in the opening mosaic (ring, logo, packaging, Instagram phone), cropped from PDF pages 1, 5, 18 and 20. The palette tile is built in CSS |
 | `public/assets/gem-opalus-brand-identity.pdf` | 27 pages, 12 MB | A4 landscape | Case study. The full guidelines, offered as a download in the facts and at the foot of the page |
-| `public/assets/images/projects/amanoya-mascot/cover.*` | 1600 × 1000 | 16:10 | Home |
+| `public/assets/images/projects/amanoya-mascot/cover.webp` | 1600 × 1000 | 16:10 | The project's cover, when `tile` is not set |
+| `public/assets/images/projects/amanoya-mascot/stickers/*.webp` | about 600 wide, transparent | — | Case study. Cut from the pose sheets (four poses to a sheet) with a white die-cut edge, so they need a coloured ground |
+| `public/assets/images/projects/amanoya-mascot/motion/*.mp4`, `*.webp` | 960 × 540 | 16:9 | Case study. Six silent logo loops, each under 400 KB, and a poster for each |
+| `public/assets/amanoya-mascot-og.jpg` | 1200 × 630 | — | The Amanoya page's social card |
 | `public/assets/images/projects/flowid-collateral/cover.*` | 1600 × 1000 | 16:10 | Home |
 | `public/assets/images/projects/wordpress-japan/cover.webp` | 1600 × 1000 | 16:10 | Home. A collage of the Horita DM Clinic and FotoLib Kyoto screens |
 | `public/assets/images/projects/wordpress-japan/*.webp` | 1440 or 375 wide (clinic), 510 wide (FotoLib, enlarged from a thumbnail) | — | Case study: frames of the clinic's Figma file, cut at section edges, and crops of FotoLib's |

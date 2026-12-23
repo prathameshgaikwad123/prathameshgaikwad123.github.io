@@ -4793,3 +4793,267 @@ html:has(> .coinjar-page) { overflow: hidden; scrollbar-gutter: auto; }     /* o
 @media (min-width: 48rem) { .grav__mid { display: grid; justify-items: center; gap: 0.25rem; } }
 @media (max-height: 30rem) { .grav__hint { display: none; } .grav__card { padding-block: 1rem; gap: 0.75rem; } .grav__title { font-size: 2.75rem; } }
 @media (prefers-reduced-motion: reduce) { .grav__card { animation: none; } }
+
+/* ====== CASE STUDY: AMANOYA (FUJI-SAN) =============================== */
+/* The purple and the yellow are the home tile's, so the page opens on the
+   colour that was pressed. Stickers carry a white edge and need a ground. */
+
+.fuji-stage {
+    --plum: #6B2C91;
+    --sun:  #FFCF66;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    min-height: clamp(35rem, 84svh, 50rem);
+    padding: 2rem var(--gutter) clamp(1.25rem, 3vw, 2rem);
+    background: linear-gradient(160deg, #8A3FAF, var(--plum) 55%, #532278);
+    color: #fff;
+}
+
+.fuji-stage__sun {
+    position: absolute;
+    z-index: -2;
+    left: 50%;
+    top: 7%;
+    width: min(27rem, 74vw);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--sun);
+    transform: translateX(-50%);
+}
+
+.fuji-stage__mountain {
+    position: absolute;
+    z-index: -1;
+    inset: auto 0 0;
+    width: 100%;
+    max-width: none;
+    height: 68%;
+}
+
+.fuji-stage__slope { fill: #47206A; }
+
+.fuji-stage__centre { position: relative; width: min(37rem, 88vw); }
+
+.fuji-stage__poke { display: block; width: 100%; cursor: pointer; }
+
+.fuji-stage__poke img {
+    width: 100%;
+    height: clamp(15rem, 44svh, 27rem);
+    object-fit: contain;
+    object-position: 50% 100%;
+    transform-origin: 50% 100%;
+    filter: drop-shadow(0 14px 16px rgba(30, 8, 48, 0.38));
+    transition: transform var(--t-mid) var(--ease);
+}
+
+.fuji-stage__poke:active img { transform: scale(1.03, 0.95); }
+
+.fuji-stage button:focus-visible { outline: 3px solid #fff; outline-offset: 4px; border-radius: 1rem; }
+
+.fuji-stage__say {
+    min-height: 1.3em;
+    margin-block: 1rem 1.25rem;
+    font-size: var(--t-title);
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+}
+
+.fuji-stage__moods { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+
+.fuji-stage__moods button {
+    width: clamp(3.75rem, 6.4vw, 5.25rem);
+    aspect-ratio: 1;
+    padding: 0.375rem;
+    border-radius: 1rem;
+    background: rgba(255, 255, 255, 0.12);
+    transition: background-color var(--t-fast) var(--ease-io), transform var(--t-mid) var(--ease);
+}
+
+.fuji-stage__moods button[aria-pressed="true"] { background: var(--sun); }
+.fuji-stage__moods img { width: 100%; height: 100%; object-fit: contain; }
+
+.fuji-stage__sugar { position: absolute; inset: 0; pointer-events: none; }
+.fuji-stage__sugar i { display: none; }
+
+@media (hover: hover) {
+    .fuji-stage__moods button:hover { transform: translateY(-0.2rem); }
+    .fuji-stage__moods button:not([aria-pressed="true"]):hover { background: rgba(255, 255, 255, 0.24); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .fuji-stage__poke img.is-poked { animation: fuji-pop 0.55s var(--ease); }
+    .fuji-stage__sugar i {
+        display: block;
+        position: absolute;
+        left: var(--x);
+        top: 2%;
+        width: var(--s);
+        height: var(--s);
+        border-radius: 50%;
+        background: #fff;
+        opacity: 0;
+        animation: fuji-sugar 0.95s var(--d) ease-in;
+    }
+}
+
+@keyframes fuji-pop {
+    0%   { transform: scale(1.1, 0.82); }
+    45%  { transform: scale(0.97, 1.05); }
+    100% { transform: none; }
+}
+
+@keyframes fuji-sugar {
+    0%   { opacity: 0; transform: translateY(-2.5rem); }
+    20%  { opacity: 1; }
+    100% { opacity: 0; transform: translateY(8rem); }
+}
+
+/* --- Cake to mountain --- */
+.fuji-parts { display: grid; gap: clamp(2rem, 4vw, 4rem); align-items: center; }
+
+.fuji-parts__figure { position: relative; width: min(100%, 35rem); margin-inline: auto; }
+.fuji-parts__figure img { width: 100%; }
+
+.fuji-parts__pin,
+.fuji-parts__no {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    background: #6B2C91;
+    color: #fff;
+    font-size: var(--t-meta);
+    font-weight: 600;
+    line-height: 1;
+}
+
+.fuji-parts__pin { position: absolute; transform: translate(-50%, -50%); box-shadow: 0 0 0 3px #fff; }
+.fuji-parts__no { grid-row: span 2; }
+
+.fuji-parts__list { display: grid; gap: 1.5rem; width: min(100%, 26rem); margin-inline: auto; }
+.fuji-parts__list li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 1rem; row-gap: 0.25rem; text-align: left; }
+.fuji-parts__list :is(h3, p) { text-align: left; }
+.fuji-parts__list p { font-size: var(--t-small); line-height: 1.55; }
+
+@media (min-width: 62rem) {
+    .fuji-parts { grid-template-columns: 1.3fr 1fr; }
+}
+
+/* --- Four seasons --- */
+.fuji-year { display: grid; gap: var(--gap); }
+
+.fuji-year__season {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: clamp(1.5rem, 3vw, 2.5rem);
+    border-radius: 1.25rem;
+    background: var(--ground);
+    color: var(--on);
+}
+
+.fuji-year__season--spring { --ground: #F9CDD8; --on: #571A2E; }
+.fuji-year__season--summer { --ground: #A9DCEB; --on: #0F3A4C; }
+.fuji-year__season--autumn { --ground: #E9A24B; --on: #3D1D05; }
+.fuji-year__season--winter { --ground: #29407A; --on: #FFFFFF; }
+
+.fuji-year__kanji {
+    position: absolute;
+    z-index: -1;
+    top: 0.75rem;
+    left: 1.25rem;
+    font-family: 'Hiragino Sans', 'Yu Gothic', 'Noto Sans JP', 'Noto Sans CJK JP', sans-serif;
+    font-size: clamp(3rem, 7vw, 5.5rem);
+    font-weight: 700;
+    line-height: 1.1;
+    opacity: 0.32;
+}
+
+.fuji-year__art { display: flex; align-items: center; width: min(100%, 29rem); aspect-ratio: 4 / 3; margin-bottom: 1rem; }
+.fuji-year__art img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; filter: drop-shadow(0 8px 10px rgba(20, 10, 30, 0.22)); }
+.fuji-year__season :is(h3, p) { color: inherit; }
+.fuji-year__season p { margin-top: 0.25rem; font-size: var(--t-small); line-height: 1.5; }
+
+@media (min-width: 48rem) { .fuji-year { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+@media (max-width: 39.99rem) {
+    .fuji-stage__moods { display: grid; grid-template-columns: repeat(4, auto); }
+    .fuji-year__season { padding-top: 4rem; }
+}
+
+/* --- The sticker wall --- */
+.fuji-wall { padding: clamp(1.25rem, 3vw, 2.75rem) clamp(0.75rem, 3vw, 2.75rem); border-radius: 1.25rem; background: #D9C6EA; color: #3A1656; }
+
+.fuji-wall__tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.375rem; margin-bottom: clamp(1.5rem, 3vw, 2.5rem); }
+
+.fuji-wall__tabs button {
+    min-height: 2.5rem;
+    padding: 0.375rem 1rem;
+    border-radius: 2rem;
+    font-size: var(--t-small);
+    font-weight: 500;
+    line-height: 1.2;
+    transition: background-color var(--t-fast) var(--ease-io);
+}
+
+.fuji-wall__tabs button:hover { background: rgba(255, 255, 255, 0.5); }
+.fuji-wall__tabs button[aria-pressed="true"] { background: #6B2C91; color: #fff; }
+
+.fuji-wall__sheet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 0.75rem; }
+.fuji-wall__art { transform: rotate(var(--tilt)); transition: transform var(--t-mid) var(--ease); }
+.fuji-wall__art img { width: 100%; aspect-ratio: 5 / 4; object-fit: contain; filter: drop-shadow(0 4px 5px rgba(58, 22, 86, 0.24)); }
+.fuji-wall__name { display: block; margin-top: 0.5rem; font-size: var(--t-small); font-weight: 500; line-height: 1.3; }
+
+/* The sticker lifting says it can be opened; the Zoom tag would cover it. */
+.fuji-wall .zoom-btn::after,
+.fuji-year .zoom-btn::after { content: none; }
+
+@media (hover: hover) {
+    .fuji-wall li:hover .fuji-wall__art { transform: rotate(0deg) scale(1.08); }
+}
+
+@media (min-width: 40rem) { .fuji-wall__sheet { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 62rem) { .fuji-wall__sheet { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2.25rem 1.25rem; } }
+
+/* A sticker's edge is white, so it is enlarged on the wall's own colour. */
+.lightbox img[src*="/amanoya-mascot/stickers/"] {
+    width: min(100%, 48rem);
+    max-height: calc(80dvh - 3.5rem);
+    padding: clamp(1rem, 4vw, 3rem);
+    background: none;
+}
+.lightbox:has(img[src*="/amanoya-mascot/stickers/"]) { width: min(94vw, 48rem); background: #D9C6EA; }
+.lightbox:has(img[src*="/amanoya-mascot/stickers/"]) .lightbox__bar { background: var(--paper); }
+
+/* --- The logo, in motion --- */
+.fuji-motion { display: grid; gap: clamp(1.5rem, 3vw, 2.5rem) var(--gap); }
+@media (min-width: 48rem) { .fuji-motion { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.fuji-clip__media { position: relative; overflow: hidden; border: 1px solid var(--rule); border-radius: 1.25rem; background: #fff; }
+.fuji-clip__media video { width: 100%; height: auto; aspect-ratio: 16 / 9; }
+
+.fuji-clip__media button {
+    position: absolute;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    background: #6B2C91;
+    color: #fff;
+}
+
+.fuji-clip__media button svg { width: 0.875rem; height: 0.875rem; fill: currentColor; }
+.fuji-clip figcaption { margin-top: 0.75rem; font-size: var(--t-small); line-height: 1.5; }
