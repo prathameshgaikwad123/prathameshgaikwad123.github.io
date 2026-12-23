@@ -4,10 +4,12 @@ import { StrictMode } from 'react';
 import App from './App.jsx';
 import CaseStudy from './CaseStudy.jsx';
 import NotFound from './NotFound.jsx';
+import CoinJar from './CoinJar.jsx';
 
 export function render(page) {
     if (page.kind === 'home') return renderToString(<StrictMode><App /></StrictMode>);
     if (page.kind === 'notfound') return renderToString(<StrictMode><NotFound /></StrictMode>);
+    if (page.kind === 'coinjar') return renderToString(<StrictMode><CoinJar /></StrictMode>);
     return renderToString(
         <StrictMode>
             <CaseStudy slug={page.slug} />

@@ -11,6 +11,7 @@ const ALL = 'all';
 const QUEST_SIZES = '(min-width: 92rem) 440px, (min-width: 62rem) 30vw, (min-width: 40rem) 45vw, 92vw';
 
 function Quest({ item }) {
+    const away = /^https?:/.test(item.href || '');
     const inner = (
         <>
             <span className="quest__plate frame">
@@ -39,7 +40,7 @@ function Quest({ item }) {
                 {item.href ? (
                     <span className="quest__go" aria-hidden="true">
                         {' '}
-                        ↗
+                        {away ? '↗' : '→'}
                     </span>
                 ) : null}
             </span>
@@ -51,7 +52,12 @@ function Quest({ item }) {
     );
 
     return item.href ? (
-        <a className="quest__link" href={item.href} target="_blank" rel="noopener noreferrer">
+        <a
+            className="quest__link"
+            href={item.href}
+            /* A quest on this site opens in place; everything else in a tab. */
+            {...(away ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+        >
             {inner}
         </a>
     ) : (

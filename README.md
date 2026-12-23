@@ -70,6 +70,7 @@ is written down at the point it matters — the top of stylesheet sections 9 and
 | `index.html`, `work/*.html`, `404.html` | One HTML entry per published page. Each carries its own `<head>` — title, description, canonical, Open Graph, structured data — and the small script that settles the theme and the intro before the first paint. The body is a mount point. |
 | `src/App.jsx` | The home page: hero, then five bands — Selected Work, Selected Behance Work, About, Side Quests, Contact. One scrolling document; each band is an anchor (`/#work`, `/#behance`, …). Four of the five are in the navigation panel; Behance is arrived at by reading. |
 | `src/CaseStudy.jsx` | The shell every case study shares. |
+| `src/CoinJar.jsx` | The playable Coin Jar at `play/coin-jar.html`. The scene is the preloader's engine in its play mode (`mountJar` in `src/preloader/engine.js`); the preloader itself never enters that mode. |
 | `src/sections/` | The six bands of the home page. |
 | `src/components/` | The masthead's two plates, the navigation panel fixed under the page, the overlay that travels with the page, the loader, the glass carousel's document half, the plate rail's, the image lightbox, the reticle, the grid overlay, the shared page furniture. |
 | `src/carousel/` | The glass carousel: the virtual axis, the scroll model, the warp table, the shaders and the WebGL2 renderer. No dependencies. |

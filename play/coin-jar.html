@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+<title>Coin Jar — Prathamesh Gaikwad</title>
+<meta name="description" content="Drop gold coins into a glass jar, pour a stream until it overflows, then turn gravity over. A small physics toy by Prathamesh Gaikwad.">
+<meta name="author" content="Prathamesh Gaikwad">
+<link rel="canonical" href="https://prathameshgaikwad123.github.io/play/coin-jar.html">
+
+<meta name="theme-color" content="#000000">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Prathamesh Gaikwad">
+<meta property="og:title" content="Coin Jar">
+<meta property="og:description" content="Drop gold coins into a glass jar, pour a stream until it overflows, then turn gravity over. A small physics toy by Prathamesh Gaikwad.">
+<meta property="og:url" content="https://prathameshgaikwad123.github.io/play/coin-jar.html">
+<meta property="og:image" content="https://prathameshgaikwad123.github.io/assets/coin-jar-og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Gold coins falling into a glass jar on black.">
+<meta name="twitter:card" content="summary_large_image">
+
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/assets/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="apple-mobile-web-app-title" content="PG">
+
+<!-- The type is served from this site (src/fonts, declared at the top of
+     style.css), so the first paint waits on no other origin. The faces the
+     first screen is set in are asked for here, beside the stylesheet,
+     rather than after it has been parsed. -->
+<link rel="preload" href="/src/fonts/google-sans-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/src/fonts/google-sans-italic-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/src/styles/style.css">
+
+<style>html,body{background:#000}</style>
+<script>
+/* Arriving here first counts as the visit's first page, so going on to the
+   home page does not play the same jar again as a preloader. */
+document.documentElement.setAttribute('data-theme', 'light');
+document.documentElement.classList.add('js');
+try { sessionStorage.setItem('pg-intro', 'seen'); } catch (e) {}
+</script>
+</head>
+
+<body id="top" class="coinjar-page">
+<div id="root"></div>
+<script type="module" src="/src/coinjar.jsx"></script>
+</body>
+</html>
