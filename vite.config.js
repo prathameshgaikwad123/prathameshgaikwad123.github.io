@@ -69,7 +69,7 @@ export default defineConfig({
                            at run time. Naming it keeps that visible in the
                            network panel rather than hiding it inside
                            vendor. */
-                        /* Coin Jar's opening screen only, and asked for at run time. */
+                        /* Coin Arch only, and asked for at run time. */
                         { name: 'three', test: /node_modules[\\/]three[\\/]/ },
                         { name: 'gsap', test: /node_modules[\\/]gsap[\\/]/ },
                         { name: 'vendor', test: /node_modules/ },

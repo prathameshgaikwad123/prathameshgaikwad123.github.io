@@ -1,26 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import PlayNav from './components/PlayNav.jsx';
-import { SFX } from './preloader/sfx.js';
 
 /* The playable Coin Jar. The scene is the preloader's own engine in its play
    mode (preloader/engine.js, mountJar); this file is the page around it and
-   the input. The play area is one real button, so a keyboard can pour too.
-
-   It opens on the arch (arch/arch.js): a loop of coins to pull about, around
-   the word Play. Pressing it mounts the jar and pours the arch into it. If the
-   arch cannot load, Play still works and the jar opens with its own handful. */
+   the input. The play area is one real button, so a keyboard can pour too. */
 export default function CoinJar() {
     const hostRef = useRef(null);
     const engine = useRef(null);
-    const archRef = useRef(null);
-    const arch = useRef(null);
-    const loading = useRef(null);
-    const playing = useRef(false);
-    const area = useRef(null);
     const aim = useRef(null);
 
-    const [scene, setScene] = useState('arch');          // 'arch', then 'pouring', then 'jar'
-    const [pulled, setPulled] = useState(false);
     const [ready, setReady] = useState(false);
     const [failed, setFailed] = useState(false);
     const [count, setCount] = useState(0);
@@ -28,64 +16,27 @@ export default function CoinJar() {
     const [touched, setTouched] = useState(false);
     const [sound, setSound] = useState(true);
     const [said, setSaid] = useState('');
-    const soundRef = useRef(true);
 
     useEffect(() => {
-        const leave = new AbortController();
-        loading.current = leave;
-        playing.current = false;
-        import('./arch/arch.js')
-            .then((m) => m.mountArch(archRef.current, { signal: leave.signal, onPull: () => setPulled(true) }))
-            .then((a) => { if (!leave.signal.aborted) arch.current = a; })
-            .catch(() => { if (!leave.signal.aborted) setPulled(true); });       // no arch: no hint about coins that are not there
-        import('./preloader/engine.js').then((m) => { if (!leave.signal.aborted) m.warmJar(); }).catch(() => {});
+        let off = false;
+        import('./preloader/engine.js')
+            .then((m) => {
+                if (off) return null;
+                engine.current = m;
+                return m.mountJar(hostRef.current, {
+                    onCount: setCount,
+                    onFull: () => { setFull(true); setSaid('The jar is full. Keep pouring and it will overflow.'); },
+                    onEmpty: () => { setFull(false); setSaid('The jar is empty.'); },
+                });
+            })
+            .then((ok) => { if (ok && !off) setReady(true); })
+            .catch(() => { if (!off) setFailed(true); });
         return () => {
-            leave.abort();
-            arch.current = null;
+            off = true;
             if (engine.current) engine.current.destroyPreloader();
             engine.current = null;
         };
     }, []);
-
-    /* the arch gives its graphics memory back once its last coin is in the jar */
-    useEffect(() => {
-        if (scene !== 'jar') return;
-        if (arch.current) arch.current.destroy();
-        arch.current = null;
-        const theme = document.querySelector('meta[name="theme-color"]');
-        if (theme) theme.content = '#000000';
-    }, [scene]);
-
-    const start = async (e) => {
-        const a = arch.current;
-        if (playing.current || (a && a.busy)) return;
-        playing.current = true;
-        if (!a) loading.current.abort();                                         // pressed before the arch was there: do without it
-        const keyboard = e.detail === 0;
-        const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const pour = a && !calm;
-        try {
-            const m = await import('./preloader/engine.js');
-            if (!archRef.current) return;                                        // the page was left meanwhile
-            engine.current = m;
-            const ok = await m.mountJar(hostRef.current, {
-                opening: !pour,
-                onCount: setCount,
-                onFull: () => { setFull(true); setSaid('The jar is full. Keep pouring and it will overflow.'); },
-                onEmpty: () => { setFull(false); setSaid('The jar is empty.'); },
-            });
-            if (!ok) return;
-            SFX.setMuted(!soundRef.current);
-            setReady(true);
-            setScene('pouring');
-            if (pour) a.pourInto(m.jarRim(), { onCoin: m.takeCoin, onDone: () => setTimeout(() => setScene('jar'), 100) });
-            else setTimeout(() => setScene('jar'), 700);
-            if (keyboard && area.current) area.current.focus({ preventScroll: true });
-        } catch (err) {
-            setFailed(true);
-            setScene('jar');
-        }
-    };
 
     const stop = useCallback(() => { if (engine.current) engine.current.pourAt(null); }, []);
 
@@ -141,23 +92,18 @@ export default function CoinJar() {
     const toggleSound = () => {
         const on = !sound;
         setSound(on);
-        soundRef.current = on;
-        SFX.setMuted(!on);
-        if (on) SFX.resume();
+        if (engine.current) engine.current.setJarSound(on);
     };
 
     return (
-        <main className={`coinjar is-${scene}`} id="main">
+        <main className="coinjar" id="main">
             <div className="coinjar__scene" ref={hostRef} aria-hidden="true">
                 <div className="pre__stage" />
             </div>
 
             <button
-                ref={area}
                 type="button"
                 className="coinjar__play"
-                tabIndex={scene === 'arch' ? -1 : undefined}
-                aria-hidden={scene === 'arch' || undefined}
                 aria-label="Drop a coin. Hold to pour, and use the left and right arrow keys to aim."
                 onPointerDown={onPointerDown}
                 onPointerMove={onPointerMove}
@@ -169,13 +115,6 @@ export default function CoinJar() {
                 onBlur={stop}
                 onContextMenu={(e) => e.preventDefault()}
             />
-
-            {scene === 'jar' ? null : (
-                <div className="arch" ref={archRef}>
-                    <button type="button" className="arch__play" onClick={start} disabled={scene !== 'arch'}>Play</button>
-                    <p className={`arch__hint${pulled ? ' is-off' : ''}`} aria-hidden="true">Pull any coin, then let go</p>
-                </div>
-            )}
 
             <header className="coinjar__top">
                 <a className="coinjar__btn" href="/#side-quests">

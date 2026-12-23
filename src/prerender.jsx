@@ -5,12 +5,14 @@ import App from './App.jsx';
 import CaseStudy from './CaseStudy.jsx';
 import NotFound from './NotFound.jsx';
 import CoinJar from './CoinJar.jsx';
+import CoinArch from './CoinArch.jsx';
 import GravityJar from './GravityJar.jsx';
 
 export function render(page) {
     if (page.kind === 'home') return renderToString(<StrictMode><App /></StrictMode>);
     if (page.kind === 'notfound') return renderToString(<StrictMode><NotFound /></StrictMode>);
     if (page.kind === 'coinjar') return renderToString(<StrictMode><CoinJar /></StrictMode>);
+    if (page.kind === 'coinarch') return renderToString(<StrictMode><CoinArch /></StrictMode>);
     if (page.kind === 'gravityjar') return renderToString(<StrictMode><GravityJar /></StrictMode>);
     return renderToString(
         <StrictMode>

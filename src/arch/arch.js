@@ -1,11 +1,10 @@
-/* The arch of coins that opens Coin Jar (play/coin-jar.html).
+/* Coin Arch (play/coin-arch.html): the scene.
 
    A loop of identical gold coins drifts along an arch, each floating and
    turning. Every coin hangs from its own place by its own elastic: pull one
    and it stretches, let go and it springs back, and no other coin moves.
-   pourInto() sends them all into the jar (preloader/engine.js).
 
-   Three.js draws them, and is loaded on demand from CoinJar.jsx, so no other
+   Three.js draws them, and is loaded on demand from CoinArch.jsx, so no other
    page pays for it. The motion is worked out here rather than by a physics
    engine: a spring per coin is all it is, and it stays smooth at any frame
    rate. Units are CSS pixels, with the origin in the middle and y upwards. */
@@ -34,7 +33,7 @@ const FEEL = {
   gravity: 1900,
 };
 
-/* the site's own coin sounds; pan runs from -0.5 at the left edge to 0.5 at the right */
+/* the coin sounds Coin Jar uses; pan runs from -0.5 at the left edge to 0.5 at the right */
 const at = (pan) => 350 + pan * 160;
 const sound = {
   wake() { try { SFX.init(); SFX.resume(); } catch (e) { /* silent is fine */ } },
@@ -120,16 +119,15 @@ export async function mountArch(stage, { onPull = () => {}, signal } = {}) {
     const shadowGeo = new T.InstancedBufferGeometry();
     shadowGeo.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
     shadowGeo.setIndex([0, 1, 2, 0, 2, 3]); shadowGeo.setAttribute('a', sA); shadowGeo.setAttribute('b', sB);
-    const shade = { value: 1 };                 // fades with the red: on the jar's black there is no wall to fall on
     const shadows = new T.Mesh(shadowGeo, new T.ShaderMaterial({
-      transparent: true, depthWrite: false, uniforms: { shade },
+      transparent: true, depthWrite: false,
       vertexShader: `attribute vec4 a; attribute vec3 b; varying vec2 p; varying vec4 s;
         void main(){ vec2 e=a.zw+b.y; p=position.xy*e; s=vec4(a.zw,b.yz);
           float c=cos(b.x),n=sin(b.x); vec2 q=vec2(c*p.x-n*p.y,n*p.x+c*p.y)+a.xy;
           gl_Position=projectionMatrix*viewMatrix*vec4(q,0.,1.); }`,
-      fragmentShader: `uniform float shade; varying vec2 p; varying vec4 s;
+      fragmentShader: `varying vec2 p; varying vec4 s;
         void main(){ vec2 o=s.xy+s.z; float q=length(p/o), m=min(s.x,s.y); float v=1.-smoothstep(max(0.,(m-s.z)/(m+s.z)),1.,q);
-          gl_FragColor=vec4(.24,0.,.045,v*s.w*shade); }`,
+          gl_FragColor=vec4(.24,0.,.045,v*s.w); }`,
     }));
     shadows.frustumCulled = false; shadows.renderOrder = -1; scene.add(shadows);
 
@@ -163,7 +161,7 @@ export async function mountArch(stage, { onPull = () => {}, signal } = {}) {
     function resize() {
       const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
       const ratio = Math.min(devicePixelRatio || 1, 2);
-      if (pour || (w === W && h === H && ratio === renderer.getPixelRatio())) return;
+      if (w === W && h === H && ratio === renderer.getPixelRatio()) return;
       const was = list.map((k) => [k.x - archX(k.s), k.y - archY(k.s)]);
       if (held) drop();
       W = w; H = h;
@@ -176,7 +174,7 @@ export async function mountArch(stage, { onPull = () => {}, signal } = {}) {
       const fresh = n !== N;
       if (fresh) {
         N = n; list.length = 0;
-        for (let i = 0; i < N; i++) list.push({ i, s: 0, x: 0, y: 0, z: Z0, vx: 0, vy: 0, vz: 0, turn: 0, w: 0, lx: 0, ly: 0, lvx: 0, lvy: 0, lift: 0, seed: Math.random() * TAU, late: false, glint: 0, layer: 0, grip: 1, size: 1, fall: null, q: new T.Quaternion() });
+        for (let i = 0; i < N; i++) list.push({ i, s: 0, x: 0, y: 0, z: Z0, vx: 0, vy: 0, vz: 0, turn: 0, w: 0, lx: 0, ly: 0, lvx: 0, lvy: 0, lift: 0, seed: Math.random() * TAU, late: false, glint: 0, layer: 0, grip: 1, q: new T.Quaternion() });
       }
       list.forEach((k, i) => { if (fresh) { k.s = (k.i / N + travel) % 1; seat(k); } else { k.x = archX(k.s) + was[i][0]; k.y = archY(k.s) + was[i][1]; } });
       coins.count = N; shadowGeo.instanceCount = glintGeo.instanceCount = N;
@@ -194,7 +192,7 @@ export async function mountArch(stage, { onPull = () => {}, signal } = {}) {
     }
     on(stage, 'pointerdown', (e) => {
       sound.wake();
-      if (pour || held || e.button) return;
+      if (held || e.button) return;
       const [x, y] = toWorld(e), k = coinAt(x, y, e.pointerType !== 'mouse'); if (!k) return;
       e.preventDefault(); stage.setPointerCapture(e.pointerId); pid = e.pointerId;
       k.layer = 0; k.layer = 1 + Math.max(...list.map((o) => o.layer)); if (k.layer > 60) k.layer = 60;
@@ -224,7 +222,7 @@ export async function mountArch(stage, { onPull = () => {}, signal } = {}) {
     /* ---------- One physics step ---------- */
     function step(dt) {
       time += dt;
-      if (pour) stepPour(dt);
+    
       if (!calm.matches) travel = (travel + dt * FEEL.travel / LEN) % 1;      // the loop never waits for the hand
       for (const k of list) {
         const s = (k.i / N + travel) % 1;
@@ -246,7 +244,6 @@ export async function mountArch(stage, { onPull = () => {}, signal } = {}) {
 
       const hold = FEEL.hold ** 2, drag = 2 * FEEL.coinDamp * FEEL.hold * (calm.matches ? 2.5 : 1), live = calm.matches ? 0 : 1;
       for (const k of list) {
-        if (k.fall && k.fall.t > 0) continue;
         // size of the swing, which fades evenly: distance alone drops to zero each time a coin passes its place
         const sp = Math.hypot(k.vx, k.vy), swing = Math.hypot(k.x - archX(k.s), k.y - archY(k.s), sp / FEEL.hold), away = clamp((swing / D - .25) / .9, 0, 1);
         if (k !== held && swing < D * .25) k.layer = 0;
@@ -278,48 +275,12 @@ export async function mountArch(stage, { onPull = () => {}, signal } = {}) {
 
     }
 
-    /* ---------- Into the jar ----------
-       Every coin dips, leaps, gathers over the mouth of the jar and is handed to
-       the jar's own physics at the height, speed and size it arrives with. */
-    let pour = null;
-    function pourInto(jar, { onCoin, onDone }) {
-      if (pour) return; drop(); over = null; stage.classList.remove('is-over');
-      const g = 2400, floor = H / 2 - jar.enter, order = list.filter((k) => Math.abs(k.x) < W / 2 + D * .5).sort((a, b) => Math.abs(a.x) - Math.abs(b.x));
-      for (const k of list) if (!order.includes(k)) { k.size = 0; k.fall = { t: 1, done: true }; }
-      order.forEach((k, i) => {
-        k.layer = i + 1;
-        k.fall = { t: -.05 - i * .055, dip: .2, i, x: 0, y: 0, z: 0, tx: jar.x - W / 2 + rand(-.26, .26) * jar.w, g, floor, size: jar.coin / D };
-      });
-      pour = { t: 0, left: order.length, onCoin, onDone };
-    }
-    function stepPour(dt) {
-      pour.t += dt; shade.value = Math.max(0, 1 - pour.t / .45);
-      for (const k of list) {
-        const f = k.fall; if (f.done) continue;
-        const was = f.t; f.t += dt; if (f.t <= 0) continue;
-        if (was <= 0) {
-          const y1 = k.y - D * .22, top = Math.max(y1 + D * .5, f.floor + D * 1.1);
-          Object.assign(f, { x: k.x, y: k.y, z: k.z, v: Math.sqrt(2 * f.g * (top - y1)) }); f.air = f.v / f.g + Math.sqrt(2 * (top - f.floor) / f.g);
-          sound.tink(.25, k.x / W);
-        }
-        const p = Math.min(1, f.t / f.dip), a = f.t - f.dip, e = clamp(a / f.air, 0, 1), s = e * e * (3 - 2 * e);
-        k.y = a <= 0 ? f.y - D * .22 * p * p * (3 - 2 * p) : f.y - D * .22 + f.v * a - f.g * a * a / 2;
-        k.x = f.x + (f.tx - f.x) * s; k.z = f.z + (Z0 - f.z) * s; k.size = 1 + (f.size - 1) * s;
-        k.turn += dt * 5 * p; k.lx *= 1 - dt * 4; k.ly *= 1 - dt * 4;
-        if (a >= f.air) {
-          f.done = true; k.size = 0; pour.left--;
-          pour.onCoin(k.x + W / 2, H / 2 - k.y, f.g * a - f.v, Math.acos(Math.min(1, Math.abs(ez.copy(Zv).applyQuaternion(k.q).z))));
-        }
-      }
-      if (!pour.left && !pour.over) { pour.over = true; pour.onDone(); }
-    }
-
     /* ---------- Draw ---------- */
     const X = new T.Vector3(1, 0, 0), Y = new T.Vector3(0, 1, 0), Zv = new T.Vector3(0, 0, 1), q1 = new T.Quaternion(), q2 = new T.Quaternion(), M = new T.Matrix4(), P = new T.Vector3(), SC = new T.Vector3(), ex = new T.Vector3(), ey = new T.Vector3(), ez = new T.Vector3();
     const LX = .03, LY = -.32;         // where the light throws a shadow, per px of height
     function draw(dt = 0) {
       for (const k of list) {
-        const r = Math.max(.001, D / 2 * k.size);
+        const r = D / 2;
         const roll = clamp((1 - k.s * 2) * TH, -1.1, 1.1) * .85;
         k.q.setFromAxisAngle(X, k.lx); k.q.multiply(q1.setFromAxisAngle(Y, k.ly)); k.q.multiply(q1.setFromAxisAngle(Zv, roll));
         k.q.multiply(q2.setFromAxisAngle(X, .2 + .07 * Math.sin(time * .7 + k.seed)));
@@ -332,13 +293,13 @@ export async function mountArch(stage, { onPull = () => {}, signal } = {}) {
         const hit = clamp((.6 * hl + .8 * hz - .972) / .026, 0, 1), want = hit * hit * (3 - 2 * hit);
         k.glint += (want - k.glint) * (1 - Math.exp(-dt * 16));                // eased, so a fast spin shimmers rather than strobes
         P.copy(ex).multiplyScalar(hx / hl * .955).addScaledVector(ey, hy / hl * .955).addScaledVector(ez, d * HALF).multiplyScalar(r);
-        gA.setXYZW(k.i, k.x + P.x, k.y + P.y, k.z + P.z, r * (.42 + .4 * k.glint)); gB.setXY(k.i, k.size ? k.glint : 0, k.layer);
+        gA.setXYZW(k.i, k.x + P.x, k.y + P.y, k.z + P.z, r * (.42 + .4 * k.glint)); gB.setXY(k.i, k.glint, k.layer);
         let a = 0, b = 0, c = 0;
         for (const [v, m] of [[ex, r], [ey, r], [ez, r * HALF]]) { const px = (v.x + v.z * LX) * m, py = (v.y + v.z * LY) * m; a += px * px; b += px * py; c += py * py; }
         const t = (a + c) / 2, g = Math.sqrt(Math.max(0, (a - c) * (a - c) / 4 + b * b)), e1 = Math.sqrt(t + g), e2 = Math.sqrt(Math.max(1, t - g));
         const soft = r * .1 + k.z * .25, o = k.i;
         sA.setXYZW(o, k.x + k.z * LX, k.y + k.z * LY, e1, e2);
-        sB.setXYZ(o, .5 * Math.atan2(2 * b, a - c), soft, !k.size ? 0 : .34 * clamp(1.3 - k.z / D * .32, .4, 1) * clamp(.45 + e2 / soft * .55, 0, 1));
+        sB.setXYZ(o, .5 * Math.atan2(2 * b, a - c), soft, .34 * clamp(1.3 - k.z / D * .32, .4, 1) * clamp(.45 + e2 / soft * .55, 0, 1));
       }
       coins.instanceMatrix.needsUpdate = front.needsUpdate = gA.needsUpdate = gB.needsUpdate = sA.needsUpdate = sB.needsUpdate = true;
       renderer.render(scene, camera);
@@ -358,7 +319,8 @@ export async function mountArch(stage, { onPull = () => {}, signal } = {}) {
     const ro = new ResizeObserver(refit); ro.observe(stage); undo.push(() => ro.disconnect(), () => cancelAnimationFrame(raf));
     raf = requestAnimationFrame((t) => { then = t; raf = requestAnimationFrame(frame); });
     return {
-      pourInto,
+      /* the word pressed: the whole arch hops, most in the middle */
+      bounce() { for (const k of list) k.vy += (calm.matches ? 120 : 760) * Math.exp(-(((k.s - .5) / .3) ** 2)); sound.twang(.5, 0); },
       destroy: clear,
       /* "Play" can sit under a coin: a pull that ends over it is not a press */
       get busy() { return !!(eatClick || held); },

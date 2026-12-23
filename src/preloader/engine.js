@@ -551,16 +551,6 @@ export function dropCoins(px, py, n = 1) {
   }
   return Math.max(0, n);
 }
-/* a coin that arrives from outside the scene (the arch), already moving: px, py in CSS pixels, vy in CSS pixels a second, ph its turn */
-export function takeCoin(px, py, vy, ph) {
-  if (!play || dead) return;
-  coins.push({
-    state: 'fall', x: toStageX(px), y: Math.min((py - OY) / S, RIM - 60), vy: vy / S, sc: 1,
-    rot: 0, spin: rand(-3, 3), ph, phs: rand(9, 13) * (Math.random() < .5 ? -1 : 1),
-    st: [rand(-10, -5), rand(-2, 2), rand(5, 10)], crossed: false, body: null, flip: Math.random() < .5
-  });
-  spawned++;
-}
 export function pourAt(px, py) { if (play) play.pouring = px === null ? null : { px, py, t: play.pouring ? play.pouring.t : 0, acc: play.pouring ? play.pouring.acc : 0 }; }
 
 export function emptyJar() {
@@ -635,16 +625,13 @@ const playTick = () => {
    cut from the jar picture itself, and painted only where there are coins, so an empty jar is the picture, untouched. */
 const GLASS = { x: 265, y: 250, w: 170, h: 190 };      // where it sits, stage px
 let glassImg = null;
-/* fetches the pictures ahead of time, so the jar is there the moment it is asked for */
-export function warmJar() { for (const u of [jarUrl, frontUrl, faceUrl, tiltUrl, angleUrl, edgeUrl]) new Image().src = u; import('./assets/glass.webp').then((m) => { new Image().src = m.default; }).catch(() => {}); }
-/* callbacks.opening === false: no first handful, because the coins are on their way from somewhere else */
 export function mountJar(hostEl, callbacks = {}) {
   play = { count: 0, full: false, lifting: 0, pouring: null, max: 0, calm: matchMedia('(prefers-reduced-motion: reduce)').matches };
   return import('./assets/glass.webp').then((m) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = m.default; }))
     .then((i) => { glassImg = i; return play ? mountPreloader(hostEl, callbacks) : null; });
 }
 export function setJarSound(on) { SFX.setMuted(!on); if (on) SFX.resume(); }
-export function jarRim() { return { x: W / 2, y: OY + RIM * S, w: (RW - LW) * S, coin: HC * S, enter: OY + (RIM - 90) * S }; }      // enter: where a coin from the arch is handed over
+export function jarRim() { return { x: W / 2, y: OY + RIM * S, w: (RW - LW) * S }; }
 
 /* ═════════════ public: mount / destroy ═════════════ */
 export function mountPreloader(hostEl, callbacks = {}) {
@@ -714,7 +701,7 @@ export function mountPreloader(hostEl, callbacks = {}) {
       stage.style.visibility = 'visible';
       gsap.fromTo(jarParts, { opacity: 0 }, { opacity: (i) => (i === 1 || i === 2 ? 0 : 1), duration: .7, ease: 'power2.out' });
       master = gsap.timeline();
-      if (cb.opening !== false) for (let i = 0; i < 14; i++) master.call(() => dropCoins(W / 2 + rand(-34, 34) * S, 0, 1), null, .35 + i * .09);    // a first handful, so the page explains itself
+      for (let i = 0; i < 14; i++) master.call(() => dropCoins(W / 2 + rand(-34, 34) * S, 0, 1), null, .35 + i * .09);    // a first handful, so the page explains itself
       return true;
     }
     gsap.ticker.add(tick); ticking = true;

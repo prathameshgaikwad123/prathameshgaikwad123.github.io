@@ -7,7 +7,7 @@
     src: url('../fonts/newsreader-300-italic-latin.woff2') format('woff2');
 }
 
-/* Playfair Display medium italic, latin — the word Play on Coin Jar's opening screen (SIL OFL 1.1) */
+/* Playfair Display medium italic, latin — the word Play on Coin Arch (SIL OFL 1.1) */
 @font-face {
     font-family: 'Playfair Display';
     font-style: italic;
@@ -4730,13 +4730,9 @@ html:has(> .coinjar-page) { overflow: hidden; scrollbar-gutter: auto; }     /* o
 }
 @media (max-height: 30rem) { .coinjar__note { display: none; } }
 
-/* The opening screen: the arch of coins (arch/arch.js) over the jar, on the cover's red.
-   The red is its own layer, so it can fade to the jar while the coins are still in the air. */
-.arch { position: absolute; inset: 0; overflow: hidden; touch-action: none; -webkit-touch-callout: none; }
-.arch::before {
-    content: ''; position: absolute; inset: 0; transition: opacity .7s ease-in-out .1s;
-    background: radial-gradient(ellipse 85% 95% at 50% 24%, #d41832 0, #cb132f 48%, #b30f2b 82%, #a00c27 100%);
-}
+/* Coin Arch — play/coin-arch.html. The scene is arch/arch.js; the page shares .coinjar's frame and buttons. */
+.arch { position: absolute; inset: 0; overflow: hidden; touch-action: none; -webkit-touch-callout: none;
+    background: radial-gradient(ellipse 85% 95% at 50% 24%, #d41832 0, #cb132f 48%, #b30f2b 82%, #a00c27 100%); }
 .arch.is-over { cursor: grab; }
 .arch.is-held { cursor: grabbing; }
 .arch__coins { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; animation: arch-in .6s ease-out; }
@@ -4745,29 +4741,27 @@ html:has(> .coinjar-page) { overflow: hidden; scrollbar-gutter: auto; }     /* o
     position: absolute; left: 50%; top: 61%; transform: translate(-50%, -50%); padding: .05em .25em .15em;
     border: 0; background: none; color: #fff; cursor: pointer;
     font: italic 500 clamp(4.25rem, min(9vw, 17vh), 10rem)/1 'Playfair Display', Georgia, serif; letter-spacing: -0.01em;
-    transition: transform .16s ease-out, opacity .3s ease-out;
+    transition: transform .16s ease-out;
 }
 .arch__play:active { transform: translate(-50%, -50%) scale(.97); }
 .arch__play:focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: 6px; }
 .arch.is-over .arch__play { cursor: grab; }
 .arch.is-held .arch__play { pointer-events: none; }
 .arch__hint { position: absolute; left: 0; right: 0; bottom: max(1.75rem, 5vh, env(safe-area-inset-bottom)); margin: 0; text-align: center; color: #fff; pointer-events: none; transition: opacity .5s ease-out; }
-.arch__hint.is-off, .is-pouring .arch__hint, .is-pouring .arch__play, .is-pouring .arch::before { opacity: 0; }
-.is-pouring .arch, .is-pouring .arch__play { pointer-events: none; }
-.coinjar__foot, .coinjar__btn { transition-property: opacity, visibility, background-color, color; transition-duration: .5s, .5s, .2s, .2s; }
-.is-arch .coinjar__foot { opacity: 0; visibility: hidden; }
-.is-arch .coinjar__top .coinjar__btn:not(:hover) { background: none; border-color: rgba(255, 255, 255, .5); }
-.is-arch .playnav a:not([aria-current]):not(:hover) { color: rgba(255, 255, 255, .86); }
-.is-pouring .coinjar__hint { opacity: 0; }
+.arch__hint.is-off { opacity: 0; }
+.coinarch-page, .coinarch { background: #cb132f; }
+.coinarch .coinjar__btn:not(:hover) { background: none; border-color: rgba(255, 255, 255, .5); }
+.coinarch .playnav a:not([aria-current]):not(:hover) { color: rgba(255, 255, 255, .86); }
+.coinarch .coinjar__btn:focus-visible { outline-color: #fff; }
 @media (prefers-reduced-motion: reduce) { .arch__coins { animation: none; } }
 
-/* The two games link to each other */
+/* The three link to each other */
 .playnav { pointer-events: auto; position: absolute; left: 50%; transform: translateX(-50%); display: flex; gap: 0.25rem; }
 .playnav a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 0.75rem; font-size: 0.875rem; color: rgba(255, 255, 255, .62); text-decoration: none; transition: color .2s; }
 .playnav a:hover, .playnav a[aria-current] { color: #fff; }
 .playnav a[aria-current] { text-decoration: underline; text-underline-offset: 0.4em; text-decoration-thickness: 1px; }
 .playnav a:focus-visible { outline: 2px solid #7ab4ff; outline-offset: -4px; }
-@media (max-width: 47.99rem) { .playnav { gap: 0; } .playnav a { padding: 0 0.5rem; } }
+@media (max-width: 47.99rem) { .playnav { gap: 0; top: calc(max(1.25rem, env(safe-area-inset-top)) + 3rem); } .playnav a { padding: 0 0.75rem; } }      /* three links do not fit between the buttons on a phone */
 
 /* ─────────────────────────────────────────────────────────────
    Gravity Jar — play/gravity-jar.html. Shares .coinjar's page.
