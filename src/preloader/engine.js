@@ -160,6 +160,7 @@ function resetSim() {
   Events.on(engine, 'collisionStart', ev => {
     for (const p of ev.pairs) {
       const A = p.bodyA, B = p.bodyB, ca = A.coin, cb = B.coin; if (!ca && !cb) continue;
+      if (play && !play.lifting) { if (ca) ca.flying = false; if (cb) cb.flying = false; }      // the first touch ends the turning
       const rv = Math.hypot(A.velocity.x - B.velocity.x, A.velocity.y - B.velocity.y) * 60 / 100;   // ~ units of 100 px/s
       if (rv < .9) continue;
       const gl = A.isStatic ? A : B.isStatic ? B : null;                    // coin hit the glass → light flashes through it
@@ -210,7 +211,7 @@ function toBody(c) {
   Body.setVelocity(body, { x: rand(-.9, .9), y: Math.min(c.vy, 900) / 60 });
   Body.setAngularVelocity(body, rand(-.1, .1));
   Composite.add(engine.world, body);
-  c.body = body; c.state = 'body'; landed++; lastEnter = simT;
+  c.body = body; c.state = 'body'; landed++; lastEnter = simT; if (play) c.flying = true;
   if (play && Math.abs(c.x - CX) > 86) return;                       // dropped beside the jar: no light, no ripple at the rim
   if (c.last) {                                                      // the last coin lands: one clear glint and a small shower of light, then quiet
     glints.push({ x: c.x, y: RIM + 2, t: 0, life: .75, size: 38 });
@@ -242,6 +243,7 @@ function update(dt) {
   }
   for (const d of dust) { d.x += d.vx * dt; d.y += d.vy * dt; d.ph += d.sp * dt; if (d.y < 100) { d.y = 450; d.x = rand(140, 560); } }
   for (const c of coins) if (c.body && !c.spilled && (c.body.position.x < LW - 3 || c.body.position.x > RW + 3) && c.body.position.y > RIM - 40) spill(c);
+  if (play) for (const c of coins) if (c.flying && c.body) c.ph += c.phs * dt * (play.lifting ? .55 : 1);
   for (const c of coins) if (c.state === 'fall') {
     const ac0 = Math.abs(Math.cos(c.ph)); c.vy += (play && play.lifting ? -G : c.last ? G * .45 : G) * dt; c.y += c.vy * dt; c.ph += c.phs * dt; c.rot += c.spin * dt;
     if (ac0 < .72 && Math.abs(Math.cos(c.ph)) >= .72 && c.y > -OY / S + 30 && Math.random() < .55) { glints.push({ x: c.x + rand(-8, 8), y: c.y + rand(-10, 10), t: 0, life: rand(.28, .42), size: rand(11, 20) }); if (Math.random() < .3) SFX.glint(); }
@@ -279,6 +281,7 @@ function drawShadow(c) {                              // soft contact shadow: on
 }
 function drawResting(c) {
   if (!SPR[c.kind]) return;
+  if (c.flying) { drawFalling({ x: c.body.position.x, y: c.body.position.y, ph: c.ph, rot: c.body.angle + Math.PI / 2, sc: c.sc }); return; }      // the toy only
   const b = clamp(.72 + .28 * (FLOORY - c.body.position.y) / 90, .72, 1);          // deeper coins sit in shadow
   const img = SPRD[c.kind][Math.round((b - .72) / .28 * 3)] || SPR[c.kind];
   drawShadow(c);
@@ -548,6 +551,7 @@ const playTick = () => {
   const top = -OY / S - 70, side = CW / 2 / S + 40;
   if (play.lifting) {
     play.lifting += dt;
+    for (const c of coins) if (c.body && !c.flying && c.body.position.y < (c.spilled ? FLOORY - 50 : RIM - 14)) { c.flying = true; c.ph = c.kind === 'face' ? .4 : c.kind === 'tilt' ? 1 : 1.35; }      // out of the jar, they turn in the light
     if (play.lifting > 1.4) for (const c of coins) if (c.body) c.body.isSensor = true;     // nothing may stay wedged in the glass
   }
   for (let i = coins.length - 1; i >= 0; i--) {

@@ -28,7 +28,7 @@ export default function GravityJar() {
     const [touch, setTouch] = useState(false);
     const [shared, setShared] = useState(false);
 
-    const { stick, tilt, setTilt, askTilt, handlers } = useGravityInput(game);
+    const { stick, tilt, setTilt, askTilt, level, handlers } = useGravityInput(game);
 
     const now = useRef({ room: 0, saved });
     now.current = { room, saved };
@@ -41,12 +41,12 @@ export default function GravityJar() {
         import('./gravity/engine.js').then((m) => (off ? null : m.createGame(host.current, {
             count: (n, of) => setCount([n, of]),
             time: setTime,
-            filled: (t) => {
+            won: (t) => {
                 const { room: r, saved: s } = now.current, old = s.best[r];
                 const out = { open: Math.max(s.open, Math.min(LAST, r + 1)), best: { ...s.best, [r]: old ? Math.min(old, t) : t } };
                 write(out); setSaved(out); setRecord(Boolean(old) && t < old); setTime(t);
-                setTimeout(() => { if (!off) setStage(r === LAST ? 'end' : 'filled'); }, 1100);
             },
+            filled: () => { if (!off) setStage(now.current.room === LAST ? 'end' : 'filled'); },
         }))).then((g) => {
             if (!g) return;
             if (off) { g.destroy(); return; }
@@ -60,10 +60,11 @@ export default function GravityJar() {
     const play = useCallback((n) => {
         if (!game.current) return;
         game.current.wake();
+        level();                                         // the phone's pose now is this room's down
         setRoom(n); setTime(0); setRecord(false); setShared(false); setStage('play');
         game.current.open(n, true);
         document.activeElement && document.activeElement.blur();
-    }, []);
+    }, [level]);
 
     const start = () => { if (tilt === 'off') askTilt(); play(saved.open); };
 
@@ -85,7 +86,7 @@ export default function GravityJar() {
 
     const here = ROOMS[room];
     const side = here.turn === 0 ? ' grav__card--up' : here.turn === 2 ? ' grav__card--down' : '';
-    const how = touch ? (tilt === 'on' ? 'Tilt your phone, or drag anywhere.' : 'Drag anywhere to choose which way is down.') : 'Move the mouse, or use the arrow keys.';
+    const how = touch ? (tilt === 'on' ? 'Hold it how you like, then tilt a little. Or drag.' : 'Drag anywhere to choose which way is down.') : 'Move the mouse, or use the arrow keys.';
 
     return (
         <main className="coinjar grav" id="main" {...handlers} onContextMenu={(e) => e.preventDefault()}>

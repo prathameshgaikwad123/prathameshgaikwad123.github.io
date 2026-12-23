@@ -21,6 +21,7 @@ import frontUrl from '../preloader/assets/front.webp';
 import faceUrl from '../preloader/assets/face.webp';
 import tiltUrl from '../preloader/assets/tilt.webp';
 import angleUrl from '../preloader/assets/angle.webp';
+import edgeUrl from '../preloader/assets/edge.webp';
 
 const { Engine, Bodies, Body, Composite, Events } = Matter;
 
@@ -29,10 +30,12 @@ const ART_W = 700, ART_H = 560, ART_X = 350, ART_Y = 345;
 const HALF = 79;                     // inner half width
 const MOUTH = -83, BASE = 83;        // rim and inner floor, jar frame
 const HC = 34;                       // coin height, units: the preloader's own, so coin and jar keep its proportions
+const WIDE = { face: 0.817, tilt: 0.553, angle: 0.243, edge: 0.233 };         // each view's width over its height
 const KINDS = { face: [40, 34], tilt: [44, 21], angle: [44, 12] };
 const STEP = 1 / 120;
 const PULL = 0.0013;                 // gravity at full strength, units per ms²
 const FASTEST = 17;
+const BRIM = 36;                      // coins that fill the jar to its rim
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -50,13 +53,14 @@ export function createGame(host, on = {}) {
     const cue = { a: 0, x: 0, y: 1 };              // the arrow that shows a change of direction, and fades
     let sparks = [], rings = [], glints = [], dust = [];
     let light = 0, frame = 16;
+    let fin = -1, rain = 0, swept = 0;             // the finish: seconds since the last coin landed, coins poured, coins lit
     let low = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3;
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    /* ── layers: jar (back glass) · coins · front glass · effects ── */
+    /* ── layers: jar (back glass) · the finish's light · coins · front glass · effects ── */
     host.innerHTML = '';
     const make = (tag, name) => { const el = document.createElement(tag); el.className = `grav__${name}`; host.appendChild(el); return el; };
-    const back = make('div', 'jar'), cv = make('canvas', 'cv'), front = make('div', 'front'), cvx = make('canvas', 'cv');
+    const back = make('div', 'jar'), bloom = make('div', 'bloom'), cv = make('canvas', 'cv'), front = make('div', 'front'), cvx = make('canvas', 'cv');
     back.style.backgroundImage = `url(${jarUrl})`; front.style.backgroundImage = `url(${frontUrl})`;
     const c = cv.getContext('2d'), fx = cvx.getContext('2d');
 
@@ -70,7 +74,7 @@ export function createGame(host, on = {}) {
         const h = clamp(Math.round(HC * S * DPR * 1.25), 32, 300);
         if (!SRC.face || Math.abs(h - sprAt) < 6) return;
         sprAt = h;
-        for (const k of Object.keys(KINDS)) {
+        for (const k of Object.keys(WIDE)) {
             const im = SRC[k], w = Math.max(2, Math.round(im.naturalWidth * h / im.naturalHeight));
             let cur = im, cw = im.naturalWidth, ch = im.naturalHeight;
             while (ch / 2 > h) { const t = document.createElement('canvas'); cw = Math.round(cw / 2); ch = Math.round(ch / 2); t.width = cw; t.height = ch; const q = t.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(cur, 0, 0, cw, ch); cur = t; }
@@ -104,6 +108,8 @@ export function createGame(host, on = {}) {
             width: `${ART_W * S}px`, height: `${ART_H * S}px`, transformOrigin: `${ART_X * S}px ${ART_Y * S}px`,
             transform: `translate(${W / 2 + (jar.x - ART_X) * S}px, ${H / 2 + (jar.y - ART_Y) * S}px) rotate(${jar.a}rad)`,
         });
+        Object.assign(bloom.style, { width: `${760 * S}px`, height: `${620 * S}px`, left: `${W / 2 + (jar.x - 380) * S}px`, top: `${H / 2 + (jar.y - 310) * S}px` });
+        host.style.transformOrigin = `${W / 2 + jar.x * S}px ${H / 2 + jar.y * S}px`;
         dust = Array.from({ length: low ? 26 : 70 }, () => ({ x: rand(-hw, hw), y: rand(-hh, hh), z: rand(0.35, 1), p: rand(0, 6.28) }));
         sprites();
     }
@@ -156,16 +162,28 @@ export function createGame(host, on = {}) {
             const q = toJar(x, y);
             if (Math.abs(q.x) > HALF + 45 && !bars.some((b) => Math.hypot(b.body.position.x - x, b.body.position.y - y) < b.w * 0.7) && !coins.some((k) => Math.hypot(k.body.position.x - x, k.body.position.y - y) < HC * 1.3)) break;
         }
-        const r = Math.random(), kind = first || r < 0.55 ? 'face' : r < 0.85 ? 'tilt' : 'angle', [w, h] = KINDS[kind], k = HC / 44;
-        const body = Bodies.rectangle(x, y, w * k, h * k, { chamfer: { radius: Math.min(h * k / 2.3, 15) }, restitution: 0.3, friction: 0.25, frictionStatic: 0.3, frictionAir: 0.014, density: 0.003, angle: rand(-3, 3) });
-        const coin = { body, kind, kept: false, age: 0, flip: Math.random() < 0.5, rang: -1 };
+        /* loose, a coin is round to the physics and turns over as it flies; in the jar it becomes the flat thing it is */
+        const body = Bodies.circle(x, y, HC * 0.43, { restitution: 0.32, friction: 0.2, frictionStatic: 0.2, frictionAir: 0.018, density: 0.003, angle: rand(-3, 3) });
+        const coin = { body, kind: 'face', kept: false, age: 0, flip: Math.random() < 0.5, rang: -1, ph: first ? 0 : rand(0, 6.28), way: Math.random() < 0.5 ? 1 : -1 };
         body.coin = coin; Body.setAngularVelocity(body, rand(-0.04, 0.04));
         Composite.add(engine.world, body); coins.push(coin); made++;
         glints.push({ x, y, t: 0, n: 0.5, r: 30 });
     }
 
+    /* the view a coin shows at this point of its turn */
+    const viewOf = (ph) => { const a = Math.abs(Math.cos(ph)); return a > 0.74 ? 'face' : a > 0.42 ? 'tilt' : a > 0.16 ? 'angle' : 'edge'; };
+
+    /* inside the jar: the shape of whatever it was showing, so it lies and stacks like a coin */
+    function flatten(coin) {
+        const o = coin.body, v = viewOf(coin.ph); coin.kind = v === 'edge' ? 'angle' : v; coin.flip = Math.cos(coin.ph) < 0;
+        const [w, h] = KINDS[coin.kind], k = HC / 44;
+        const n = Bodies.rectangle(o.position.x, o.position.y, w * k, h * k, { chamfer: { radius: Math.min(h * k / 2.4, 5) }, restitution: 0.15, friction: 0.45, frictionStatic: 0.7, frictionAir: 0.014, density: 0.003, angle: o.angle });
+        n.coin = coin; Body.setVelocity(n, o.velocity); Body.setAngularVelocity(n, clamp(o.angularVelocity, -0.1, 0.1));
+        Composite.remove(engine.world, o); Composite.add(engine.world, n); coin.body = n;
+    }
+
     function keep(coin) {
-        coin.kept = true; kept++; light = 1;
+        coin.kept = true; kept++; light = 1; flatten(coin);
         const p = toRoom(0, MOUTH);
         rings.push({ x: p.x, y: p.y, t: 0 }); glints.push({ x: coin.body.position.x, y: coin.body.position.y, t: 0, n: 0.55, r: 34 });
         if (!calm) burst(p.x, p.y, 10, 170);
@@ -173,18 +191,51 @@ export function createGame(host, on = {}) {
         try { navigator.vibrate && navigator.vibrate(12); } catch (e) { /* no haptics */ }
         if (on.count) on.count(kept, room.coins);
         if (kept >= room.coins && mode === 'play') {
-            mode = 'done'; SFX.complete();
-            rings.push({ x: p.x, y: p.y, t: -0.12 }, { x: p.x, y: p.y, t: -0.24 });
-            if (!calm) burst(p.x, p.y, 60, 420);
-            if (on.filled) on.filled(clock);
+            mode = 'done'; fin = 0; rain = 0; swept = 0;
+            for (const b of bars) Composite.remove(engine.world, b.body);
+            if (on.won) on.won(clock);
         }
     }
+
+    /* ── the finish, in real seconds from the last coin ──
+       0–.8     time slows almost to a stop, the light comes up and the view leans in
+       .8–2.4   the rest of the gold pours in and fills the jar to its rim
+       2.5–3.3  a line of light runs through the coins
+       3.4      the page takes over */
+    const RAIN = 0.8, SWEEP = 2.5, OVER = 3.4;
+    const ease = (t) => { const k = clamp(t, 0, 1); return k * k * (3 - 2 * k); };
+    function finish(dt) {
+        const was = fin; fin += dt;
+        const at = (t) => was < t && fin >= t, m = toRoom(0, MOUTH);
+        if (at(RAIN)) { SFX.whoosh(); rings.push({ x: m.x, y: m.y, t: 0 }, { x: m.x, y: m.y, t: -0.12 }, { x: m.x, y: m.y, t: -0.24 }); if (!calm) burst(m.x, m.y, 40, 320); }
+        const far = Math.min(520, (room.turn % 2 ? W : H) / S * 0.75);
+        const due = Math.min(BRIM - room.coins, Math.floor((fin - RAIN) * 24));
+        while (fin > RAIN && rain < due) {
+            const p = toRoom(rand(-26, 26), MOUTH - far), inn = { x: -jar.s, y: jar.c };
+            const body = Bodies.circle(p.x, p.y, HC * 0.3, { frictionAir: 0.01, density: 0.003, angle: rand(-3, 3) });
+            const coin = { body, kind: 'face', kept: true, raining: true, age: 0.2, flip: false, rang: -1, ph: rand(0, 6.28), way: Math.random() < 0.5 ? 1 : -1 };
+            body.collisionFilter = { group: -7, category: 2, mask: 0 };       // falls clear of everything until it is through the mouth
+            body.coin = coin; Body.setVelocity(body, { x: inn.x * 9, y: inn.y * 9 }); Composite.add(engine.world, body); coins.push(coin); rain++;
+        }
+        if (at(SWEEP - 0.25)) { SFX.complete(); light = 1; rings.push({ x: m.x, y: m.y, t: 0 }); }
+        if (fin > SWEEP) {
+            const row = coins.filter((k) => k.kept).map((k) => ({ p: k.body.position, x: toJar(k.body.position.x, k.body.position.y).x })).sort((a, b) => a.x - b.x);
+            const upto = Math.floor(ease((fin - SWEEP) / 0.75) * row.length);
+            for (; swept < upto; swept++) if (swept % 2 === 0) { glints.push({ x: row[swept].p.x + rand(-5, 5), y: row[swept].p.y + rand(-5, 5), t: 0, n: 0.5, r: rand(14, 26) }); if (swept % 6 === 0) SFX.glint(); }
+        }
+        const up = ease(fin / 0.9);
+        bloom.style.opacity = (0.95 * up * (fin > SWEEP ? 1 - 0.35 * ease((fin - SWEEP) / 0.9) : 1)).toFixed(3);
+        if (!calm) host.style.transform = `scale(${(1 + 0.16 * ease(fin / 1.3) - 0.16 * ease((fin - 2.7) / 0.8)).toFixed(4)})`;
+        if (at(OVER) && on.filled) on.filled(clock);
+    }
+    /* how fast time runs: nearly still when the last coin lands, then back */
+    const pace = () => (fin < 0 || calm ? 1 : fin < 0.75 ? lerp(0.12, 0.2, fin / 0.75) : lerp(0.2, 1, ease((fin - 0.75) / 0.35)));
 
     /* ── one fixed step ── */
     function step() {
         simT += STEP;
         if (mode === 'play' && made > 0) clock += STEP;
-        const k = 1 - Math.exp(-STEP * 11);                                 // gravity leans over, it never snaps
+        const k = 1 - Math.exp(-STEP * 14);                                 // gravity leans over, it never snaps
         g.x = lerp(g.x, want.x, k); g.y = lerp(g.y, want.y, k);
 
         for (const b of bars) if (b.sway) {
@@ -195,7 +246,7 @@ export function createGame(host, on = {}) {
         for (const coin of coins) {
             const b = coin.body, q = toJar(b.position.x, b.position.y); coin.age += STEP;
             let ax, ay;
-            if (coin.kept) { ax = inn.x * 0.9 + g.x * 0.3; ay = inn.y * 0.9 + g.y * 0.3; } else {
+            if (coin.kept) { const sway = mode === 'done' ? 0 : 0.3; ax = inn.x * 0.9 + g.x * sway; ay = inn.y * 0.9 + g.y * sway; } else {
                 ax = g.x; ay = g.y;
                 /* a breath of help at the mouth: a coin that is nearly over it is drawn to the middle */
                 if (q.y < MOUTH + 10 && q.y > MOUTH - 85 && Math.abs(q.x) < HALF + 14) { const pull = clamp(-q.x / 60, -1, 1) * 0.42; ax += pull * jar.c; ay += pull * jar.s; }
@@ -208,6 +259,14 @@ export function createGame(host, on = {}) {
             const top = FASTEST * brisk;
             if (v > top) Body.setVelocity(b, { x: b.velocity.x * top / v, y: b.velocity.y * top / v });
             const q = toJar(b.position.x, b.position.y);
+            if (!coin.kept || coin.raining) {
+                /* it turns with its speed, and comes to rest showing its face */
+                const was = Math.abs(Math.cos(coin.ph)), sp = Math.min(v, FASTEST);
+                if (sp > 1.6 || coin.raining) coin.ph += coin.way * (2 + sp * 0.85) * STEP;
+                else coin.ph += (Math.round(coin.ph / Math.PI) * Math.PI - coin.ph) * (1 - Math.exp(-STEP * 7));
+                if (was < 0.72 && Math.abs(Math.cos(coin.ph)) >= 0.72 && sp > 4 && Math.random() < 0.4) { glints.push({ x: b.position.x + rand(-7, 7), y: b.position.y + rand(-7, 7), t: 0, n: rand(0.26, 0.4), r: rand(12, 20) }); if (Math.random() < 0.25) SFX.glint(); }
+            }
+            if (coin.raining) { if (q.y > MOUTH + 14) { coin.raining = false; flatten(coin); light = Math.max(light, 0.8); if (rain % 3 === 0) rings.push({ x: toRoom(0, MOUTH).x, y: toRoom(0, MOUTH).y, t: 0 }); SFX.tink(0.5, 350 + q.x); } continue; }
             if (!coin.kept && Math.abs(q.x) < HALF && q.y > MOUTH + 16 && q.y < BASE + 10) keep(coin);
             /* nothing may ever be lost: a coin squeezed out of the room comes back into it */
             if (b.position.x < edge.l - 30 || b.position.x > edge.r + 30 || b.position.y < edge.t - 30 || b.position.y > edge.b + 30) {
@@ -216,9 +275,9 @@ export function createGame(host, on = {}) {
             }
         }
         if (mode === 'play') {
-            const loose = made - kept, allow = Math.min(low ? 7 : 10, 1 + kept);       // one coin to learn on, then a handful, then a swarm
+            const loose = made - kept, allow = kept < 3 ? 1 : kept < 7 ? 2 : 3;       // few enough to steer on purpose
             wait -= STEP;
-            if (made < room.coins && loose < allow && wait <= 0) { add(made === 0); wait = 0.28; }
+            if (made < room.coins && loose < allow && wait <= 0) { add(made === 0); wait = 0.4; }
         }
     }
 
@@ -230,6 +289,12 @@ export function createGame(host, on = {}) {
         if (blue) return;
         fx.strokeStyle = `rgba(255,250,228,${a * 0.8})`; fx.lineWidth = 0.9;
         fx.beginPath(); fx.moveTo(x - r, y); fx.lineTo(x + r, y); fx.moveTo(x, y - r); fx.lineTo(x, y + r); fx.stroke();
+    }
+    /* a coin in the air: the nearest of the four views, stretched to the exact width of this point of the turn */
+    function drawTurning(coin) {
+        const p = coin.body.position, cs = Math.cos(coin.ph), a = Math.abs(cs), img = SPR[viewOf(coin.ph)], w = HC * lerp(0.225, 0.83, Math.pow(a, 0.9));
+        const pop = coin.age < 0.35 ? 1 - Math.pow(1 - coin.age / 0.35, 3) : 1, k = 0.6 + 0.4 * pop;
+        c.save(); c.globalAlpha = pop; c.translate(p.x, p.y); c.rotate(coin.body.angle); c.scale((cs < 0 ? -1 : 1) * k, k); c.drawImage(img, -w / 2, -HC / 2, w, HC); c.restore();
     }
     function drawCoin(coin, img, alpha = 1) {
         const p = coin.body.position, w = img.width / img.height * HC, pop = coin.age < 0.35 ? 1 - Math.pow(1 - coin.age / 0.35, 3) : 1;
@@ -251,13 +316,13 @@ export function createGame(host, on = {}) {
         /* coins mirrored in the surface the jar stands on */
         if (!low) for (const coin of coins) {
             const q = toJar(coin.body.position.x, coin.body.position.y), d = BASE + 8 - q.y; if (d < 0 || d > 120) continue;
-            const img = SPR[coin.kind], w = img.width / img.height * HC;
+            const img = SPR[coin.kept && !coin.raining ? coin.kind : viewOf(coin.ph)], w = img.width / img.height * HC;
             c.save(); c.globalAlpha = 0.16 * Math.pow(1 - d / 120, 1.3); c.translate(jar.x, jar.y); c.rotate(jar.a); c.translate(q.x, 2 * (BASE + 8) - q.y); c.scale(1, -1); c.rotate(coin.body.angle - jar.a + Math.PI / 2); c.drawImage(img, -w / 2, -HC / 2, w, HC); c.restore();
         }
         c.globalCompositeOperation = 'source-over';
 
-        for (const coin of coins) { const p = coin.body.position; if (coin.kept) c.drawImage(shadow, p.x - 20, p.y - 16, 40, 40); }
-        for (const coin of coins) if (coin.kept) drawCoin(coin, toJar(coin.body.position.x, coin.body.position.y).y > 30 ? DIM[coin.kind] : SPR[coin.kind]);
+        for (const coin of coins) { const p = coin.body.position; if (coin.kept && !coin.raining) c.drawImage(shadow, p.x - 20, p.y - 16, 40, 40); }
+        for (const coin of coins) if (coin.kept && !coin.raining) drawCoin(coin, fin < 0.4 && toJar(coin.body.position.x, coin.body.position.y).y > 30 ? DIM[coin.kind] : SPR[coin.kind]);
 
         /* glass in the way */
         if (mode !== 'done') for (const b of bars) {
@@ -271,7 +336,7 @@ export function createGame(host, on = {}) {
         }
 
         /* loose coins are drawn on the top canvas: only what is in the jar is behind its glass */
-        for (const coin of coins) if (!coin.kept) {
+        for (const coin of coins) if (!coin.kept || coin.raining) {
             const p = coin.body.position, v = coin.body.velocity, sp = Math.hypot(v.x, v.y);
             c.globalCompositeOperation = 'lighter'; c.drawImage(halo, p.x - 30, p.y - 30, 60, 60);
             if (sp > 5 && !calm) {                                              // a short streak behind a fast coin
@@ -279,7 +344,7 @@ export function createGame(host, on = {}) {
                 lg.addColorStop(0, `rgba(150,195,255,${clamp((sp - 5) / 18, 0, 0.42)})`); lg.addColorStop(1, 'rgba(80,150,255,0)');
                 c.strokeStyle = lg; c.lineWidth = 7; c.lineCap = 'round'; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - ux * L, p.y - uy * L); c.stroke();
             }
-            c.globalCompositeOperation = 'source-over'; drawCoin(coin, SPR[coin.kind]);
+            c.globalCompositeOperation = 'source-over'; drawTurning(coin);
         }
 
         fx.globalCompositeOperation = 'lighter';
@@ -318,12 +383,13 @@ export function createGame(host, on = {}) {
         const dt = Math.min(0.05, Math.max(0, raw));
         frame = lerp(frame, raw * 1000, 0.05);
         if (!low && simT > 3 && frame > 27) { low = true; layout(); }        // a device that cannot keep up gets a lighter picture, never slower physics
-        acc += dt; let n = 0; while (acc >= STEP && n++ < 8) { step(); acc -= STEP; } if (n >= 8) acc = 0;
-        draw(dt);
+        if (fin >= 0 && fin < OVER + 0.6) finish(dt);
+        acc += dt * pace(); let n = 0; while (acc >= STEP && n++ < 8) { step(); acc -= STEP; } if (n >= 8) acc = 0;
+        draw(dt * pace());
         const s = Math.floor(clock * 10); if (s !== told) { told = s; if (on.time) on.time(clock); }
     }
 
-    function clear() { if (engine) { Composite.clear(engine.world, false); Engine.clear(engine); Events.off(engine); } coins = []; sparks = []; rings = []; glints = []; made = 0; kept = 0; clock = 0; told = -1; wait = 0.5; acc = 0; light = 0; }
+    function clear() { if (engine) { Composite.clear(engine.world, false); Engine.clear(engine); Events.off(engine); } coins = []; sparks = []; rings = []; glints = []; made = 0; kept = 0; clock = 0; told = -1; wait = 0.5; acc = 0; light = 0; fin = -1; host.style.transform = ''; bloom.style.opacity = 0; }
 
     /* ── what the page can do ── */
     const api = {
@@ -352,9 +418,9 @@ export function createGame(host, on = {}) {
     }, 140); });
 
     const load = (src) => new Promise((yes, no) => { const i = new Image(); i.onload = () => yes(i); i.onerror = no; i.src = src; });
-    return Promise.all([load(faceUrl), load(tiltUrl), load(angleUrl), load(jarUrl), load(frontUrl)]).then(([f, t, a]) => {
+    return Promise.all([load(faceUrl), load(tiltUrl), load(angleUrl), load(edgeUrl), load(jarUrl), load(frontUrl)]).then(([f, t, a, e]) => {
         if (dead) return null;
-        SRC.face = f; SRC.tilt = t; SRC.angle = a; SFX.setCap(low ? 11 : 20);
+        SRC.face = f; SRC.tilt = t; SRC.angle = a; SRC.edge = e; SFX.setCap(low ? 11 : 20);
         api.open(0, false); ro.observe(host); running = true; last = performance.now(); raf = requestAnimationFrame(tick);
         /* the play-through test (dev server only) looks at the room and steps it without drawing */
         if (import.meta.env.DEV) window.__gravity = { api, step, get s() { return { coins, bars, kept, made, clock, mode, edge, toJar, jar, room }; } };
