@@ -202,11 +202,13 @@ function spawn() {
 }
 function toBody(c) {
   c.kind = viewOf(c);
+  if (play) { const r = Math.random(); c.kind = r < .5 ? 'angle' : r < .88 ? 'tilt' : 'face'; }      // the toy's coins come to rest lying down, as real ones do
   const [w, h] = DIMS[c.kind];
   const k = HC / 44 * c.sc, body = Bodies.rectangle(c.x, c.y, w * k, h * k, {
     chamfer: { radius: Math.min(h * k / 2.4, 5) }, restitution: .15, friction: .5, frictionStatic: .8, frictionAir: .012,
     density: .003, sleepThreshold: 45, angle: c.rot - Math.PI / 2
   });
+  if (play) { body.friction = .12; body.frictionStatic = .16; body.restitution = .1; }      // polished gold slides over itself until it finds a flat place
   body.coin = c;
   Body.setVelocity(body, { x: rand(-.9, .9), y: Math.min(c.vy, 900) / 60 });
   Body.setAngularVelocity(body, rand(-.1, .1));
@@ -229,7 +231,7 @@ function spill(c) {
   });
   nb.coin = c; Body.setVelocity(nb, o.velocity); Body.setAngularVelocity(nb, o.angularVelocity + rand(-.05, .05));
   Composite.remove(engine.world, o); Composite.add(engine.world, nb);
-  c.body = nb; c.spilled = true; c.kind = Math.random() < .72 ? 'tilt' : 'angle'; c.squash = .8;
+  c.body = nb; c.spilled = true; c.kind = !play && Math.random() < .72 ? 'tilt' : 'angle'; c.squash = .8;
 }
 
 function update(dt) {
@@ -281,7 +283,16 @@ function drawShadow(c) {                              // soft contact shadow: on
 }
 function drawResting(c) {
   if (!SPR[c.kind]) return;
-  if (c.flying) { drawFalling({ x: c.body.position.x, y: c.body.position.y, ph: c.ph, rot: c.body.angle + Math.PI / 2, sc: c.sc }); return; }      // the toy only
+  if (play) {                                          // the toy: a coin in the air turns; once it has touched, its face closes until it lies flat
+    const hh = HC * c.sc, rests = (c.kind === 'face' ? .8 : c.kind === 'tilt' ? .5 : .3) * (c.spilled ? .82 : 1);
+    if (c.flying) { const cs = Math.cos(c.ph); c.w = lerp(.225, .83, Math.pow(Math.abs(cs), .9)); c.flip = cs < 0; } else c.w += (rests - c.w) * .16;
+    const wd = c.w, set = c.flying || c.body.position.y < FLOORY - 60 ? SPR : { face: SPRD.face[2], tilt: SPRD.tilt[2], angle: SPRD.angle[2], edge: SPRD.edge[2] };
+    const im = set[wd > .69 ? 'face' : wd > .4 ? 'tilt' : wd > .245 ? 'angle' : 'edge'], p = c.body.position; let wb = 0;
+    if (c.wobStart !== undefined) { const t = simT - c.wobStart, d = Math.exp(-t * 3.4); if (d > .03) wb = c.wobA * d * Math.sin(12 * t + 46 * t * t); }
+    if (!c.flying) drawShadow(c);
+    ctx.save(); ctx.translate(p.x, p.y + Math.abs(wb) * 5); ctx.rotate(c.body.angle + Math.PI / 2 + wb); if (c.flip) ctx.scale(-1, 1);
+    ctx.drawImage(im, -hh * wd / 2, -hh / 2, hh * wd, hh); ctx.restore(); return;
+  }
   const b = clamp(.72 + .28 * (FLOORY - c.body.position.y) / 90, .72, 1);          // deeper coins sit in shadow
   const img = SPRD[c.kind][Math.round((b - .72) / .28 * 3)] || SPR[c.kind];
   drawShadow(c);
