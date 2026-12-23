@@ -11,8 +11,8 @@ const all = [
         type: 'Web app · 3D',
         note: 'A small, living 3D garden where every memory you plant becomes a flower. No account needed, in English and Japanese.',
         href: 'https://thebloomkeep.vercel.app/',
-        cover: plate('01-bloomkeep.webp'),
-        alt: 'The Bloomkeep welcome screen: “Every memory you plant here becomes a flower”, framed by painted wildflowers and a dandelion on cream paper.',
+        cover: plate('01-bloomkeep-red.webp'),
+        alt: 'One glass daisy with a gold centre and two glass leaves above the name Bloomkeep in white italics, on red.',
     },
     {
         id: 'nashik-tourism',
@@ -22,8 +22,8 @@ const all = [
         type: 'Website · Travel guide',
         note: 'An independent guide to my home city and the 2027 Kumbh Mela, with a source and a last-checked date on its facts.',
         href: 'https://nashiktourism.com/',
-        cover: plate('02-nashik-tourism.webp'),
-        alt: 'The Nashik Tourism home page: a Kumbh Mela headline and search box over a photograph of the river ghats, with destination cards below.',
+        cover: plate('02-nashik-tourism-red.webp'),
+        alt: 'The Nashik Tourism logo in white on red: a temple tower wrapped in grapes, as if carved from stone.',
     },
     {
         id: 'flowid-reimagined',
@@ -33,8 +33,8 @@ const all = [
         type: 'Website · Self-initiated concept',
         note: 'My own idea for a new FLOWID home page, following a process from lab to production along one line. Not their official site.',
         href: 'https://flowid-reimagined.netlify.app/',
-        cover: plate('03-flowid-reimagined.webp'),
-        alt: 'The FLOWID website concept: “Flow solutions. From lab to production.” beside a black-and-white photograph of a flow chemistry skid.',
+        cover: plate('03-flowid-reimagined-red.webp'),
+        alt: 'The FLOWID logo in raised white on red, its letters floating in front of a dotted sphere and casting soft shadows.',
     },
     {
         id: 'coin-jar',
