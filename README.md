@@ -70,7 +70,8 @@ is written down at the point it matters — the top of stylesheet sections 9 and
 | `index.html`, `work/*.html`, `404.html` | One HTML entry per published page. Each carries its own `<head>` — title, description, canonical, Open Graph, structured data — and the small script that settles the theme and the intro before the first paint. The body is a mount point. |
 | `src/App.jsx` | The home page: hero, then five bands — Selected Work, Selected Behance Work, About, Side Quests, Contact. One scrolling document; each band is an anchor (`/#work`, `/#behance`, …). Four of the five are in the navigation panel; Behance is arrived at by reading. |
 | `src/CaseStudy.jsx` | The shell every case study shares. |
-| `src/CoinJar.jsx` | The playable Coin Jar at `play/coin-jar.html`. The scene is the preloader's engine in its play mode (`mountJar` in `src/preloader/engine.js`); the preloader itself never enters that mode. |
+| `src/CoinJar.jsx` | The playable Coin Jar at `play/coin-jar.html`. The scene is the preloader's engine in its play mode (`mountJar` in `src/preloader/engine.js`); the preloader itself never enters that mode. The page opens on the arch, and Play pours it into the jar. |
+| `src/arch/` | Coin Jar's opening screen: a loop of 3D coins on an arch, each on its own elastic. `arch.js` is Three.js, loaded only by that page; the numbers worth tuning are in `FEEL` at its top. |
 | `src/GravityJar.jsx`, `src/gravity/` | Gravity Jar at `play/gravity-jar.html`: the page, the engine, the five rooms (`rooms.js`, plain data) and the input (mouse, touch, tilt, keys). The player only sets the direction of gravity. |
 | `src/sections/` | The six bands of the home page. |
 | `src/components/` | The masthead's two plates, the navigation panel fixed under the page, the overlay that travels with the page, the loader, the glass carousel's document half, the plate rail's, the image lightbox, the reticle, the grid overlay, the shared page furniture. |
