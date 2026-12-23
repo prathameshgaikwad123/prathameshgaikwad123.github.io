@@ -28,11 +28,11 @@ const { Engine, Bodies, Body, Composite, Events } = Matter;
 const ART_W = 700, ART_H = 560, ART_X = 350, ART_Y = 345;
 const HALF = 79;                     // inner half width
 const MOUTH = -83, BASE = 83;        // rim and inner floor, jar frame
-const HC = 46;                       // coin height, units
+const HC = 34;                       // coin height, units: the preloader's own, so coin and jar keep its proportions
 const KINDS = { face: [40, 34], tilt: [44, 21], angle: [44, 12] };
 const STEP = 1 / 120;
-const PULL = 0.00115;                // gravity at full strength, units per ms²
-const FASTEST = 15;
+const PULL = 0.0013;                 // gravity at full strength, units per ms²
+const FASTEST = 17;
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -84,7 +84,7 @@ export function createGame(host, on = {}) {
     /* ── the room ── */
     function layout() {
         W = host.clientWidth; H = host.clientHeight;
-        S = clamp(0.42 + Math.sqrt(W * H) / 1650, 0.66, 1.7);
+        S = clamp(0.3 + Math.sqrt(W * H) / 1900, 0.58, 1.4);              // a small jar in a big black room, as in the preloader
         DPR = Math.max(1, Math.min(devicePixelRatio || 1, 2, Math.sqrt((low ? 1.8e6 : 4.2e6) / (W * H))));
         for (const k of [cv, cvx]) { k.width = Math.round(W * DPR); k.height = Math.round(H * DPR); }
         const hw = W / 2 / S, hh = H / 2 / S;
@@ -213,9 +213,9 @@ export function createGame(host, on = {}) {
             }
         }
         if (mode === 'play') {
-            const loose = made - kept, allow = Math.min(5, 1 + Math.floor(kept / 2));       // one coin to learn on, then more at once
+            const loose = made - kept, allow = Math.min(low ? 7 : 10, 1 + kept);       // one coin to learn on, then a handful, then a swarm
             wait -= STEP;
-            if (made < room.coins && loose < allow && wait <= 0) { add(made === 0); wait = 0.45; }
+            if (made < room.coins && loose < allow && wait <= 0) { add(made === 0); wait = 0.28; }
         }
     }
 
@@ -253,7 +253,7 @@ export function createGame(host, on = {}) {
         }
         c.globalCompositeOperation = 'source-over';
 
-        for (const coin of coins) { const p = coin.body.position; if (coin.kept) c.drawImage(shadow, p.x - 27, p.y - 22, 54, 54); }
+        for (const coin of coins) { const p = coin.body.position; if (coin.kept) c.drawImage(shadow, p.x - 20, p.y - 16, 40, 40); }
         for (const coin of coins) if (coin.kept) drawCoin(coin, toJar(coin.body.position.x, coin.body.position.y).y > 30 ? DIM[coin.kind] : SPR[coin.kind]);
 
         /* glass in the way */
@@ -270,11 +270,11 @@ export function createGame(host, on = {}) {
         /* loose coins are drawn on the top canvas: only what is in the jar is behind its glass */
         for (const coin of coins) if (!coin.kept) {
             const p = coin.body.position, v = coin.body.velocity, sp = Math.hypot(v.x, v.y);
-            c.globalCompositeOperation = 'lighter'; c.drawImage(halo, p.x - 40, p.y - 40, 80, 80);
+            c.globalCompositeOperation = 'lighter'; c.drawImage(halo, p.x - 30, p.y - 30, 60, 60);
             if (sp > 5 && !calm) {                                              // a short streak behind a fast coin
                 const L = Math.min(90, sp * 7), ux = v.x / sp, uy = v.y / sp, lg = c.createLinearGradient(p.x, p.y, p.x - ux * L, p.y - uy * L);
                 lg.addColorStop(0, `rgba(150,195,255,${clamp((sp - 5) / 18, 0, 0.42)})`); lg.addColorStop(1, 'rgba(80,150,255,0)');
-                c.strokeStyle = lg; c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - ux * L, p.y - uy * L); c.stroke();
+                c.strokeStyle = lg; c.lineWidth = 7; c.lineCap = 'round'; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - ux * L, p.y - uy * L); c.stroke();
             }
             c.globalCompositeOperation = 'source-over'; drawCoin(coin, SPR[coin.kind]);
         }
