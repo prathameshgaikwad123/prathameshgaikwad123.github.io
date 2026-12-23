@@ -43,6 +43,7 @@ to the mountain were written from the pictures, not from a brief. They are all i
 Fuji-san's answers in the chat, and the Japanese on the stickers with its English
 meaning, are in `src/data/fujiline.js`. Ask a native reader to check the Japanese
 before the set is offered on LINE.
+The sheep on the 今年もよろしく sticker is the zodiac animal for 2027 only.
 
 **FotoLib Kyoto, Kuwahara Lab and the VOEPL pages are now captured from the live
 sites** (Nov 2026), at 3× for the phone-width FotoLib crops and 1440 px for

@@ -5060,6 +5060,7 @@ html:has(> .coinjar-page) { overflow: hidden; scrollbar-gutter: auto; }     /* o
 
 /* --- The animated stickers --- */
 .fuji-moving { padding: clamp(1.25rem, 3vw, 2.75rem); border-radius: 1.25rem; background: #6B2C91; color: #fff; }
+.fuji-moving--pine { background: #1F4D3E; }
 .fuji-moving__sheet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 0.5rem; }
 .fuji-moving__sheet img { width: 100%; }
 .fuji-moving__sheet span { display: block; font-size: var(--t-small); font-weight: 500; line-height: 1.3; }
@@ -5120,8 +5121,8 @@ html:has(> .coinjar-page) { overflow: hidden; scrollbar-gutter: auto; }     /* o
 @media (max-width: 61.99rem) {
     .fuji-chat__phone { height: min(27rem, 56svh); }
     .fuji-chat__tray { padding-inline: 0; overflow: hidden; }
-    .fuji-chat__tabs { flex-wrap: nowrap; gap: 0; }
-    .fuji-chat__tabs button { padding-inline: 0.75rem; }
+    .fuji-chat__tabs { flex-wrap: nowrap; justify-content: safe center; gap: 0; overflow-x: auto; padding-inline: 0.5rem; }
+    .fuji-chat__tabs button { flex: none; padding-inline: 0.75rem; }
     .fuji-chat__keys { display: flex; overflow-x: auto; overscroll-behavior-x: contain; padding: 0.25rem 1rem 0.5rem; }
     .fuji-chat__keys li { flex: 0 0 8rem; }
     .fuji-chat__keys--emoji li { flex-basis: 5rem; }

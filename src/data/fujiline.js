@@ -42,4 +42,16 @@ export const BAKERY = [
     { file: 'gochisousama', ja: 'ごちそうさま', name: 'Thank you for the meal', alt: 'Fuji-san pats its full round tummy, sauce still around its mouth, above cheerful orange lettering.', reply: 'Full. Happy. Round.' },
 ];
 
+/* Christmas and New Year. The sheep is for 2027. */
+export const HOLIDAYS = [
+    { file: 'merry', ja: 'メリークリスマス', name: 'Merry Christmas', alt: 'Fuji-san jumps in a Santa hat as snow falls.', reply: 'And a merry cake to you!' },
+    { file: 'present', ja: 'プレゼントだよ', name: 'A present for you', alt: 'Fuji-san shakes a gift box until the lid pops open.', reply: 'For me? Is it cake?' },
+    { file: 'cake-yet', ja: 'ケーキまだ？', name: 'Is the cake here yet?', alt: 'Fuji-san taps its feet, dreaming of strawberry cake.', reply: 'Two more minutes. Promise.' },
+    { file: 'tree', name: 'Merry Christmas', alt: 'Fuji-san is dressed as a Christmas tree, with blinking lights and a star.', reply: 'You put a star on me!' },
+    { file: 'yoi-otoshi', ja: 'よいお年を', name: 'Have a good new year', alt: 'Fuji-san dozes in a kotatsu with a mandarin on its head.', reply: 'You too. Stay warm.' },
+    { file: 'akemashite', ja: 'あけましておめでとう', name: 'Happy New Year', alt: 'Fuji-san jumps in front of the first sunrise of the year.', reply: 'Happy New Year! Up early?' },
+    { file: 'yoroshiku', ja: '今年もよろしく', name: 'Looking forward to this year with you', alt: 'Fuji-san bows in a sheep’s wool and horns, for the Year of the Sheep.', reply: 'Baa. I mean, likewise!' },
+    { file: 'hatsuyume', ja: 'いい初夢を', name: 'Have a lucky first dream', alt: 'Fuji-san sleeps, dreaming of a hawk, Mount Fuji and an aubergine.', reply: 'I dreamt of me. Lucky!' },
+];
+
 export const EMOJI = ['happy', 'laughing', 'love', 'wink', 'shy', 'crying', 'sad', 'angry', 'shocked', 'sleepy', 'proud', 'thinking', 'cool', 'eating', 'cold', 'dizzy'];
