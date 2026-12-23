@@ -105,7 +105,7 @@ function Expo({ photos, onZoom }) {
 }
 
 export default function blocks(project, onZoom) {
-    const { banner, expo, brochure } = project;
+    const { banner, expo, brochure, web } = project;
 
     return [
         {
@@ -150,6 +150,38 @@ export default function blocks(project, onZoom) {
                             </li>
                         ))}
                     </ol>
+                </>
+            ),
+        },
+        {
+            key: 'web',
+            label: 'Website Concept',
+            wide: true,
+            body: (
+                <>
+                    <p className="case-block__note">
+                        A redesign of the FLOWID home page. It follows a process from
+                        first idea to full production in four steps, and a thin line
+                        runs down the page to join them. The photographs are black and
+                        white, so the orange of the logo is the only colour.
+                    </p>
+                    <div className="case-stack">
+                        {web.map((shot) => (
+                            <figure className="frame" key={shot.src}>
+                                <Plate plate={shot} sizes={BODY} alt={shot.alt} onZoom={onZoom} />
+                            </figure>
+                        ))}
+                    </div>
+                    <p className="case-block__note">
+                        <a
+                            href="https://flowid-reimagined.netlify.app/"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            See the website concept
+                            <span aria-hidden="true"> ↗</span>
+                        </a>
+                    </p>
                 </>
             ),
         },

@@ -147,8 +147,12 @@ export const projects = [
         facts: [
             ['Client', 'FLOWID'],
             ['Location', 'Netherlands'],
-            ['Deliverables', 'Exhibition banner \u00b7 Four-page brochure'],
+            ['Deliverables', 'Exhibition banner \u00b7 Four-page brochure \u00b7 Website concept'],
             ['Banner size', '2 m \u00d7 2.5 m'],
+            [
+                'Website concept',
+                { links: [{ text: 'flowid-reimagined', href: 'https://flowid-reimagined.netlify.app/' }] },
+            ],
         ],
         banner: {
             src: cdn('v1790314212/Flowid_banner_csf5vg.jpg'),
@@ -183,6 +187,11 @@ export const projects = [
             { src: cdn('v1790315382/flowfn_conv_1_pf1hzy.png'), w: 2480, h: 3508 },
             { src: cdn('v1790315381/flowfn_conv_2_fo3f9a.png'), w: 2480, h: 3508 },
             { src: cdn('v1790315398/flowfn_conv_3_rmqhko.png'), w: 2480, h: 3508 },
+        ],
+        web: [
+            { src: img('flowid-collateral', 'web-01.webp'), w: 2000, h: 1500, alt: 'The FLOWID website concept at desktop width: \u201cFlow solutions. From lab to production.\u201d beside a black-and-white photograph of a flow skid, with links to the three services below.' },
+            { src: img('flowid-collateral', 'web-02.webp'), w: 2000, h: 1500, alt: 'The process development and SpinPro reactor sections, joined by a thin line that an orange FLOWID sphere travels down.' },
+            { src: img('flowid-collateral', 'web-03.webp'), w: 2000, h: 1500, alt: 'The website concept on a phone, three screens side by side: the opening, the SpinPro reactors section and the news list.' },
         ],
 
         next: {
