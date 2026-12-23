@@ -224,7 +224,8 @@ function toBody(c) {
   Body.setVelocity(body, { x: rand(-.9, .9), y: Math.min(c.vy, 900) / 60 });
   Body.setAngularVelocity(body, rand(-.1, .1));
   Composite.add(engine.world, body);
-  c.body = body; c.state = 'body'; landed++; lastEnter = simT; if (play) c.flying = true;
+  c.body = body; c.state = 'body'; landed++; lastEnter = simT;
+  if (play) { c.flying = true; c.w = lerp(.225, .83, Math.pow(Math.abs(Math.cos(c.ph)), .9)); c.flip = Math.cos(c.ph) < 0; }      // its width is known before its first touch, which on a tall pile can be this same step
   if (play && Math.abs(c.x - CX) > 86) return;                       // dropped beside the jar: no light, no ripple at the rim
   if (c.last) {                                                      // the last coin lands: one clear glint and a small shower of light, then quiet
     glints.push({ x: c.x, y: RIM + 2, t: 0, life: .75, size: 38 });
@@ -604,13 +605,13 @@ const playTick = () => {
   let n = 0, brim = 0;
   if (!play.lifting) for (const c of coins) if (inJar(c)) { n++; if (c.body.position.y < RIM + 16 && c.body.speed < .4) brim++; }
   if (n !== play.count) { play.count = n; cb.onCount && cb.onCount(n); }
-  if (!play.full && n > 58 && brim > 0) {
+  if (!play.full && n > 88 && brim > 1) {
     play.full = true; SFX.complete(); ripples.push({ t: 0, x: CX }); pulseV = 1;
     for (let i = 0; i < (lowFx ? 20 : 46); i++) sparks.push({ x: CX + rand(-50, 50), y: RIM + 4, vx: rand(-220, 220), vy: rand(-420, -120), life: 0, max: rand(.5, 1), r: rand(1, 2.6), blue: Math.random() < .45 });
     cb.onFull && cb.onFull(n);
   }
 
-  const p = clamp(n / 80, 0, 1);                                     // about what the jar holds level with its rim
+  const p = clamp(n / 105, 0, 1);                                     // about what the jar holds, two rows deep, level with its rim
   shown = lerp(shown, p, 1 - Math.exp(-dt * 5));
   setOp(glow, .42 + .1 * Math.sin(simT * 1.1)); setOp(glowGold, .12 + .6 * shown); setOp(pulseEl, .16 + .2 * shown + .55 * pulseV); setOp(rimGlowEl, .22 + .78 * rimGlow);
   if (shake > .02) {
