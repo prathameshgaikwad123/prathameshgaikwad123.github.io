@@ -8,7 +8,7 @@ import { responsive } from '../data/cloudinary.js';
 
 const ALL = 'all';
 
-const QUEST_SIZES = '(min-width: 92rem) 440px, (min-width: 62rem) 30vw, (min-width: 40rem) 45vw, 92vw';
+const QUEST_SIZES = '(min-width: 92rem) 680px, (min-width: 40rem) 46vw, 92vw';
 
 function Quest({ item }) {
     const away = /^https?:/.test(item.href || '');
@@ -159,11 +159,11 @@ export default function SideQuests() {
                     </h2>
                     <p className="lead quests__lead" data-reveal="">
                         No brief, no client, no deadline. Experiments, small builds and
-                        whatever else I was curious about that week. This wall is still
-                        being filled in; each plate goes live as it is ready.
+                        whatever else I was curious about that week.
                     </p>
 
-                    {enhanced ? (
+                    {/* One family has nothing to filter. */}
+                    {enhanced && families.length > 2 ? (
                         <div className="quests__rail" ref={railRef} data-reveal="">
                             <div className="quests__chips" role="group" aria-label="Filter side quests">
                                 {families.map((f) => (

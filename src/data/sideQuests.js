@@ -2,7 +2,7 @@
 
 const plate = (file) => `/assets/images/side-quests/${file}`;
 
-export const sideQuests = [
+const all = [
     {
         id: 'bloomkeep',
         no: '01',
@@ -49,6 +49,7 @@ export const sideQuests = [
     },
     {
         id: 'illustration',
+        hidden: true,
         no: '05',
         family: 'visual',
         title: 'Illustration doodles',
@@ -60,6 +61,7 @@ export const sideQuests = [
     },
     {
         id: 'ai-experiments',
+        hidden: true,
         no: '06',
         family: 'visual',
         title: 'AI experiments',
@@ -70,3 +72,6 @@ export const sideQuests = [
         alt: 'In the making: a set of AI-assisted design experiments.',
     },
 ];
+
+/* A record marked `hidden` stays here but not on the page. Delete the line to show it. */
+export const sideQuests = all.filter((q) => !q.hidden);

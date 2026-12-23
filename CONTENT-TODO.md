@@ -21,15 +21,14 @@ one, edit its record in `src/data/behance.js` and save a 1600×1200 cover in
 
 ---
 
-## 1b. Side quests — shown as red "In the making" plates
+## 1b. Side quests — two hidden until their pictures are ready
 
-Bloomkeep, Nashik Tourism, FLOWID, reimagined and Coin Jar are real. The other two records in
-`src/data/sideQuests.js` describe the *kind* of thing that belongs there, with
-placeholder plates and `href: null`. Replace each with a
-real one: a title, a one-line note, a `family` (the rail above the grid is built
-from them), a 1600×1200 image, and a link if the thing was ever
-published. A record with `href: null` renders as a plate with no link
-rather than a dead one, so leaving that field null is a valid answer.
+Bloomkeep, Nashik Tourism, FLOWID, reimagined and Coin Jar are live, in a grid of
+two by two. "Illustration doodles" and "AI experiments" are still in
+`src/data/sideQuests.js` with `hidden: true`, so they are not on the page. To show
+one, give it a real title, note, 1600×1200 cover and link, then delete its
+`hidden` line. `href: null` renders a plate with no link. The filter above the
+grid comes back by itself once there is more than one `family` to choose from.
 
 ---
 

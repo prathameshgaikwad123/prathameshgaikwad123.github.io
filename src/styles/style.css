@@ -2369,18 +2369,14 @@ html:not(.js) .menu__foot { padding-top: clamp(1.25rem, 3vh, 1.75rem); }
 
 .quests {
     grid-column: 1 / -1;
-    margin-top: clamp(2rem, 4vw, 3rem);
+    margin-top: clamp(2.5rem, 5vw, 4rem);
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: clamp(2.5rem, 5vw, 3.5rem) var(--gap);
+    gap: clamp(2.5rem, 5vw, 4rem) var(--gap);
 }
 
 @media (min-width: 40rem) {
     .quests { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-@media (min-width: 62rem) {
-    .quests { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 .quest { min-width: 0; }
@@ -2438,7 +2434,7 @@ html:not(.js) .menu__foot { padding-top: clamp(1.25rem, 3vh, 1.75rem); }
     font-size: var(--t-meta);
     line-height: 1.6;
     color: var(--ink-2);
-    max-width: 36ch;
+    max-width: 44ch;
 }
 
 .quest__go { display: inline-block; transition: transform var(--t-mid) var(--ease); }
@@ -4396,7 +4392,7 @@ img, video { margin-inline: auto; }
 .chart { max-width: 46rem; margin-inline: auto; }
 .quest__note { align-self: start; margin-inline: auto; }
 .sub__head .tag { order: -1; }
-.practice__copy, .quests__lead, .about__lede, .prose p, .case-hero__lead { text-wrap: balance; }
+.practice__copy, .quests__lead, .quest__note, .about__lede, .prose p, .case-hero__lead { text-wrap: balance; }
 
 /* ====== CASE STUDY HERO, DESKTOP ===================================== */
 .breadcrumb svg { margin-inline: 0; }
