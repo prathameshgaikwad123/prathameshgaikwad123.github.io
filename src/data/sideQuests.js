@@ -45,7 +45,7 @@ export const sideQuests = [
         note: 'It started as this site’s loading screen. I liked it too much to let it disappear after six seconds, so now you can pour the coins.',
         href: '/play/coin-jar.html',
         cover: plate('04-coin-jar.webp'),
-        alt: 'Gold coins pouring into a glowing glass jar and spilling over its rim, on black.',
+        alt: 'The word Play in italics under an arch of thirteen small gold coins, each caught at a different turn.',
     },
     {
         id: 'illustration',
