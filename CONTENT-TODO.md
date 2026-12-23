@@ -12,27 +12,12 @@ Nothing on this list has been guessed or filled in on your behalf.
 
 ---
 
-## 1. Behance projects — shown as red "Update coming soon" plates
+## 1. Behance projects — done
 
-The Behance rail ships with six labelled placeholders and no real project
-URLs, because a project URL cannot be guessed. Both halves of each record are
-replaced together in `src/data/behance.js`:
-
-| Field | What to write |
-|---|---|
-| `href` | That project's own Behance URL. Until it is replaced every plate points at the profile, which is a link that works but is not the one the plate is offering. |
-| `cover` | A 1600×1200 export saved beside the placeholder in `public/assets/images/behance/`, with the extension changed here. |
-| `title`, `type`, `alt` | The project's real name, its disciplines, and a real description of the image. |
-
-Nothing in the record says anything about the layout. The rail counts the
-plates and the stylesheet sets their width, so a record is only the project.
-Order is the one thing the list still decides, and it is the reading order on
-every screen — and, because the rail wraps, the order the plates come back
-round in.
-
-One thing the export has to know about: the plate is a crop that moves. See
-"A Behance plate is a crop that moves" in ASSETS.md before choosing what to
-export.
+The rail shows six real projects, each linking to its own Behance page. To swap
+one, edit its record in `src/data/behance.js` and save a 1600×1200 cover in
+`public/assets/images/behance/`. The list order is the order on the rail. Read
+"A Behance plate is a crop that moves" in ASSETS.md before cropping a cover.
 
 ---
 
