@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useEnhanced } from '../hooks/dom.js';
-import { MOVING, REPLIES, BAKERY, EMOJI, moving, still, emoji } from '../data/fujiline.js';
+import { MOVING, REPLIES, BAKERY, HOLIDAYS, EMOJI, moving, still, emoji } from '../data/fujiline.js';
 
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -9,9 +9,9 @@ function Sticker({ item, on, ...rest }) {
     return <img src={on ? moving(item.file) : still(item.file)} alt={item.alt} width="440" height="371" decoding="async" {...rest} />;
 }
 
-/* ---------- The eight that act ---------- */
+/* ---------- Eight at a time, moving ---------- */
 
-export function Moving() {
+export function Moving({ items = MOVING, ground }) {
     const ref = useRef(null);
     const enhanced = useEnhanced();
     const [seen, setSeen] = useState(false);
@@ -30,9 +30,9 @@ export function Moving() {
     }, []);
 
     return (
-        <div className="fuji-moving" ref={ref}>
+        <div className={ground ? `fuji-moving fuji-moving--${ground}` : 'fuji-moving'} ref={ref}>
             <ul className="fuji-moving__sheet">
-                {MOVING.map((item) => (
+                {items.map((item) => (
                     <li key={item.file}>
                         <Sticker item={item} on={seen && !paused} loading="lazy" />
                         <span>{item.name}</span>
@@ -54,6 +54,7 @@ const TRAYS = [
     { key: 'moving', name: 'Moods', items: MOVING },
     { key: 'replies', name: 'Everyday', items: REPLIES },
     { key: 'bakery', name: 'Bakery', items: BAKERY },
+    { key: 'holidays', name: 'Holidays', items: HOLIDAYS },
     { key: 'emoji', name: 'Emoji', items: EMOJI },
 ];
 
@@ -73,6 +74,8 @@ export function Chat() {
 
     useEffect(() => {
         setCalm(reduced());
+        /* In December and January the holiday pack is the one left open. */
+        if ([11, 0].includes(new Date().getMonth())) setTray('holidays');
         return () => window.clearTimeout(timer.current);
     }, []);
 

@@ -69,7 +69,7 @@ rest are covers only, and gain a page if and when they gain a case study.
 | `public/assets/images/projects/amanoya-mascot/cover.webp` | 1600 × 1000 | 16:10 | The project's cover, when `tile` is not set |
 | `public/assets/images/projects/amanoya-mascot/stickers/*.webp` | about 600 wide, transparent | — | Case study. Cut from the pose sheets (four poses to a sheet) with a white die-cut edge, so they need a coloured ground |
 | `public/assets/images/projects/amanoya-mascot/motion/*.mp4`, `*.webp` | 960 × 540 | 16:9 | Case study. Six silent logo loops, each under 400 KB, and a poster for each |
-| `public/assets/images/projects/amanoya-mascot/line/*.webp`, `*-still.webp` | 440 × 371, transparent | — | Case study. The 24 animated chat stickers and a still of each one's first frame. The animated files are 0.3–0.8 MB, so eight load as the section nears and the rest only when sent in the chat |
+| `public/assets/images/projects/amanoya-mascot/line/*.webp`, `*-still.webp` | 440 × 371, transparent | — | Case study. The 32 animated chat stickers and a still of each one's first frame. The animated files are 0.3–0.8 MB, so eight load as the section nears and the rest only when sent in the chat |
 | `public/assets/images/projects/amanoya-mascot/emoji/*.webp` | 180 × 180, transparent | 1:1 | Case study. Sixteen emoji for the chat |
 | `public/assets/amanoya-mascot-og.jpg` | 1200 × 630 | — | The Amanoya page's social card |
 | `public/assets/images/projects/flowid-collateral/cover.*` | 1600 × 1000 | 16:10 | Home |

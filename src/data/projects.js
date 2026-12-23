@@ -131,7 +131,7 @@ export const projects = [
             ['Client', 'Amanoya, a bakery near Mount Fuji'],
             ['Location', 'Japan'],
             ['Role', 'Mascot concept and character design'],
-            ['Deliverables', '112 poses \u00b7 24 animated chat stickers \u00b7 16 emoji \u00b7 Logo animations'],
+            ['Deliverables', '112 poses \u00b7 32 animated chat stickers \u00b7 16 emoji \u00b7 Logo animations'],
         ],
         next: {
             href: '../index.html#work',

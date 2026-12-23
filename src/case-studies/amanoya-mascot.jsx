@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Zoomable } from '../components/Lightbox.jsx';
 import { useEnhanced } from '../hooks/dom.js';
 import { Chat, Moving } from './amanoya-line.jsx';
+import { HOLIDAYS } from '../data/fujiline.js';
 import { MOODS, PARTS, SEASONS, GROUPS, CLIPS, sticker, clip } from '../data/fujisan.js';
 
 /* ---------- The stage: one Fuji-san, and it reacts when poked ---------- */
@@ -235,6 +236,7 @@ export default function blocks(project, onZoom) {
         { key: 'year', label: 'A Year with Fuji-san', wide: true, body: <Seasons onZoom={onZoom} /> },
         { key: 'stickers', label: 'The Stickers', wide: true, body: <Wall onZoom={onZoom} /> },
         { key: 'moving', label: 'The Stickers, Animated', wide: true, body: <Moving /> },
+        { key: 'holidays', label: 'Christmas and New Year', wide: true, body: <Moving items={HOLIDAYS} ground="pine" /> },
         { key: 'chat', label: 'Chat with Fuji-san', wide: true, body: <Chat /> },
         {
             key: 'motion',
