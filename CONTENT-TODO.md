@@ -40,6 +40,9 @@ Seven projects are in `src/data/projects.js`, and all seven have a case study pa
 stickers, what Fuji-san says when poked, and the four notes on how the cake maps
 to the mountain were written from the pictures, not from a brief. They are all in
 `src/data/fujisan.js`. The role and deliverables are on the project's record.
+Fuji-san's answers in the chat, and the Japanese on the stickers with its English
+meaning, are in `src/data/fujiline.js`. Ask a native reader to check the Japanese
+before the set is offered on LINE.
 
 **FotoLib Kyoto, Kuwahara Lab and the VOEPL pages are now captured from the live
 sites** (Nov 2026), at 3× for the phone-width FotoLib crops and 1440 px for

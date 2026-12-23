@@ -5057,3 +5057,83 @@ html:has(> .coinjar-page) { overflow: hidden; scrollbar-gutter: auto; }     /* o
 
 .fuji-clip__media button svg { width: 0.875rem; height: 0.875rem; fill: currentColor; }
 .fuji-clip figcaption { margin-top: 0.75rem; font-size: var(--t-small); line-height: 1.5; }
+
+/* --- The animated stickers --- */
+.fuji-moving { padding: clamp(1.25rem, 3vw, 2.75rem); border-radius: 1.25rem; background: #6B2C91; color: #fff; }
+.fuji-moving__sheet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 0.5rem; }
+.fuji-moving__sheet img { width: 100%; }
+.fuji-moving__sheet span { display: block; font-size: var(--t-small); font-weight: 500; line-height: 1.3; }
+.fuji-moving__hold {
+    min-height: 2.75rem;
+    margin-top: 1.75rem;
+    padding: 0.5rem 1.25rem;
+    border-radius: 2rem;
+    background: rgba(255, 255, 255, 0.16);
+    font-size: var(--t-small);
+    font-weight: 500;
+}
+.fuji-moving__hold:hover { background: rgba(255, 255, 255, 0.28); }
+.fuji-moving button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+@media (min-width: 62rem) { .fuji-moving__sheet { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.75rem 1rem; } }
+
+/* --- The chat --- */
+.fuji-chat { display: grid; gap: var(--gap); align-items: stretch; }
+
+.fuji-chat__phone { display: flex; flex-direction: column; height: 34rem; overflow: hidden; border-radius: 1.25rem; background: #D9C6EA; color: #2B0F40; }
+.fuji-chat__head { width: 100%; display: flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.5rem 1rem; background: #6B2C91; color: #fff; font-weight: 500; }
+.fuji-chat__head img { width: 2.5rem; margin: 0; }
+
+.fuji-chat__log { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0.625rem; padding: 1rem; overflow-y: auto; overscroll-behavior: contain; }
+.fuji-chat__log:focus-visible { outline: 3px solid #6B2C91; outline-offset: -3px; }
+.fuji-chat__line { display: flex; }
+.fuji-chat__line:first-child { margin-top: auto; }
+.fuji-chat__line--you { justify-content: flex-end; }
+.fuji-chat__line p { max-width: 80%; padding: 0.5rem 0.875rem; border-radius: 1.125rem; border-bottom-left-radius: 0.25rem; background: #fff; font-size: var(--t-body); line-height: 1.45; text-align: left; }
+.fuji-chat__line img { width: min(14rem, 66%); margin: 0; }
+.fuji-chat__line .fuji-chat__emoji { width: 5.5rem; }
+
+.fuji-chat__typing { display: flex; gap: 0.3rem; }
+.fuji-chat__typing i { width: 0.45rem; height: 0.45rem; margin-block: 0.5rem; border-radius: 50%; background: #6B2C91; opacity: 0.55; }
+
+.fuji-chat__tray { display: flex; flex-direction: column; padding: 1rem; border: 1px solid var(--rule); border-radius: 1.25rem; }
+.fuji-chat__tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem; margin-bottom: 1rem; }
+.fuji-chat__tabs button { min-height: 2.5rem; padding: 0.375rem 1rem; border-radius: 2rem; color: var(--ink); font-size: var(--t-small); font-weight: 500; }
+.fuji-chat__tabs button:hover { background: #EFE6F6; }
+.fuji-chat__tabs button[aria-pressed="true"] { background: #6B2C91; color: #fff; }
+
+.fuji-chat__keys { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: center; gap: 0.5rem; }
+.fuji-chat__keys--emoji { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.fuji-chat__keys button { width: 100%; height: 100%; padding: 0.5rem; border-radius: 1rem; background: #EFE6F6; transition: background-color var(--t-fast) var(--ease-io), transform var(--t-mid) var(--ease); }
+.fuji-chat__keys button:hover { background: #E0CFEE; }
+.fuji-chat__keys button:active { transform: scale(0.95); }
+.fuji-chat__keys img { width: 100%; }
+.fuji-chat__keys span { display: block; margin-top: 0.25rem; color: #3A1656; font-size: var(--t-meta); font-weight: 500; line-height: 1.3; }
+.fuji-chat__tray button:focus-visible { outline: 3px solid #6B2C91; outline-offset: 2px; }
+
+@media (min-width: 62rem) {
+    .fuji-chat { grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); }
+    .fuji-chat__keys { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .fuji-chat__keys--emoji { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+}
+
+/* On a phone the packs are a strip to swipe, so the chat stays in view. */
+@media (max-width: 61.99rem) {
+    .fuji-chat__phone { height: min(27rem, 56svh); }
+    .fuji-chat__tray { padding-inline: 0; overflow: hidden; }
+    .fuji-chat__tabs { flex-wrap: nowrap; gap: 0; }
+    .fuji-chat__tabs button { padding-inline: 0.75rem; }
+    .fuji-chat__keys { display: flex; overflow-x: auto; overscroll-behavior-x: contain; padding: 0.25rem 1rem 0.5rem; }
+    .fuji-chat__keys li { flex: 0 0 8rem; }
+    .fuji-chat__keys--emoji li { flex-basis: 5rem; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .fuji-chat__line { animation: fuji-say 0.35s var(--ease); }
+    .fuji-chat__line--you { transform-origin: 100% 100%; }
+    .fuji-chat__line--fuji { transform-origin: 0 100%; }
+    .fuji-chat__typing i { animation: fuji-type 0.9s infinite ease-in-out; }
+    .fuji-chat__typing i:nth-child(2) { animation-delay: 0.15s; }
+    .fuji-chat__typing i:nth-child(3) { animation-delay: 0.3s; }
+}
+@keyframes fuji-say { from { opacity: 0; transform: scale(0.85); } }
+@keyframes fuji-type { 40% { transform: translateY(-0.25rem); opacity: 1; } }
