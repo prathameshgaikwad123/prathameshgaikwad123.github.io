@@ -115,7 +115,7 @@ function layout() {
   W = host.clientWidth || innerWidth; H = host.clientHeight || innerHeight;
   const portrait = W < H * 0.8;
   S = portrait ? Math.min(0.17 * W / 190, 0.15 * H / 150) : 0.095 * H / 150;       // a small jar in a big black space
-  if (play) S = portrait ? Math.min(.5 * W / 190, .3 * H / 150) : .27 * H / 150;      // the toy is the page, so its jar is much bigger
+  if (play) S = portrait ? clamp(W / 800, .42, .8) : .27 * H / 150;      // the toy is the page, so its jar is bigger; on a phone, the size Gravity Jar has there
   OX = W / 2 - CX * S;
   /* the coin and effect canvases only cover a strip around the jar, not the whole screen, and their
      resolution is capped by total pixels — a big monitor must not mean a big per-frame clear */
@@ -123,7 +123,7 @@ function layout() {
   DPR = Math.max(1, Math.min(devicePixelRatio || 1, DPRCAP, Math.sqrt((lite ? 1.2e6 : 1.7e6) * (play ? 1.7 : 1) / (CW * H))));
   for (const c of [cv, cvfx]) { c.width = Math.round(CW * DPR); c.height = Math.round(H * DPR); c.style.left = CX0 + 'px'; c.style.width = CW + 'px'; c.style.height = H + 'px'; }
   OY = (portrait ? H * 0.72 : H * 0.6) - 335 * S;                                  // lower on a phone, so the coins have a long way to fall
-  if (play) OY = H * (portrait ? .6 : .56) - 335 * S;
+  if (play) OY = H * (portrait ? .64 : .56) - 335 * S;
   for (const el of jarParts) Object.assign(el.style, { left: OX + 'px', top: OY + 'px', width: SW * S + 'px', height: SH * S + 'px' });
   Object.assign(rimGlowEl.style, { left: OX + (CX - 98) * S + 'px', top: OY + (RIM - 20) * S + 'px', width: 196 * S + 'px', height: 44 * S + 'px' });
   const pw = 600 * S, ph = 420 * S;
