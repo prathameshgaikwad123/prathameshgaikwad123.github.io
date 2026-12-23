@@ -39,7 +39,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 
 export function createGame(host, on = {}) {
-    let W = 0, H = 0, S = 1, DPR = 1;
+    let W = 0, H = 0, S = 1, DPR = 1, brisk = 1;
     let dead = false, running = false, raf = 0, last = 0, acc = 0;
     let room = ROOMS[0], roomNo = 0;
     let edge = { l: 0, r: 0, t: 0, b: 0 };         // the room's walls
@@ -85,6 +85,8 @@ export function createGame(host, on = {}) {
     function layout() {
         W = host.clientWidth; H = host.clientHeight;
         S = clamp(0.3 + Math.sqrt(W * H) / 1900, 0.58, 1.4);              // a small jar in a big black room, as in the preloader
+        if (W < 768 && H > W) S = clamp(W / 800, 0.42, 0.8);                // further back still on a phone held upright
+        brisk = clamp(0.6 / S, 1, 1.35);                                    // and the longer way to fall is made up in speed
         DPR = Math.max(1, Math.min(devicePixelRatio || 1, 2, Math.sqrt((low ? 1.8e6 : 4.2e6) / (W * H))));
         for (const k of [cv, cvx]) { k.width = Math.round(W * DPR); k.height = Math.round(H * DPR); }
         const hw = W / 2 / S, hh = H / 2 / S;
@@ -92,7 +94,7 @@ export function createGame(host, on = {}) {
         const inV = clamp(hh * 0.3, 74, 150), inH = clamp(hw * 0.2, 34, 150);
         edge = { l: -hw + 4, r: hw - 4, t: -hh + 4, b: hh - 4 };
         /* on a narrow screen the room's name sits under the table instead of beside it */
-        if (room.turn === 0) edge.b = hh - (W < 768 ? Math.max(inV, 182 / S) : inV); if (room.turn === 2) edge.t = -hh + inV;
+        if (room.turn === 0) edge.b = hh - (W < 768 ? Math.max(inV, 182 / S) : inV); if (room.turn === 2) edge.t = -hh + (W < 768 ? Math.max(inV, 112 / S) : inV);
         if (room.turn === 1) edge.l = -hw + inH; if (room.turn === 3) edge.r = hw - inH;
         jar.a = room.turn * Math.PI / 2; jar.c = Math.round(Math.cos(jar.a)); jar.s = Math.round(Math.sin(jar.a));
         const d = BASE;
@@ -198,12 +200,13 @@ export function createGame(host, on = {}) {
                 /* a breath of help at the mouth: a coin that is nearly over it is drawn to the middle */
                 if (q.y < MOUTH + 10 && q.y > MOUTH - 85 && Math.abs(q.x) < HALF + 14) { const pull = clamp(-q.x / 60, -1, 1) * 0.42; ax += pull * jar.c; ay += pull * jar.s; }
             }
-            b.force.x += b.mass * PULL * ax; b.force.y += b.mass * PULL * ay;
+            b.force.x += b.mass * PULL * brisk * ax; b.force.y += b.mass * PULL * brisk * ay;
         }
         Engine.update(engine, STEP * 1000);
         for (const coin of coins) {
             const b = coin.body, v = Math.hypot(b.velocity.x, b.velocity.y);
-            if (v > FASTEST) Body.setVelocity(b, { x: b.velocity.x * FASTEST / v, y: b.velocity.y * FASTEST / v });
+            const top = FASTEST * brisk;
+            if (v > top) Body.setVelocity(b, { x: b.velocity.x * top / v, y: b.velocity.y * top / v });
             const q = toJar(b.position.x, b.position.y);
             if (!coin.kept && Math.abs(q.x) < HALF && q.y > MOUTH + 16 && q.y < BASE + 10) keep(coin);
             /* nothing may ever be lost: a coin squeezed out of the room comes back into it */
