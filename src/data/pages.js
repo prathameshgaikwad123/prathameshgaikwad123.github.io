@@ -1,6 +1,6 @@
 
 
-const slugs = ['voepl-website', 'gem-opalus-identity', 'flowid-collateral', 'wordpress-japan', 'nft-projects', 'ai-video'];
+const slugs = ['voepl-website', 'gem-opalus-identity', 'amanoya-mascot', 'flowid-collateral', 'wordpress-japan', 'nft-projects', 'ai-video'];
 
 export const PAGES = [
     { id: 'home', file: 'index.html', kind: 'home' },

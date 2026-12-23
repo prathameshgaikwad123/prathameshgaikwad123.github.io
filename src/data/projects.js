@@ -115,10 +115,30 @@ export const projects = [
         summary:
             'Designed and developed a mascot concept, contributing to the brand\u2019s ' +
             'visual identity and character development.',
-        cover: cdn('v1789371082/4_dtll6y.png'),
+        go: 'Meet Fuji-san',
+        cover: img('amanoya-mascot', 'cover.webp'),
         tile: img('amanoya-mascot', 'tile.webp'),
-        coverAlt: 'Cover image for the Amanoya mascot creation project.',
-        href: null,
+        coverAlt: 'Fuji-san, the Amanoya mascot: a smiling sponge cake shaped like Mount Fuji.',
+        href: 'work/amanoya-mascot.html',
+
+        caseTitle: 'Amanoya',
+        caseCategory: 'Mascot Design',
+        caseCover: false,
+        lead:
+            'Amanoya is a bakery in Japan, close to Mount Fuji. Its mascot is both: ' +
+            'Fuji-san, a sponge cake in the shape of the mountain.',
+        facts: [
+            ['Client', 'Amanoya, a bakery near Mount Fuji'],
+            ['Location', 'Japan'],
+            ['Role', 'Mascot concept and character design'],
+            ['Deliverables', '112 poses \u00b7 24 animated chat stickers \u00b7 16 emoji \u00b7 Logo animations'],
+        ],
+        next: {
+            href: '../index.html#work',
+            title: 'Back to Selected Work',
+            aria: 'Back to Selected Work',
+            back: true,
+        },
     },
 
     {
