@@ -23,7 +23,7 @@ one, edit its record in `src/data/behance.js` and save a 1600×1200 cover in
 
 ## 1b. Side quests — shown as red "In the making" plates
 
-Bloomkeep and Nashik Tourism are real. The other four records in
+Bloomkeep, Nashik Tourism and FLOWID, reimagined are real. The other three records in
 `src/data/sideQuests.js` describe the *kind* of thing that belongs there, with
 placeholder plates and `href: null`. Replace each with a
 real one: a title, a one-line note, a `family` (the rail above the grid is built
