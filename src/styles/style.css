@@ -4206,7 +4206,7 @@ img, video { margin-inline: auto; }
 
 /* Hidden on phones, where the menu button is always in reach and the
    two-column row stays as it is. */
-.contact__nav, .contact__giant, .contact__copy, .contact__where { display: none; }
+.contact__nav, .contact__copy, .contact__where { display: none; }
 .contact__links .contact__bee { display: none; }
 .contact__cols > .contact__feet { grid-column: 1 / -1 !important; }
 .contact__feet .presence { margin-top: 0.25rem; }
@@ -4218,6 +4218,9 @@ img, video { margin-inline: auto; }
 
 /* ====== DESKTOP FOOTER ============================================== */
 @media (min-width: 48em) {
+
+    /* The page ends soon after the footer line. */
+    #contact.close { padding-bottom: clamp(2rem, 3vw, 3rem); }
 
     /* Top: statement and email on the left, the shelf on the right, a
        hairline between. */
@@ -4252,20 +4255,6 @@ img, video { margin-inline: auto; }
     .contact__where-place { padding-right: 1.25rem; margin-right: 1.25rem; border-right: 1px solid var(--rule); }
     .contact__dot { width: 0.4375rem; height: 0.4375rem; border-radius: 50%; background: #1FA463; box-shadow: 0 0 0 0 rgba(31,164,99,0.5); animation: contact-ping 2.4s ease-out infinite; }
     .contact__foot-end { display: flex; align-items: center; gap: 1.5rem; }
-
-    /* The name, set huge and fading out into the page edge. */
-    .contact__giant {
-        display: block; grid-column: 1 / -1; container-type: inline-size;
-        margin-top: clamp(1.5rem, 3vw, 2.5rem); overflow: hidden;
-        user-select: none;
-    }
-    .contact__giant span {
-        display: block; white-space: nowrap; font-family: var(--font-display); font-weight: 500;
-        font-size: calc(100cqw / 8.95); line-height: 0.82; height: 0.6em; overflow: hidden; letter-spacing: -0.055em;
-        background-image: linear-gradient(to bottom, var(--rule) 15%, transparent 92%);
-        -webkit-background-clip: text; background-clip: text; color: transparent;
-        -webkit-text-fill-color: transparent;
-    }
 }
 
 @keyframes contact-ping {
@@ -4277,14 +4266,12 @@ img, video { margin-inline: auto; }
 
 @media (min-width: 48em) {
     .close__type > .grid > .contact__cols,
-    .close__type > .grid > .contact__foot,
-    .close__type > .grid > .contact__giant { justify-self: stretch !important; width: 100%; max-width: none; margin-inline: 0; }
+    .close__type > .grid > .contact__foot { justify-self: stretch !important; width: 100%; max-width: none; margin-inline: 0; }
 }
 
 @media (min-width: 48em) {
     .close__type > .grid > .contact__foot { justify-content: space-between !important; text-align: left; }
 }
-@media (min-width: 48em) { .contact__giant span { margin-left: -0.045em; } }
 
 
 /* ====== DESKTOP FOOTER: STRIP ======================================= */

@@ -11,7 +11,8 @@ export default function closePanel({ gsap, mm, root, CONDITIONS, SCRUB }) {
         const trigger = {
             trigger: root,
             start: 'top bottom',
-            end: root.getAttribute('data-close-end') || 'top 30%',
+            /* Clamped, so it still finishes when the page ends before the panel gets that high. */
+            end: root.getAttribute('data-close-end') || 'clamp(top 30%)',
             scrub: SCRUB,
         };
 
