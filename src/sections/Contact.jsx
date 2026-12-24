@@ -173,10 +173,6 @@ export default function Contact() {
                             <BackToTop />
                         </div>
                     </footer>
-
-                    <div className="contact__giant" aria-hidden="true">
-                        <span>{SITE.name}</span>
-                    </div>
                 </div>
             </div>
         </section>
