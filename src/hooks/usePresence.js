@@ -61,7 +61,7 @@ export default function usePresence() {
             if (res.status === 404) {
                 console.info(
                     `presence: nothing is serving ${ENDPOINT}. This build is hosted somewhere `
-                    + 'that cannot run a function; see the Deployment section of the README.',
+                    + 'that cannot run a function; see the Deployment section of HOW-IT-WORKS.md.',
                 );
                 return;
             }
