@@ -236,11 +236,11 @@ where it can. Three lines, and each of them is load-bearing:
   is the client bundle without the SSR pass or the prerender step behind it.
   The published pages would arrive as an empty mount point.
 - `outputDirectory` — the same value the preset would infer, written down.
-- `cleanUrls: false` — the default, written down because it is the setting
-  most likely to be flipped by someone who has not read this. Turning it on
-  redirects `/work/<slug>.html` to `/work/<slug>`, which invalidates every
-  page's own canonical, every `<loc>` in `sitemap.xml` and every inbound
-  link at once.
+- `cleanUrls: true` — pages are linked without `.html`, as `/work/<slug>`.
+  GitHub Pages answers that address on its own; Vercel needs this setting,
+  which also redirects the old `/work/<slug>.html` links, the résumé's among
+  them. Every canonical, `og:url` and `<loc>` in `sitemap.xml` is written
+  without the extension, so a new page should be too.
 
 The two arrangements that work, and what each needs:
 

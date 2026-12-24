@@ -21,7 +21,7 @@ import closePanel from './animations/closePanel.js';
 
 const FIGURE_SIZES = '(min-width: 92rem) 1344px, 92vw';
 
-const HOME = '../index.html';
+const HOME = '/';
 
 function useHandover() {
     useEffect(() => {

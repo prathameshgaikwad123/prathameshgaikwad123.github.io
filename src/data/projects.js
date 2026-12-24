@@ -22,7 +22,7 @@ export const projects = [
         tile: img('voepl-website', 'tile.webp'),
         coverAlt: 'Cover image for the VOEPL corporate website case study.',
 
-        href: 'work/voepl-website.html',
+        href: 'work/voepl-website',
         /* The case study page. */
         lead:
             'The corporate website of an Indian OEM/ODM electronics manufacturer, ' +
@@ -49,7 +49,7 @@ export const projects = [
         ],
 
         next: {
-            href: '../index.html#contact',
+            href: '/#contact',
             label: 'Next',
             title: 'Open to Opportunities — get in touch',
             aria: 'Continue',
@@ -69,7 +69,7 @@ export const projects = [
         tile: img('gem-opalus-identity', 'tile.webp'),
         coverAlt: 'Cover image for the Gem Opalus logo and brand identity project.',
         go: 'View the project',
-        href: 'work/gem-opalus-identity.html',
+        href: 'work/gem-opalus-identity',
 
         caseTitle: 'Gem Opalus',
         caseCategory: 'Logo Design & Brand Identity',
@@ -99,7 +99,7 @@ export const projects = [
         ],
         /* The way out is the way in: back to the strip this came from. */
         next: {
-            href: '../index.html#work',
+            href: '/#work',
             title: 'Back to Selected Work',
             aria: 'Back to Selected Work',
             back: true,
@@ -119,7 +119,7 @@ export const projects = [
         cover: img('amanoya-mascot', 'cover.webp'),
         tile: img('amanoya-mascot', 'tile.webp'),
         coverAlt: 'Fuji-san, the Amanoya mascot: a smiling sponge cake shaped like Mount Fuji.',
-        href: 'work/amanoya-mascot.html',
+        href: 'work/amanoya-mascot',
 
         caseTitle: 'Amanoya',
         caseCategory: 'Mascot Design',
@@ -134,7 +134,7 @@ export const projects = [
             ['Deliverables', '112 poses \u00b7 32 animated chat stickers \u00b7 16 emoji \u00b7 Logo animations'],
         ],
         next: {
-            href: '../index.html#work',
+            href: '/#work',
             title: 'Back to Selected Work',
             aria: 'Back to Selected Work',
             back: true,
@@ -156,7 +156,7 @@ export const projects = [
         cover: cdn('v1790314212/Flowid_banner_csf5vg.jpg'),
         tile: img('flowid-collateral', 'tile.webp'),
         coverAlt: 'The FLOWID exhibition banner artwork.',
-        href: 'work/flowid-collateral.html',
+        href: 'work/flowid-collateral',
 
         caseTitle: 'FLOWID',
         caseCategory: 'Brochure & Banner Design',
@@ -206,7 +206,7 @@ export const projects = [
         ],
 
         next: {
-            href: '../index.html#work',
+            href: '/#work',
             title: 'Back to Selected Work',
             aria: 'Back to Selected Work',
             back: true,
@@ -230,7 +230,7 @@ export const projects = [
         coverAlt:
             'Three websites for clients in Japan: the Horita DM Clinic home page at desktop ' +
             'width and on a phone, beside the top of the FotoLib Kyoto page.',
-        href: 'work/wordpress-japan.html',
+        href: 'work/wordpress-japan',
 
         caseTitle: 'WordPress Websites \u2014 Japan',
         caseCategory: 'WordPress Development',
@@ -290,7 +290,7 @@ export const projects = [
         },
         /* The way out is the way in: back to the strip this came from. */
         next: {
-            href: '../index.html#work',
+            href: '/#work',
             title: 'Back to Selected Work',
             aria: 'Back to Selected Work',
             back: true,
@@ -313,7 +313,7 @@ export const projects = [
         coverAlt:
             'Dino The Diamond: a pink, crystal-headed creature with large dark eyes, three ' +
             'small flying saucers circling its head and a green gem at its feet.',
-        href: 'work/nft-projects.html',
+        href: 'work/nft-projects',
 
         caseTitle: 'Dino The Diamond',
         caseCategory: 'NFT Project',
@@ -343,7 +343,7 @@ export const projects = [
         ],
         /* The way out is the way in: back to the strip this came from. */
         next: {
-            href: '../index.html#work',
+            href: '/#work',
             title: 'Back to Selected Work',
             aria: 'Back to Selected Work',
             back: true,
@@ -364,7 +364,7 @@ export const projects = [
         carousel: false,
         cover: cdn('v1789371083/7_kwczeb.png'),
         coverAlt: 'Cover image for the AI-assisted video creation work.',
-        href: 'work/ai-video.html',
+        href: 'work/ai-video',
 
         /* The case study page. The blocks are src/case-studies/ai-video.jsx. */
         caseTitle: 'AI-Assisted Video for the HSE Department',
@@ -388,7 +388,7 @@ export const projects = [
 
         /* The way out is the way in: back to the strip this came from. */
         next: {
-            href: '../index.html#work',
+            href: '/#work',
             title: 'Back to Selected Work',
             aria: 'Back to Selected Work',
             back: true,
