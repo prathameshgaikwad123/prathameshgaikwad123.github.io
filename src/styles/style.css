@@ -56,6 +56,28 @@
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* Zen Maru Gothic medium, cut to the Japanese Amanoya page's characters by
+   scripts/subset-ja-font.py (SIL OFL 1.1) */
+@font-face {
+    font-family: 'Zen Maru Gothic';
+    font-style: normal;
+    font-weight: 400 500;
+    font-display: swap;
+    src: url('../fonts/zen-maru-gothic-500-ja.woff2') format('woff2');
+    unicode-range: U+2026, U+3000-30FF, U+4E00-9FFF, U+FF00-FFEF;
+}
+
+/* Zen Maru Gothic bold, cut to the Japanese Amanoya page's characters by
+   scripts/subset-ja-font.py (SIL OFL 1.1) */
+@font-face {
+    font-family: 'Zen Maru Gothic';
+    font-style: normal;
+    font-weight: 600 700;
+    font-display: swap;
+    src: url('../fonts/zen-maru-gothic-700-ja.woff2') format('woff2');
+    unicode-range: U+2026, U+3000-30FF, U+4E00-9FFF, U+FF00-FFEF;
+}
+
 /* ====== 1. TOKENS =================================================== */
 
 :root {
@@ -424,13 +446,26 @@ em { font-style: italic; }
     background: var(--rule);
 }
 
-/* A sub-block inside a band: same rules, smaller step. */
+/* A sub-block inside a band: the same edge-to-edge rule, smaller step. */
 .sub {
+    position: relative;
     grid-column: 1 / -1;
     margin-top: clamp(3rem, 7vw, 6rem);
     padding-top: clamp(1.25rem, 2.5vw, 2rem);
-    border-top: 1px solid var(--ink);
 }
+
+.sub::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: calc(50% - 50vw);
+    width: 100vw;
+    height: 1px;
+    background: var(--rule);
+}
+
+/* 100vw counts the scrollbar, so the rule is trimmed at the band's edge. */
+#about.band { overflow-x: clip; }
 
 .sub__head {
     display: flex;
@@ -2799,6 +2834,18 @@ button.shelf__vol { cursor: pointer; }
 
 .case-hero { padding-block: clamp(2rem, 6vh, 4.5rem) clamp(1.5rem, 4vw, 2.5rem); }
 
+.case-hero__bar { display: flex; justify-content: space-between; align-items: flex-start; }
+
+/* The other language: as quiet as the breadcrumb it sits across from. */
+.case-lang {
+    font-size: var(--t-meta);
+    font-weight: 500;
+    color: var(--ink-3);
+    transition: color var(--t-fast) var(--ease-io);
+}
+
+.case-lang:hover { color: var(--ink); }
+
 .breadcrumb {
     display: inline-flex;
     align-items: center;
@@ -2872,6 +2919,7 @@ button.shelf__vol { cursor: pointer; }
     }
 
     .case-hero > .breadcrumb,
+    .case-hero__bar,
     .case-hero__category,
     .case-facts { grid-column: 1 / -1; }
 
@@ -3904,6 +3952,9 @@ html:not(.js) .gem-reel__ctl { display: none; }
         margin-bottom: calc(clamp(1.75rem, 4vw, 3rem) - 0.8125rem);
     }
 
+    /* A thumb-sized target round a small word, with no change to the row. */
+    .case-lang { padding: 0.8125rem 0.75rem; margin: -0.8125rem -0.75rem; }
+
     /* The rhythm the gap was keeping is now kept by the rows
        themselves, so it is spent rather than added to. */
     .contact__links { gap: 0; }
@@ -3937,6 +3988,7 @@ html:not(.js) .gem-reel__ctl { display: none; }
     .glass__cell img { border: 1px solid CanvasText; }
 
     .band + .band::before,
+    .sub::before,
     .progress__fill { background: CanvasText; }
 
     /* A blend has nothing to blend with once the palette is flattened,
@@ -5177,3 +5229,41 @@ html:has(> .coinjar-page) { overflow: hidden; scrollbar-gutter: auto; }     /* o
 }
 @keyframes fuji-say { from { opacity: 0; transform: scale(0.85); } }
 @keyframes fuji-type { 40% { transform: translateY(-0.25rem); opacity: 1; } }
+
+/* ====== IN JAPANESE ================================================== */
+/* The same layout, set for Japanese: a rounded face to go with the cake,
+   more air between the lines, nothing tracked in, and lines that break
+   between phrases (Chrome) and never before a small kana or a full stop. */
+
+:root:lang(ja) {
+    --font-display: 'Zen Maru Gothic', 'Google Sans', 'Hiragino Maru Gothic ProN',
+                    'Hiragino Sans', 'Yu Gothic', Meiryo, sans-serif;
+}
+
+body:lang(ja) {
+    line-break: strict;
+    word-break: auto-phrase;
+    text-autospace: normal;
+}
+
+:lang(ja) :is(.case-hero__title, .case-hero__lead, .case-next__title, .fuji-stage__say, .case-block__body h3) { letter-spacing: 0; }
+:lang(ja) .case-hero__lead { font-size: clamp(1rem, 1.15vw, 1.125rem); line-height: 1.95; }
+:lang(ja) .case-facts__val { line-height: 1.75; }
+:lang(ja) .case-next__title { font-size: clamp(1.375rem, 3vw, 2.375rem); line-height: 1.4; }
+:lang(ja) :is(.breadcrumb, .case-hero__cat, .case-facts__key, .case-block__label) { font-size: var(--t-meta); letter-spacing: 0.04em; }
+
+:lang(ja) .fuji-stage__say { font-size: clamp(1.25rem, 2.2vw, 2rem); line-height: 1.5; }
+:lang(ja) .fuji-parts__list p { line-height: 1.8; }
+:lang(ja) .fuji-chat__line p { line-height: 1.6; }
+
+/* The occasion runs down the right of each season, opposite its kanji. */
+:lang(ja) .fuji-year__kanji { font-family: var(--font-display); }
+:lang(ja) .fuji-year__season h3 {
+    position: absolute;
+    top: 1.5rem;
+    right: 1.5rem;
+    writing-mode: vertical-rl;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    line-height: 1;
+}

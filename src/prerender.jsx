@@ -7,6 +7,7 @@ import NotFound from './NotFound.jsx';
 import CoinJar from './CoinJar.jsx';
 import CoinArch from './CoinArch.jsx';
 import GravityJar from './GravityJar.jsx';
+import AmanoyaJa from './AmanoyaJa.jsx';
 
 export function render(page) {
     if (page.kind === 'home') return renderToString(<StrictMode><App /></StrictMode>);
@@ -14,6 +15,7 @@ export function render(page) {
     if (page.kind === 'coinjar') return renderToString(<StrictMode><CoinJar /></StrictMode>);
     if (page.kind === 'coinarch') return renderToString(<StrictMode><CoinArch /></StrictMode>);
     if (page.kind === 'gravityjar') return renderToString(<StrictMode><GravityJar /></StrictMode>);
+    if (page.kind === 'amanoya-ja') return renderToString(<StrictMode><AmanoyaJa /></StrictMode>);
     return renderToString(
         <StrictMode>
             <CaseStudy slug={page.slug} />

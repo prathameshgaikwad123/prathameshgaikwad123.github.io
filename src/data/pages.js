@@ -10,4 +10,5 @@ export const PAGES = [
     { id: 'play/coin-arch', file: 'play/coin-arch.html', kind: 'coinarch' },
     { id: 'play/gravity-jar', file: 'play/gravity-jar.html', kind: 'gravityjar' },
     ...slugs.map((slug) => ({ id: `work/${slug}`, file: `work/${slug}.html`, kind: 'case', slug })),
+    { id: 'work/amanoya-mascot-ja', file: 'work/amanoya-mascot-ja.html', kind: 'amanoya-ja' },
 ];

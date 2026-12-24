@@ -1,8 +1,10 @@
 import { SITE } from '../data/site.js';
 import useSaying from '../hooks/useSaying.js';
+import { useT } from '../i18n.js';
 
 export default function Navigation({ home, menuOpen = false, onMenuToggle, menuButtonRef }) {
     const say = useSaying();
+    const t = useT();
 
     return (
         <header className="masthead" id="masthead">
@@ -38,14 +40,14 @@ export default function Navigation({ home, menuOpen = false, onMenuToggle, menuB
                     type="button"
                     aria-expanded={menuOpen}
                     aria-controls="menu"
-                    aria-label={menuOpen ? 'Close the menu' : 'Open the menu'}
+                    aria-label={t(menuOpen ? 'Close the menu' : 'Open the menu')}
                     onClick={onMenuToggle}
                     ref={menuButtonRef}
                     data-menu-toggle=""
                 >
                     <span className="menu-btn__text" aria-hidden="true">
-                        <span className="menu-btn__label">Menu</span>
-                        <span className="menu-btn__label">Close</span>
+                        <span className="menu-btn__label">{t('Menu')}</span>
+                        <span className="menu-btn__label">{t('Close')}</span>
                     </span>
                     <span className="menu-btn__bars" aria-hidden="true">
                         <span className="menu-btn__bar" />

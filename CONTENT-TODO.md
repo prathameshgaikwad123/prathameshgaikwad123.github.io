@@ -44,6 +44,9 @@ to the mountain were written from the pictures, not from a brief. They are all i
 Fuji-san's answers in the chat, and the Japanese on the stickers with its English
 meaning, are in `src/data/fujiline.js`. Ask a native reader to check the Japanese
 before the set is offered on LINE.
+The Japanese page is in `src/data/amanoya.ja.js` and needs a native read before it
+goes live. Two things to ask Amanoya: how the shop's name is written in Japanese
+(it is left as "Amanoya"), and whether the mascot is ふじさん in hiragana.
 The sheep on the 今年もよろしく sticker is the zodiac animal for 2027 only.
 
 **FotoLib Kyoto, Kuwahara Lab and the VOEPL pages are now captured from the live

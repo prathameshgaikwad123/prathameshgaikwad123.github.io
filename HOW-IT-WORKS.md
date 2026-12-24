@@ -59,6 +59,8 @@ The heavy parts load only when they're needed: the wall when you first open the 
 
 **Adding a project?** It needs a record in `src/data/projects.js`, its words in `src/case-studies/`, a slug in `src/data/pages.js`, an HTML file in `work/` and a line in `public/sitemap.xml`. Then see [CONTENT-TODO.md](CONTENT-TODO.md) for what's unfinished and [ASSETS.md](ASSETS.md) for image sizes.
 
+**The Japanese Amanoya page** (`work/amanoya-mascot-ja.html`) is the English page with its words swapped. Every string is in `src/data/amanoya.ja.js`, keyed by the English, and the build warns about any it can't find while writing the page. Its font is cut down to the characters used, so run `scripts/subset-ja-font.py` after adding a new kanji.
+
 ## The footer that counts people
 
 The last lines of the footer say how many people are here now and how many visits there have been. If it's only you, it says *"Just you, for now."*
