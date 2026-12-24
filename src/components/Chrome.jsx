@@ -1,11 +1,12 @@
 import { ArrowUpInline } from './Icons.jsx';
 import Presence from './Presence.jsx';
+import { useT } from '../i18n.js';
 
 /* The small pieces of page furniture that every page shares. */
 
 export const SkipLink = () => (
     <a className="skip-link" href="#main">
-        Skip to content
+        {useT()('Skip to content')}
     </a>
 );
 
@@ -19,7 +20,7 @@ export const Progress = () => (
 
 export const BackToTop = () => (
     <a href="#top">
-        Back to top{' '}
+        {useT()('Back to top')}{' '}
         <ArrowUpInline />
     </a>
 );

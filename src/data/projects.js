@@ -122,6 +122,7 @@ export const projects = [
         href: 'work/amanoya-mascot',
 
         caseTitle: 'Amanoya',
+        inJapanese: true, /* work/amanoya-mascot-ja.html, worded in amanoya.ja.js */
         caseCategory: 'Mascot Design',
         caseCover: false,
         lead:

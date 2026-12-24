@@ -11,6 +11,7 @@ import { ArrowLeft, ArrowRight } from './components/Icons.jsx';
 import { projectBySlug } from './data/projects.js';
 import { cld, responsive } from './data/cloudinary.js';
 import { caseBlocks, caseOpenings } from './case-studies/index.js';
+import { useLang, useT } from './i18n.js';
 
 import useIntro from './hooks/useIntro.js';
 import useMenu from './hooks/useMenu.js';
@@ -57,12 +58,14 @@ function useHandover() {
 }
 
 function Fact({ label, value }) {
+    const t = useT();
+
     return (
         <div className="case-facts__item">
-            <dt className="case-facts__key">{label}</dt>
+            <dt className="case-facts__key">{t(label)}</dt>
             <dd className="case-facts__val">
                 {typeof value === 'string' ? (
-                    value
+                    t(value)
                 ) : value.links ? (
                     value.links.map((link) => (
                         <a
@@ -88,7 +91,24 @@ function Fact({ label, value }) {
     );
 }
 
+/* The one quiet link to the same page in the other language. */
+function LanguageLink({ slug }) {
+    const ja = useLang() === 'ja';
+
+    return (
+        <a
+            className="case-lang"
+            href={ja ? `/work/${slug}` : `/work/${slug}-ja`}
+            lang={ja ? 'en' : 'ja'}
+            hrefLang={ja ? 'en' : 'ja'}
+        >
+            {ja ? 'English' : '日本語'}
+        </a>
+    );
+}
+
 export default function CaseStudy({ slug }) {
+    const t = useT();
     const project = projectBySlug(slug);
     const intro = useIntro();
     const menu = useMenu();
@@ -102,6 +122,13 @@ export default function CaseStudy({ slug }) {
 
     const blocks = caseBlocks[slug](project, setZoomed);
     const Opening = caseOpenings[slug];
+
+    const breadcrumb = (
+        <a className="breadcrumb" href={`${HOME}#work`}>
+            <ArrowLeft />
+            {t('Selected Work')}
+        </a>
+    );
 
     const facts = (
         <dl className="case-facts">
@@ -138,21 +165,23 @@ export default function CaseStudy({ slug }) {
                     <article>
                         {/* ---------- HERO ---------- */}
                         <section className="case-hero shell" id="top" aria-labelledby="case-title">
-                            <a className="breadcrumb" href={`${HOME}#work`}>
-                                <ArrowLeft />
-                                Selected Work
-                            </a>
+                            {project.inJapanese ? (
+                                <div className="case-hero__bar">
+                                    {breadcrumb}
+                                    <LanguageLink slug={slug} />
+                                </div>
+                            ) : breadcrumb}
 
                             <div className="case-hero__category">
                                 <span className="case-hero__no num">{project.no}</span>
-                                <span className="case-hero__cat">{project.caseCategory || project.category}</span>
+                                <span className="case-hero__cat">{t(project.caseCategory || project.category)}</span>
                             </div>
 
                             <h1 className="case-hero__title" id="case-title">
-                                {project.caseTitle || project.title}
+                                {t(project.caseTitle || project.title)}
                             </h1>
 
-                            <p className="lead case-hero__lead">{project.lead}</p>
+                            <p className="lead case-hero__lead">{t(project.lead)}</p>
 
                             {Opening ? null : facts}
                         </section>
@@ -196,7 +225,7 @@ export default function CaseStudy({ slug }) {
                                 return (
                                     <section className="case-block" aria-labelledby={id} key={block.key}>
                                         <h2 className="case-block__label" id={id}>
-                                            {block.label}
+                                            {t(block.label)}
                                         </h2>
                                         <div
                                             className={
@@ -218,7 +247,7 @@ export default function CaseStudy({ slug }) {
                             <div className="close__ground" aria-hidden="true" />
 
                             <div className="shell close__type">
-                                <nav className="case-next" aria-label={project.next.aria || 'Next project'}>
+                                <nav className="case-next" aria-label={t(project.next.aria || 'Next project')}>
 
                                     <a
                                         href={project.next.href}
@@ -228,7 +257,7 @@ export default function CaseStudy({ slug }) {
                                         {project.next.label ? (
                                             <p className="case-next__label">{project.next.label}</p>
                                         ) : null}
-                                        <p className="case-next__title">{project.next.title}</p>
+                                        <p className="case-next__title">{t(project.next.title)}</p>
 
                                         {project.next.cover ? (
                                             <span className="case-next__cover frame">

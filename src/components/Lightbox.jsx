@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useEnhanced } from '../hooks/dom.js';
+import { useT } from '../i18n.js';
 
 const dialogSupported = () =>
     typeof HTMLDialogElement === 'function' && typeof HTMLDialogElement.prototype.showModal === 'function';
 
 export function Zoomable({ src, srcSet, sizes, zoom, alt, width, height, loading, fetchPriority, onZoom }) {
     const enhanced = useEnhanced();
+    const t = useT();
     const ref = useRef(null);
 
     const image = (
@@ -29,7 +31,7 @@ export function Zoomable({ src, srcSet, sizes, zoom, alt, width, height, loading
         <button
             type="button"
             className="zoom-btn"
-            aria-label="Expand image"
+            aria-label={t('Expand image')}
             onClick={(e) => {
                 const img = ref.current;
 
@@ -49,6 +51,7 @@ export default function Lightbox({ item, onClose }) {
     const ref = useRef(null);
     const opener = useRef(null);
     const [ready, setReady] = useState(false);
+    const t = useT();
 
     useEffect(() => setReady(dialogSupported()), []);
 
@@ -107,7 +110,7 @@ export default function Lightbox({ item, onClose }) {
                     className="lightbox__close"
                     onClick={() => ref.current && ref.current.close()}
                 >
-                    Close
+                    {t('Close')}
                 </button>
             </div>
         </dialog>

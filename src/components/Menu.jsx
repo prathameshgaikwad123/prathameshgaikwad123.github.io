@@ -11,6 +11,7 @@ export default function Menu({ base, work, current = null, open, panelRef, onCli
         <nav
             className="menu zone-invert"
             id="menu"
+            lang="en"
             aria-label="Primary"
             ref={panelRef}
             onClick={onClick}
