@@ -1,7 +1,7 @@
 const GAMES = [
-    { id: 'arch', href: '/play/coin-arch.html', label: 'Arch' },
-    { id: 'pour', href: '/play/coin-jar.html', label: 'Pour' },
-    { id: 'gravity', href: '/play/gravity-jar.html', label: 'Gravity' },
+    { id: 'arch', href: '/play/coin-arch', label: 'Arch' },
+    { id: 'pour', href: '/play/coin-jar', label: 'Pour' },
+    { id: 'gravity', href: '/play/gravity-jar', label: 'Gravity' },
 ];
 
 export default function PlayNav({ now }) {

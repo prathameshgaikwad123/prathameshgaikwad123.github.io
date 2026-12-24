@@ -12,7 +12,7 @@ const page = (file) => resolve(root, file);
    base stays "/" and every asset path in the source is already correct.
 
    It is also built as a multi-page app rather than a single-page one. That
-   keeps the published URLs exactly as they are (/work/<slug>.html), needs no
+   keeps the published URLs exactly as they are (/work/<slug>), needs no
    404 rewrite trick on GitHub Pages, and — because navigation between pages
    is still a real document navigation — keeps the cross-document view
    transition on the project covers working. */

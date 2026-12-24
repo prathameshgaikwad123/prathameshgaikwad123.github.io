@@ -80,7 +80,7 @@ export default function GravityJar() {
 
     const total = ROOMS.reduce((s, r, i) => s + (saved.best[i] || 0), 0);
     const share = async () => {
-        const text = `I filled all five Gravity Jars in ${clockOf(total)}.`, url = 'https://prathameshgaikwad123.github.io/play/gravity-jar.html';
+        const text = `I filled all five Gravity Jars in ${clockOf(total)}.`, url = 'https://prathameshgaikwad123.github.io/play/gravity-jar';
         try { if (touch && navigator.share) await navigator.share({ title: 'Gravity Jar', text, url }); else { await navigator.clipboard.writeText(`${text} ${url}`); setShared(true); } } catch (e) { /* closed without sharing */ }
     };
 
