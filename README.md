@@ -3,7 +3,8 @@ prathameshgaikwad123.github.io
 Portfolio of **Prathamesh Gaikwad** — brand and digital designer.
 UI/UX · Web · Brand · Digital Experiences.
 
-Live at <https://prathameshgaikwad123.github.io/>
+Live at <https://prathameshg.vercel.app/>, the main address. The copy at
+<https://prathameshgaikwad123.github.io/> names it as canonical.
 
 ---
 
@@ -248,9 +249,10 @@ The two arrangements that work, and what each needs:
 `UPSTASH_REDIS_REST_TOKEN` in the project's environment variables and
 redeploy — Vercel does not hand new variables to a function that was built
 before them. Nothing else is needed: the pages and `/api/presence` are on
-one origin. If Vercel becomes the site's real home, the canonical URL,
-`og:url`, both JSON-LD `@id`s, `robots.txt` and `sitemap.xml` all name
-`prathameshgaikwad123.github.io` and would have to be rewritten with it.
+one origin. This is the site's main address: the canonical URL, `og:url`,
+the social images, the JSON-LD `@id`s, `robots.txt` and `sitemap.xml` all
+name `prathameshg.vercel.app`, on both hosts. A custom domain would mean
+rewriting all of them.
 
 **Pages here, endpoint on Vercel.** Add `PRESENCE_ALLOWED_ORIGIN` to the
 Vercel project so the function answers this origin, and set the repository
