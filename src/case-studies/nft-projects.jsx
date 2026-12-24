@@ -31,8 +31,8 @@ export default function blocks(project, onZoom) {
             body: (
                 <>
                     <p>
-                        The collection began with this image, which I found and kept as
-                        inspiration. Based on it, we designed 10,000 NFTs with different
+                        The collection began with this image, which I made. Based on it, we
+                        designed 10,000 NFTs with different
                         attributes.
                     </p>
                     <figure className="frame">
