@@ -1,53 +1,53 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://prathameshgaikwad123.github.io/</loc>
-    <lastmod>2026-11-24</lastmod>
+    <loc>https://prathameshg.vercel.app/</loc>
+    <lastmod>2026-12-24</lastmod>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://prathameshgaikwad123.github.io/work/voepl-website</loc>
-    <lastmod>2026-11-24</lastmod>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://prathameshgaikwad123.github.io/work/flowid-collateral</loc>
-    <lastmod>2026-09-25</lastmod>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://prathameshgaikwad123.github.io/work/gem-opalus-identity</loc>
-    <lastmod>2026-11-06</lastmod>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://prathameshgaikwad123.github.io/work/wordpress-japan</loc>
-    <lastmod>2026-11-24</lastmod>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://prathameshgaikwad123.github.io/work/amanoya-mascot</loc>
-    <lastmod>2026-12-23</lastmod>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://prathameshgaikwad123.github.io/work/nft-projects</loc>
+    <loc>https://prathameshg.vercel.app/work/voepl-website</loc>
     <lastmod>2026-12-24</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://prathameshgaikwad123.github.io/play/coin-jar</loc>
-    <lastmod>2026-12-23</lastmod>
+    <loc>https://prathameshg.vercel.app/work/flowid-collateral</loc>
+    <lastmod>2026-12-24</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://prathameshg.vercel.app/work/gem-opalus-identity</loc>
+    <lastmod>2026-12-24</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://prathameshg.vercel.app/work/wordpress-japan</loc>
+    <lastmod>2026-12-24</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://prathameshg.vercel.app/work/amanoya-mascot</loc>
+    <lastmod>2026-12-24</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://prathameshg.vercel.app/work/nft-projects</loc>
+    <lastmod>2026-12-24</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://prathameshg.vercel.app/play/coin-jar</loc>
+    <lastmod>2026-12-24</lastmod>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://prathameshgaikwad123.github.io/play/coin-arch</loc>
-    <lastmod>2026-12-23</lastmod>
+    <loc>https://prathameshg.vercel.app/play/coin-arch</loc>
+    <lastmod>2026-12-24</lastmod>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://prathameshgaikwad123.github.io/play/gravity-jar</loc>
-    <lastmod>2026-12-23</lastmod>
+    <loc>https://prathameshg.vercel.app/play/gravity-jar</loc>
+    <lastmod>2026-12-24</lastmod>
     <priority>0.5</priority>
   </url>
 </urlset>
