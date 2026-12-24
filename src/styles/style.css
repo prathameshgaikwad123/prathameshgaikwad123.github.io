@@ -4219,6 +4219,9 @@ img, video { margin-inline: auto; }
 /* ====== DESKTOP FOOTER ============================================== */
 @media (min-width: 48em) {
 
+    /* The page ends soon after the footer line. */
+    #contact.close { padding-bottom: clamp(2rem, 3vw, 3rem); }
+
     /* Top: statement and email on the left, the shelf on the right, a
        hairline between. */
     .close__type > .grid { align-items: stretch; row-gap: 0; justify-items: stretch; }
