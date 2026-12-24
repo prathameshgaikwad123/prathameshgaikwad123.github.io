@@ -34,7 +34,8 @@ grid comes back by itself once there is more than one `family` to choose from.
 
 ## 2. Case studies for the new carousel projects
 
-Seven projects are in `src/data/projects.js`, and all seven have a case study page.
+Seven projects are in `src/data/projects.js`, and all seven have a case study
+page written. Six are live; `ai-video` is hidden until its videos are ready.
 
 **The Amanoya page's wording needs a read by the owner.** The names on the
 stickers, what Fuji-san says when poked, and the four notes on how the cake maps
@@ -52,12 +53,12 @@ Kuwahara Lab block. If a client redesigns its site, re-capture; the plates live 
 `public/assets/images/projects/wordpress-japan/` and `voepl-website/`.
 
 **The NFT project's cover is a stand-in.** `nft-projects/cover.webp` is the
-Dino The Diamond artwork, the original on its flat grey, with a caption saying the cover is being updated. It was the artwork centred on flat grey (800px square in a
+Dino The Diamond artwork, the original on its flat grey. It was the artwork centred on flat grey (800px square in a
 1600×1000 frame, so the card can crop it to either shape). The page text is
 the owner's own wording, lightly punctuated. Replace the cover with a real
 1600×1000 upload and `cover` on the record with its Cloudinary path.
 
-**The AI-assisted video page is waiting for the videos** (the three slots are a coloured block reading "I'm uploading these soon"). It is not in the home carousel (`carousel: false` on its record); the page is still built and linked from the navigation panel. The page, its facts
+**The AI-assisted video page is hidden until the videos are ready.** It is not built, not in the sitemap, and not in the home carousel (`carousel: false` on its record). To bring it back, add 'ai-video' to `slugs` in `src/data/pages.js` and its `<url>` entry to `public/sitemap.xml`; delete `carousel: false` as well to put it in the carousel. The page, its facts
 and its layout are done; the three video slots are labelled placeholders
 (`data-todo="ai-video-01"` and so on). Upload each video to YouTube (unlisted
 is fine) or Vimeo, then in `src/data/projects.js`, on the `ai-video` record,
