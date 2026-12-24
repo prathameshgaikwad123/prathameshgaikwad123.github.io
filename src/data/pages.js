@@ -1,6 +1,7 @@
 
 
-const slugs = ['voepl-website', 'gem-opalus-identity', 'amanoya-mascot', 'flowid-collateral', 'wordpress-japan', 'nft-projects', 'ai-video'];
+/* 'ai-video' is left out, so its page is not built, until its videos are in: see CONTENT-TODO.md. */
+const slugs = ['voepl-website', 'gem-opalus-identity', 'amanoya-mascot', 'flowid-collateral', 'wordpress-japan', 'nft-projects'];
 
 export const PAGES = [
     { id: 'home', file: 'index.html', kind: 'home' },
