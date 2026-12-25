@@ -85,6 +85,16 @@ export const SFX = (() => {
       for (let i = 0; i < 6; i++) { bell(t, rand(3200, 4600), { gain: (.03 + .03 * e) * (1 - i * .13), decay: .05, ratios: [1, 2.4], amps: [1, .45], pan, send: .15 }); t += gap; gap *= .72; }
     },
     glint() { if (!live() || voices > cap - 4) return; const t = ac.currentTime; bell(t, rand(6800, 9200), { gain: .022, decay: .18, ratios: [1, 1.5], amps: [1, .5], pan: rand(-.5, .5), send: .5 }); },
+    // a coin knocked up once more: each time a note higher
+    charge(n = 1, x = CX) {
+      if (!live()) return; const t = ac.currentTime, f = 587.3 * 2 ** ([0, 2, 4, 7, 9, 12, 14][clamp(n, 1, 7) - 1] / 12), pan = (x - CX) / 260;
+      bell(t, f, { gain: .09 + .008 * n, decay: .42, ratios: [1, 2.01, 3.02, 5.1], amps: [1, .4, .2, .08], pan, send: .3 }); click(t, 4200, .05, .008, pan);
+    },
+    // and home, with what it was worth
+    bank(n = 1, clean = false) {
+      if (!live()) return; const t = ac.currentTime, up = clean ? [0, 4, 7, 12, 16] : [0, 4, 7];
+      up.slice(0, 2 + Math.min(3, Math.ceil(n / 2))).forEach((k, i) => bell(t + i * .055, 784 * 2 ** (k / 12), { gain: .08 + .01 * n, decay: .6 + .08 * n, ratios: [1, 2.01, 3], amps: [1, .3, .12], pan: (i - 1) * .2, send: .5 }));
+    },
     // rising loading hum that follows progress
     humStart() {
       if (!ac || hum) return;

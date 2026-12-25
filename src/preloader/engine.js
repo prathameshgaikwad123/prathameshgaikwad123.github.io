@@ -445,7 +445,7 @@ function render() {
   ctx.globalCompositeOperation = 'source-over';
   for (const c of coins) if (c.state === 'fall') drawFalling(c);
   if (play && play.hero) drawHero(play.hero);
-  if (play && play.air) { play.cold.forEach(drawCold); play.air.forEach(drawAir); }
+  if (play && play.air) { play.air.forEach(drawAir); drawWords(); }
   ctx.globalCompositeOperation = 'lighter';
   for (const p of sparks) {
     const a = 1 - p.life / p.max; ctx.fillStyle = p.blue ? `rgba(120,180,255,${a})` : `rgba(255,214,110,${a})`;
@@ -666,7 +666,7 @@ const playTick = () => {
 const GLASS = { x: 265, y: 250, w: 170, h: 190 };      // where it sits, stage px
 let glassImg = null;
 export function mountJar(hostEl, callbacks = {}, box = false) {
-  const mine = play = { box, n: 0, hero: null, bloom: 0, dim: 0, plan: null, air: [], score: 0, fan: 1, hands: new Map(), level: 1, live: false, lives: LIVES, over: false, knocks: 0, next: [], cold: [], rain: 0, rainAt: 0, top: 0, lean: false, fast: 0, wind: 0, gust: 0, dark: 0, night: 0, nightly: false, named: '', stir: 0, lastWay: '', total: 0, loose: 0, tidy: null, tidyAt: 0, ready: false, fullAt: 0, welcomeAt: 0, wave: 1, count: 0, full: false, lifting: 0, pouring: null, max: 0, calm: matchMedia('(prefers-reduced-motion: reduce)').matches };
+  const mine = play = { box, n: 0, hero: null, bloom: 0, dim: 0, plan: null, air: [], score: 0, fan: 1, hands: new Map(), live: false, late: false, endAt: 0, left: 0, knocks: 0, banked: 0, again: 0, owed: 0, brim: false, words: [], pausedAt: 0, top: 0, lean: false, wind: 0, gust: 0, dark: 0, night: 0, nightly: false, named: '', stir: 0, lastWay: '', total: 0, loose: 0, tidy: null, tidyAt: 0, ready: false, fullAt: 0, welcomeAt: 0, wave: 1, count: 0, full: false, lifting: 0, pouring: null, max: 0, calm: matchMedia('(prefers-reduced-motion: reduce)').matches };
   return import('./assets/glass.webp').then((m) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = m.default; }))
     .then((i) => { glassImg = i; return play === mine ? mountPreloader(hostEl, callbacks) : null; });
 }
@@ -732,7 +732,7 @@ function lay(n) {
     solid(c, x, y, angle); Matter.Sleeping.set(c.body, true); coins.push(c);
   }
   spawned = landed = n;
-  play.hero = null; play.next = []; play.cold = []; play.over = false; if (play.air.length || play.live) { play.air = []; endRound(); } play.plan = null; play.tidy = null; play.loose = 0; play.ready = true; play.lifting = 0; play.fullAt = 0; engine.gravity.y = 1;
+  play.hero = null; play.brim = false; play.owed = 0; if (play.air.length || play.live) { play.air = []; endRound(); } play.plan = null; play.tidy = null; play.loose = 0; play.ready = true; play.lifting = 0; play.fullAt = 0; engine.gravity.y = 1;
   tell(n);
 }
 function tell(n, struck) { play.n = n; cb.onCount && cb.onCount(n, !!struck, play.total); }
@@ -884,14 +884,15 @@ function strike() {
   for (let i = 0; i < (lowFx ? 10 : 22); i++) sparks.push({ x: x + rand(-10, 10), y: y - 6, vx: rand(-130, 130), vy: rand(-330, -90), life: 0, max: rand(.35, .8), r: rand(.8, 2), blue: Math.random() < .35 });
   SFX.tink(1, x, true); c.hit = true; c.lastTink = simT;
   play.total++; tell(play.n + 1, true);
-  if (play.n >= 60) { play.fullAt = simT; celebrate(); }
+  if (play.live) { score(10, x, RIM - 40, '+10'); tellRound(false); }      // left alone, it is worth this much
+  if (play.n >= 60) play.brim = true;
 }
 
 function clockTick(dt) {
   const now = Date.now(), dueIn = () => (play.total + 1) * MINUTE - cb.spent();
   if (play.calm) { if (dueIn() <= 0) settle(minutes()); return; }
   play.night = lerp(play.night, play.dark, 1 - Math.exp(-dt * 2.4)); if (play.night < .002) play.night = 0;
-  play.gust = play.wind * Math.sin(simT * 1.05) * (.75 + .25 * Math.sin(simT * 2.7)) * 210 / S;      // it swings from one side to the other, and the dust goes with it
+  play.gust = play.wind * Math.sin(simT * 1.05) * (.75 + .25 * Math.sin(simT * 2.7)) * (onPage() ? 62 : 210) / S;      // it swings from one side to the other, and the dust goes with it
   if (play.wind) for (const d of dust) { d.x += play.gust * .35 * dt; if (d.x < 60) d.x = 640; else if (d.x > 640) d.x = 60; }
   if (play.night || play.nightly) { play.nightly = play.night > 0; const k = 1 - .9 * play.night; [1, .78, 1, 1].forEach((o, i) => setOp(jarParts[i], o * k)); }
   play.bloom *= Math.exp(-dt * 2.2); if (play.wave < 1) play.wave = Math.min(1, play.wave + dt / 1.1);
@@ -899,9 +900,12 @@ function clockTick(dt) {
   if (play.hero) heroStep(dt, now);
   if (play.air.length) {                                             // in small steps, so that two fast coins cannot jump over each other
     const n = Math.ceil(dt / .011);
-    for (let i = 0; i < n; i++) { for (const a of [...play.air]) airStep(a, dt / n); for (const a of play.cold) coldStep(a, dt / n); clash(now); }
-  } else for (const a of play.cold) coldStep(a, dt);
-  if (play.next.length || play.rain || play.cold.length) roundStep(dt);
+    for (let i = 0; i < n; i++) { for (const a of [...play.air]) airStep(a, dt / n); clash(now); }
+  }
+  if (play.words.length) { for (const w of play.words) w.t += dt; play.words = play.words.filter((w) => w.t < 1.25); }
+  if (play.live) roundStep(dt);
+  if (play.owed && now >= play.owed) { play.owed = 0; play.wave = 0; tell(play.n, true); }
+  if (play.brim && !play.live && !play.hero && !play.air.length && !play.tidy) { play.brim = false; play.fullAt = simT; celebrate(); }
   if (play.tidy) { slide(dt); return; }
   const left = dueIn(), idle = !play.hero && !play.lifting && !play.fullAt;      // asked after the coin has moved: it may just have landed
   if (idle && play.welcomeAt) { if (now >= play.welcomeAt) { play.welcomeAt = 0; send(plan(), now); } }
@@ -921,128 +925,137 @@ function clockTick(dt) {
 
 /* ── coins in the visitor's hands ──
    A tap on the jar, or a flick upwards from it, throws the top coin out, and the next throws another: as many as the
-   minutes have brought, up to MOST at once. In the air each can be knocked up again, or caught, carried and thrown.
-   It is a real throw, with real gravity; only on the way down is each drawn a little towards the mouth of the jar, so
-   they always come home, and now and then one knocks on the rim first. The minutes are untouched by any of this: the
-   coins were theirs already and still are.
+   minutes have brought, up to MOST at once. It is a real throw, with real gravity. The minutes are untouched by any of
+   this: the coins were theirs already and still are.
 
-   On the page it is a game. A coin counts only on its way down (ripe): one cannot be held at the top by drumming on it,
-   and a touch too soon costs a moment in which it cannot be touched. A knock is worth as many points as there are coins
-   in the air, and two more when it comes just above the jar. A coin that gets home costs one of three lives and is
-   thrown again by itself; with the third the round is over. */
-const MOST = 5, LIVES = 3, CLOSE = .24, HOLD = .9;
-const pull = () => clamp(H * 1.02, 250, 960) / S * (play.box === 'page' ? 1.12 : 1) * (1 + play.fast + Math.min(.4, play.knocks * .003));                    // gravity up there: slow enough to play with, in the small box too
-const ceiling = () => (play.top ? (play.top + 20 - OY) / S : play.box === 'page' ? ((W < 768 ? Math.max(H * .19, 168) : Math.max(H * .15, 112)) - OY) / S : -OY / S + 20);      // under the names of the games, so a tap meant for the coin is never one of them
-const wall = () => CW / 2 / S * (play.box === 'page' ? .9 : 1) - 26;                      // on the page they turn back before the sides get dark
+   In the menu it is a toy: a coin can be knocked up again, or caught, carried and thrown, and is always drawn back to
+   the mouth of the jar.
+
+   On the page it is a game of one minute. Every knock doubles what a coin is worth, and makes it faster; it is worth
+   that only once it is in the jar, and it goes where it is sent: touched on its left it goes to the right. At sixty-four
+   it is too hot to touch, so the last knock has to be the right one. The
+   question is always the same, whether to knock it once more. One that comes down beside the jar has lost it all, and
+   hops back in. A round is as long as a minute, so the clock turns once in every one of them, and the minute's own coin
+   can be let in for a little or taken for a lot. */
+const MOST = 5, ROUND = 60000, HOT = 7, MOUTH = 54, SHOULDER = 92;
+const AIM = (heat) => 2.9 + .38 * heat;                                                // how far it goes for how far off its middle it is touched: a hot one is wild
+const onPage = () => play.box === 'page';
+const pull = () => clamp(H * 1.02, 250, 960) / S;                                      // gravity up there: slow enough to play with, in the small box too
+const weight = (a) => pull() * (onPage() ? .95 * (1 + .125 * a.heat) ** 2 : 1);          // a coin worth more comes down faster
+const worth = (a) => (a.heat ? 2 ** (a.heat - 1) : 0);
+const ceiling = () => (play.top ? (play.top + 20 - OY) / S : onPage() ? ((W < 768 ? Math.max(H * .19, 168) : Math.max(H * .15, 112)) - OY) / S : -OY / S + 20);      // under the names of the games, so a tap meant for the coin is never one of them
+const wall = () => CW / 2 / S * (onPage() ? .9 : 1) - 26;                              // on the page they turn back before the sides get dark
+const reach = () => RIM - ceiling();
 const toScene = (px, py) => ({ x: (px - OX) / S, y: (py - OY) / S });
 const aimFor = () => { const r = Math.random(), k = Math.random() < .5 ? -1 : 1; return r < .35 ? { x: CX + k * RIMX, rim: k } : { x: CX + rand(-24, 24), rim: 0 }; };
-const reach = () => RIM - ceiling();
 /* it has had its rise and is coming down: far enough from the top of it, or low enough for there to be no time to lose */
-const ripe = (a) => a.out && a.held === null && a.c.vy > 0 && simT > a.shut && !play.over && (a.c.y - a.apex > reach() * .26 || a.c.y > RIM - reach() * .42);
+const ripe = (a) => a.out && !a.hop && a.held === null && a.c.vy > 0 && simT > a.shut && !play.late && a.heat < HOT && (a.c.y - a.apex > reach() * .26 || a.c.y > RIM - reach() * .42);
+/* how long until it is as low as the rim, and where it will be then */
+const timeTo = (c, g, y = LIP) => { const down = y - c.y; return down <= 0 && c.vy >= 0 ? .02 : Math.max(.02, (-c.vy + Math.sqrt(Math.max(0, c.vy * c.vy + 2 * g * down))) / g); };
+const landing = (a) => { const t = timeTo(a.c, weight(a)); return a.c.x + a.c.vx * t + .5 * play.gust * t * t; };
+
 const tellRound = (over) => {
-  const now = levelAt(play.level).at, next = levelAt(play.level + 1).at;
-  if (cb.onRound) cb.onRound({ score: play.score, up: play.air.length, over, lives: play.lives, level: play.level, name: play.named, way: (play.score - now) / (next - now) });
+  if (cb.onRound) cb.onRound({ score: play.score, over, left: Math.max(0, Math.ceil(play.left)), name: play.named, knocks: play.knocks, banked: play.banked });
 };
-/* told at once; the coins still up there come down by themselves, and until they have, nothing can be thrown */
+function startRound() {
+  play.live = true; play.late = false; play.score = 0; play.knocks = 0; play.banked = 0; play.again = 0; play.named = ''; play.left = ROUND / 1000; play.endAt = Date.now() + ROUND;
+  if (cb.top) play.top = cb.top();
+}
 function endRound() {
-  play.live = false; play.next = []; play.over = play.air.length > 0; for (const k of play.cold) k.gone = true;
-  tellRound(true); calmRoom();
+  play.live = false; play.late = false; play.wind = 0; play.dark = 0; play.named = ''; play.again = 0;
+  tellRound(true);
 }
-/* one of them is home again */
-function dropped() {
-  if (!play.live) { if (!play.air.length) play.over = false; return; }
-  if (play.box !== 'page' || !play.score || play.lifting || play.fullAt) { if (!play.air.length && !play.next.length) endRound(); return; }      // not one touched yet: nothing is lost
-  if (!loseLife(CX, RIM)) play.next.push(simT + .55);
-}
-/* true if it was the last */
-function loseLife(x, y) {
-  play.lives--; SFX.twang(.3, x); ripples.push({ t: 0, x: CX }); glints.push({ x, y, t: 0, life: .3, size: 26 });
-  if (play.lives > 0) { tellRound(false); return false; }
-  endRound(); return true;
-}
-/* what the round itself brings: coins thrown again or added, and the blue ones */
+function score(n, x, y, text) { play.score += n; play.words.push({ x, y, text, t: 0, big: clamp(n / 40, 0, 1) }); }
+/* the minute as it goes by: a wind from the twentieth second, no light for the last fifteen, and never nothing in the air */
 function roundStep(dt) {
-  if (play.next.length && simT >= play.next[0]) {
-    if (play.lifting || play.fullAt) { play.next = []; if (play.live && !play.air.length) endRound(); }
-    else if (play.air.length >= MOST) play.next.shift();
-    else if (throwCoin(.8)) play.next.shift();
-  }
-  if (play.live && play.rain && !play.lifting && simT > play.rainAt) {
-    play.rainAt = simT + rand(2.3, 3.6) / play.rain; const side = wall() * .72;
-    play.cold.push({ held: null, spin: rand(5, 8) * (Math.random() < .5 ? -1 : 1), aim: null, loose: 0, cold: true, gone: false, c: { x: CX + rand(-side, side), y: -OY / S - 40, vx: rand(-30, 30), vy: 40, ph: rand(0, 3), rot: Math.PI / 2 + rand(-.3, .3), sc: 1, rest: 0 } });
-  }
-  for (const a of play.cold) { const { c } = a; if (a.gone || c.y > (Math.abs(c.x - CX) < 74 ? LIP - 6 : FLOORY - 8)) { a.gone = true; shatter(c); } }
-  if (play.cold.some((a) => a.gone)) play.cold = play.cold.filter((a) => !a.gone);
-}
-function coldStep({ c, spin }, dt) {
-  const side = wall(); c.vy = Math.min(c.vy + pull() * .34 * dt, 420 / S * (1 + play.fast)); c.x += c.vx * dt; c.y += c.vy * dt; c.ph += spin * dt; c.vx *= Math.exp(-dt * .6);
-  if (Math.abs(c.x - CX) > side) { c.x = CX + Math.sign(c.x - CX) * side; c.vx *= -.6; }
-}
-/* it is not one of the visitor's minutes: it goes to pieces on the first thing it touches */
-function shatter(c) {
-  glints.push({ x: c.x, y: c.y, t: 0, life: .3, size: 26 }); SFX.tink(.22, c.x);
-  for (let i = 0; i < (lowFx ? 8 : 18); i++) { const s = rand(40, 210), t = rand(0, 6.28); sparks.push({ x: c.x, y: c.y, vx: Math.cos(t) * s, vy: Math.sin(t) * s - 60, life: 0, max: rand(.25, .7), r: rand(.8, 2), blue: true }); }
-}
-function drawCold({ c }) {
-  const r = 34 * Math.min(fine, 1.3); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .9; ctx.drawImage(coinGlow, c.x - r, c.y - r, r * 2, r * 2); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-  drawTurning(c, c.x, c.y, HC * c.sc * NARROW, c.rot, coldSheet);
+  const was = Math.ceil(play.left), name = play.named; play.left = (play.endAt - Date.now()) / 1000;
+  const gone = ROUND / 1000 - play.left;
+  play.wind = gone > 20 && play.left > 15 ? 1 : 0; play.dark = play.left <= 15 ? 1 : 0;
+  play.named = play.hero && play.hero.coin.state === 'hero' ? 'Minute coin' : play.dark ? 'Lights out' : play.wind ? 'Wind' : '';
+  for (const a of play.air) if (a.heat > 3 && !lowFx && Math.random() < dt * 9 * (a.heat - 3)) sparks.push({ x: a.c.x + rand(-9, 9), y: a.c.y + rand(-6, 6), vx: rand(-30, 30), vy: rand(-20, 60), life: 0, max: rand(.25, .55), r: rand(.7, 1.6), blue: false });
+  if (play.left <= 0 && !play.late) { play.late = true; SFX.twang(.4, CX); }      // what is still up there may come down, but nothing is touched any more
+  if (!play.air.length) {
+    if (play.late || play.lifting || play.fullAt || (!play.knocks && !play.hero)) { endRound(); return; }      // thrown and never touched: it was not a round
+    if (!play.again) play.again = simT + .4; else if (simT > play.again && throwCoin(.85)) play.again = 0;
+  } else play.again = 0;
+  if (Math.ceil(play.left) !== was || play.named !== name) tellRound(false);
 }
 
 /* power: 0 a tap .. 1 as hard as it goes */
 export function throwCoin(power = .35, lean = 0) {
-  if (!play || !play.box || !play.ready || play.calm || play.tidy || play.lifting || play.fullAt || play.over || play.air.length >= MOST) return false;
+  if (!play || !play.box || !play.ready || play.calm || play.tidy || play.lifting || play.fullAt || play.late || play.brim && !play.live || play.air.length >= MOST) return false;
   let c = null; for (const k of coins) if (k.body && !k.flying && (!c || k.body.position.y < c.body.position.y)) c = k;
   if (!c) { if (!play.air.length) { rimGlow = 1; pulseV = Math.max(pulseV, .5); ripples.push({ t: 0, x: CX }); } return false; }      // still empty: the glass answers
   const p = c.body.position; c.x = inX(p.x); c.y = inY(p.y); c.rot = c.body.angle + Math.PI / 2; c.ph = Math.acos(clamp(c.w / .82, 0, 1));
   Composite.remove(engine.world, c.body); c.body = null; c.state = 'air'; c.tip = 0;
   for (const k of coins) if (k.body) Matter.Sleeping.set(k.body, false);
-  if (!play.live) { play.live = true; play.score = 0; play.knocks = 0; play.lives = LIVES; calmRoom(); if (cb.top) play.top = cb.top(); }
-  const g = pull(), up = c.y - lerp(RIM - (RIM - ceiling()) * .5, ceiling(), clamp(power, 0, 1));
+  if (onPage()) { if (!play.live) startRound(); } else if (!play.air.length) play.score = 0;
+  play.fan = -play.fan;                                              // one to the left, the next to the right: there is room between them
+  const others = play.air.length > 0, a = inAir(c, onPage() ? (others ? play.fan * rand(110, 180) : rand(-24, 24)) : lean || (others ? play.fan * rand(60, 130) : rand(-40, 40)));
+  const g = weight(a), up = c.y - lerp(RIM - (RIM - ceiling()) * .5, ceiling(), clamp(power, 0, 1));
   c.vy = -Math.sqrt(2 * g * up);
   const out = (c.y - RIM) / -c.vy;                                   // it has to leave by the mouth
   c.vx = (CX + rand(-22, 22) - c.x) / Math.max(out, .05) * .9;
-  play.fan = -play.fan;                                              // one to the left, the next to the right: there is room between them
-  play.air.push({ c, held: null, hits: 0, spin: rand(9, 12), lean: lean || (play.air.length ? play.fan * rand(60, 130) : rand(-40, 40)), out: false, aim: aimFor(), said: 0, plus: 0, side: play.fan, apex: c.y, shut: 0, since: simT, word: '' });
   play.plan = null;
   rimGlow = Math.max(rimGlow, .8); SFX.twang(.35 + .4 * power, CX);
-  tellRound(false);
+  if (onPage()) tellRound(false);
   return true;
 }
+function inAir(c, lean) {
+  const a = { c, held: null, hits: 0, heat: 0, spin: rand(9, 12), lean, out: false, aim: aimFor(), said: 0, side: play.fan, apex: c.y, shut: 0, since: simT, word: '', hop: false, turned: false, touched: false, met: 0 };
+  play.air.push(a); return a;
+}
 
-/* A finger that comes down on a coin knocks it up at that instant, away from the side it was touched on. A finger that
-   stays down is a hand: a coin that comes to it is caught, goes where it goes, and is thrown when it lets go. */
-const sizeOf = () => (play.box === 'page' ? Math.max(34, 47 - 1.5 * play.level) / S : Math.max(52, 58 / S));
+/* A finger that comes down on a coin knocks it up at that instant. In the menu, one that stays down is a hand: a coin
+   that comes to it is caught, goes where it goes, and is thrown when it lets go. */
+const sizeOf = (heat = 0) => (onPage() ? (46 - 1.5 * heat) / S : Math.max(52, 58 / S));
 export function touchCoin(px, py, id = 0) {
   if (!play || !play.ready || play.calm) return false;
-  const q = toScene(px, py), page = play.box === 'page'; let near = Infinity, a = null;
-  const far = ({ c }) => {                                           // the eye and the finger are a moment behind the coin: where it has just been counts as well
+  const q = toScene(px, py); let near = Infinity, a = null;
+  const far = (c) => {                                               // the eye and the finger are a moment behind the coin: where it has just been counts as well
     const bx = c.vx * .06, by = c.vy * .06, t = clamp(((c.x - q.x) * bx + (c.y - q.y) * by) / (bx * bx + by * by || 1), 0, 1);
     return Math.hypot(c.x - bx * t - q.x, c.y - by * t - q.y);
   };
-  for (const k of play.air) if (k.out && k.held === null) { const d = far(k), as = d + (ripe(k) ? 0 : 1000); if (d < sizeOf() && as < near) { near = as; a = k; } }      // one that can be knocked before one that cannot
-  if (play.live) for (const k of play.cold) { const d = far(k); if (!k.gone && d < 30 / S && d < near - 8 / S) { k.gone = true; loseLife(k.c.x, k.c.y); return true; } }
-  play.hands.set(id, { id, x: q.x, y: q.y, since: simT + (a ? .17 : .09) });
+  for (const k of play.air) if (k.out && !k.hop && k.held === null) { const d = far(k.c), as = d + (ripe(k) ? 0 : 1000); if (d < sizeOf(k.heat) && as < near) { near = as; a = k; } }      // one that can be knocked before one that cannot
+  const h = onPage() && !play.late && !play.fullAt && !play.lifting && play.air.length < MOST ? play.hero : null;
+  if (h && h.coin.state === 'hero' && h.coin.y > ceiling() - 10 && h.coin.y < LIP - 24 && far(h.coin) < Math.min(near, sizeOf())) a = takeMinute(h);
+  if (!onPage()) play.hands.set(id, { id, x: q.x, y: q.y, since: simT + (a ? .17 : .09) });
   if (!a) return false;
-  if (ripe(a)) knockUp(a, clamp(a.c.x - q.x, -40, 40));
-  else if (page && !play.over && simT - a.since > .24) {                       // and drumming on it keeps it shut
+  if (ripe(a)) knockUp(a, a.c.x - a.c.vx * .03 - q.x);
+  else if (onPage() && !play.late && a.heat >= HOT) { if (simT - a.since > .3) { a.word = 'Too hot'; a.said = 1; } }
+  else if (onPage() && !play.late && simT - a.since > .24) {         // and drumming on it keeps it shut
     if (simT > a.shut) SFX.tink(.12, a.c.x);
     a.shut = simT + .25; a.word = 'Too early'; a.said = 1;
   }
   return true;
 }
+/* The minute's own coin, taken on its way to the jar. It is counted here, for it is the visitor's from now on, and the
+   clock is told of it when it turns. */
+function takeMinute(h) {
+  const { coin } = h; play.hero = null; coin.state = 'air'; if (!play.live) startRound();
+  const a = inAir(coin, 0); a.out = true; a.heat = 4; a.apex = -1e4; coin.vy = Math.max(coin.vy || 0, 1);
+  play.total++; play.owed = h.due; play.plan = null; play.bloom = 1; tell(play.n + 1);
+  if (play.n >= 60) play.brim = true;
+  return a;
+}
+/* dx: how far the finger is to the left of it. It goes that way, in proportion */
 function knockUp(a, dx) {
-  const { c } = a, page = play.box === 'page', low = page && c.y > RIM - reach() * CLOSE; play.knocks++;
-  const g = pull(); for (const k of play.air) k.said = 0;
-  a.hits++; a.said = 1; a.plus = play.air.length + (low ? 2 : 0); a.word = low ? `Close +${a.plus}` : a.plus > 1 ? `+${a.plus}` : ''; a.aim = aimFor(); a.loose = simT + .12; a.since = simT; a.apex = c.y; play.score += a.plus;
-  const room = Math.max(8, c.y - ceiling()), rise = page ? Math.min(room, reach() * rand(.62, .96)) : Math.min(room, Math.max(reach() * .42, 90));
-  c.vy = -Math.sqrt(2 * g * rise);
-  if (page) {                                                        // away from the finger, and further aside with every level, but never into the wall: the top of its way is chosen, and it is sent there
-    const side = wall() * .74, wide = Math.min(side, (50 + 16 * play.level) / Math.min(1, S * 1.6)), to = clamp(c.x + dx * 2.2 + (play.air.length > 1 ? a.side * rand(.3, 1) : rand(-1, 1)) * wide, CX - side, CX + side);
-    c.vx = (to - c.x) / (-c.vy / g);
-  } else c.vx = clamp(c.vx * .3 + dx * 7 + (play.air.length > 1 ? a.side * rand(90, 190) : 0), -420, 420);      // with others up, each keeps to its own side
+  const { c } = a; play.knocks++; a.hits++; a.since = simT; a.apex = c.y; a.touched = false;
+  if (onPage()) {
+    a.heat = Math.min(HOT, a.heat + 1); a.word = '';
+    const g = weight(a), side = wall() * .96, off = Math.sign(dx) * Math.max(0, Math.min(Math.abs(dx), 46 / S) - 5 / S) * AIM(a.heat);
+    c.vy = -Math.sqrt(2 * g * Math.max(40, c.y - ceiling() - reach() * .08)); c.vx = (clamp(c.x + off, CX - side, CX + side) - c.x) / timeTo(c, g);
+    SFX.charge(a.heat, c.x);
+  } else {
+    const g = pull(); for (const k of play.air) k.said = 0;
+    a.said = 1; a.aim = aimFor(); a.loose = simT + .12; play.score += play.air.length;
+    c.vy = -Math.sqrt(2 * g * Math.min(Math.max(8, c.y - ceiling()), Math.max(reach() * .42, 90)));
+    c.vx = clamp(c.vx * .3 + clamp(dx, -40, 40) * 7 + (play.air.length > 1 ? a.side * rand(90, 190) : 0), -420, 420);      // with others up, each keeps to its own side
+    SFX.tink(.7 + Math.min(play.air.length, 5) * .06, c.x);
+  }
   a.spin = rand(8.5, 11.5) * (dx < 0 ? -1 : 1);
-  burst(c.x, c.y + 14, (low ? 18 : 9) + Math.min(play.score, 10)); SFX.tink(.7 + Math.min(play.air.length, 5) * .06, c.x); SFX.glint();
-  levelUp(); tellRound(false);
+  burst(c.x, c.y + 14, 9 + 2 * a.heat); SFX.glint();
+  if (onPage()) tellRound(false);
 }
 export function moveCoin(px, py, id = 0) { const h = play && play.hands.get(id); if (h) Object.assign(h, toScene(px, py)); }
 /* let go, at vx, vy px per second. True if there was a coin in it */
@@ -1054,36 +1067,17 @@ export function freeCoin(vx = 0, vy = 0, id = 0) {
   a.spin = clamp(Math.hypot(c.vx, c.vy) / 90, 4, 13) * (c.vx < 0 ? -1 : 1); SFX.twang(clamp(Math.hypot(c.vx, c.vy) / 1400, .15, .8), c.x);
   return true;
 }
-
 /* A tap or a flick that found no coin. While a round is on, only the jar itself gives another: a miss up in the air is a miss. */
-export function askCoin(py, power, lean) {
-  if (play && play.box === 'page' && play.live && (py - OY) / S < RIM + 40) return false;
-  return throwCoin(power === undefined && play && play.box === 'page' ? .85 : power, lean);
+export function askCoin(px, py, power, lean) {
+  if (play && onPage() && play.live) { const q = toScene(px, py); if (q.y < RIM + 40 || Math.abs(q.x - CX) > 130) return false; }
+  return throwCoin(power === undefined && play && onPage() ? .85 : power, lean);
 }
-
-/* ── levels. Each asks something new of the same two hands. A level that brings a coin throws it by itself, out of the
-   ones the minutes have given; when there is none left to throw, it is faster instead. */
-const LEVELS = [
-  { at: 0, name: '' }, { at: 6, name: 'Another coin', coin: 1 }, { at: 18, name: 'Don’t touch blue', rain: 1 }, { at: 35, name: 'Another coin', coin: 1 }, { at: 56, name: 'Wind', wind: 1 },
-  { at: 82, name: 'Faster', fast: .16, rain: 1 }, { at: 112, name: 'Lights out', night: 1 }, { at: 150, name: 'Another coin', coin: 1, rain: 1.3 }, { at: 195, name: 'Wind in the dark', wind: 1.25, night: 1 },
-];
-const levelAt = (n) => LEVELS[n - 1] || { at: 195 + (n - 9) * 55, name: n % 2 ? 'Blue in the dark' : 'Faster', fast: .08, wind: n % 2 ? 0 : 1.3, night: n % 2 ? 1 : 0, rain: n % 2 ? 1.6 : 0 };
-function levelUp() {
-  if (play.box !== 'page') return;
-  while (play.score >= levelAt(play.level + 1).at) {
-    play.level++; const l = levelAt(play.level); let name = l.name;
-    play.fast += .05 + (l.fast || 0); play.wind = l.wind || 0; play.dark = l.night || 0; if (l.rain && !play.rain) play.rainAt = simT + .7; play.rain = l.rain || 0;
-    if (l.coin) { if (play.air.length + play.next.length < MOST && coins.some((c) => c.body && !c.flying)) play.next.push(simT + .26); else { play.fast += .14; name = 'Faster'; } }
-    play.named = name; play.wave = 0; play.bloom = Math.max(play.bloom, .8); rimGlow = 1; SFX.complete();
-  }
-}
-const calmRoom = () => { play.level = 1; play.fast = 0; play.wind = 0; play.dark = 0; play.rain = 0; play.named = ''; };
 
 /* the same from a key: the lowest one up again, or one out of the jar if none is in the air */
 export function keyCoin() {
   if (!play || !play.air) return;
   const a = play.air.filter(ripe).sort((x, y) => y.c.y - x.c.y)[0];
-  if (a) knockUp(a, rand(-12, 12)); else if (!play.air.length) throwCoin();
+  if (a) knockUp(a, onPage() ? clamp((CX - a.c.x) / AIM(a.heat + 1), -30, 30) + rand(-9, 9) : rand(-12, 12)); else if (!play.air.length) throwCoin(onPage() ? .85 : undefined);
 }
 /* a new best: the jar is glad of it */
 export function cheer() { if (play && play.box && !play.calm) { play.bloom = 1; play.wave = 0; celebrate(); } }
@@ -1103,7 +1097,6 @@ function extent(c, nx, ny) {
 }
 function clash(now) {
   const h = play.hero && play.hero.coin.state === 'hero' ? play.hero : null, all = play.air.map((a) => ({ a, c: a.c, w: a.held !== null ? 0 : 1 }));
-  for (const a of play.cold) if (!a.gone) all.push({ a, c: a.c, w: 1 });
   if (h) { const c = h.coin; all.push({ h, c, w: (h.mouth - now) / 1000 > .14 && c.y < LIP - 40 ? 1 : 0 }); }      // in the last moment before the jar it is not turned aside any more
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
     const A = all[i], B = all[j], a = A.c, b = B.c, w = A.w + B.w; if (!w) continue;
@@ -1117,6 +1110,10 @@ function clash(now) {
     for (const [o, k] of [[A, -1], [B, 1]]) {
       if (o.a) { o.a.spin = clamp(-o.a.spin * .6 + k * nx * push * .02 + rand(-2, 2), -14, 14); o.a.loose = simT + .3; if (o.a.held === null) o.a.aim = aimFor(); if (o.a.apex) o.a.apex = o.c.y; }
       else if (o.w) turnAside(o.h, now);
+    }
+    if (onPage() && play.live && !play.late && A.a && B.a && A.a.out && B.a.out && !A.a.hop && !B.a.hop && into < -140 && simT - Math.max(A.a.met, B.a.met) > .5) {      // two that crash are both worth more
+      A.a.met = B.a.met = simT; for (const { a: k } of [A, B]) k.heat = Math.min(HOT, k.heat + 1);
+      play.words.push({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - 26, text: 'Crash ×2', t: 0, big: .2 }); SFX.charge(Math.max(A.a.heat, B.a.heat), a.x);
     }
     if (simT - (play.rang || -1) > .05) {
       play.rang = simT; const x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
@@ -1134,16 +1131,53 @@ function turnAside(h, now) {
   c.spin = -c.spin * rand(.8, 1.6); c.phs = -c.phs * rand(.8, 1.4);
 }
 
+/* On the page nothing draws a coin to the jar but a little help at the edge of the mouth: a near thing goes in. One
+   that has missed is on its way back over the rim. */
+function steer(a, g, dt) {
+  const { c } = a; if (!a.out) return;
+  if (a.hop) {
+    if (c.vy < 0 && c.y > LIP - 12) { c.vx = 0; return; }            // straight up beside the glass first
+    c.vx += ((CX - c.x) / Math.max(.06, timeTo(c, g)) - c.vx) * (a.turned ? 1 - Math.exp(-dt * 9) : 1); a.turned = true; return;
+  }
+  if (c.vy <= 0 || c.y > LIP) return;
+  const off = landing(a) - CX, far = Math.abs(off);
+  if (far > 42 && far < 80 - 3 * a.heat) c.vx += (Math.sign(off) * 38 - off) / Math.max(.12, timeTo(c, g)) * (1 - Math.exp(-dt * 6));
+}
+/* what it comes to: the mouth, the rim, the outside of the glass or the table. True if it is in */
+function meet(a, g, before) {
+  const { c } = a, off = c.x - CX, far = Math.abs(off), k = Math.sign(off) || 1;
+  if (c.vy > 0 && before < LIP && c.y >= LIP) {
+    if (far < MOUTH) { bank(a); return true; }
+    if (far < SHOULDER) {                                            // on the rim: in if it struck the inner half of it, out if the outer
+      const v = Math.sqrt(2 * g * rand(18, 36)), inward = far < RIMX || a.hop, to = CX + k * (inward ? rand(4, 28) : rand(120, 165));
+      c.y = LIP - .1; c.vy = -v; c.vx = (to - c.x) / (2 * v / g); a.touched = true; a.apex = c.y; a.spin *= -.8;
+      knock(c, { x: c.x, y: LIP, vx: c.vx, vy: 0, g, t: 1 }); return false;
+    }
+  }
+  if (c.y > LIP + 4 && far < SHOULDER) { c.x = CX + k * SHOULDER; c.vx = Math.abs(c.vx) * .4 * k; }
+  if (c.y > FLOORY - 12 && c.vy > 0) {                               // the table: what it was worth is gone, and it hops back in
+    if (a.heat) { play.words.push({ x: c.x, y: FLOORY - 44, text: `Lost ${worth(a)}`, t: 0, big: 0, lost: true }); SFX.twang(.5, c.x); }
+    SFX.tink(.6, c.x); flares.push({ x: c.x, y: c.y, t: 0, e: .4 }); burst(c.x, c.y - 6, 6);
+    a.heat = 0; a.hop = true; a.turned = false; c.y = FLOORY - 12; c.vy = -Math.sqrt(2 * weight(a) * (c.y - LIP + 62));
+  }
+  return false;
+}
+function bank(a) {
+  const { c } = a, n = worth(a); if (!n) return;
+  const clean = !a.touched && Math.abs(c.x - CX) < 26, got = n * (clean ? 2 : 1); play.banked++;
+  score(got, CX, RIM - 44, `${clean ? 'Clean ' : ''}+${got}`); SFX.bank(a.heat, clean); play.wave = 0;
+  for (let i = 0; i < (lowFx ? 8 : 10 + 4 * a.heat); i++) sparks.push({ x: c.x + rand(-14, 14), y: LIP, vx: rand(-150, 150), vy: rand(-120, -60) * (1 + a.heat * .3), life: 0, max: rand(.35, .9), r: rand(.8, 2.1), blue: Math.random() < .25 });
+  tellRound(false);
+}
 function airStep(a, dt) {
-  const c = a.c, g = pull(), side = wall(), home = () => { play.air.splice(play.air.indexOf(a), 1); dropped(); };
+  const c = a.c, g = weight(a), side = wall(), home = () => { play.air.splice(play.air.indexOf(a), 1); };
   if (!coins.includes(c)) { home(); return; }
   a.said *= Math.exp(-dt * 1.5);
   if (play.lifting) { c.vy -= G * .6 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.ph += a.spin * dt; if (c.y < -OY / S - 60) { coins.splice(coins.indexOf(c), 1); home(); } return; }      // the hour is full: it goes up with the rest
   if (c.vy < 0) a.apex = c.y;
-  if (a.out && a.held === null && !play.over) for (const h of play.hands.values()) if (simT > h.since && Math.hypot(c.x - h.x, c.y - h.y) < 34 + 12 / S && !play.air.some((k) => k.held === h.id)) { a.held = h.id; a.caught = simT; SFX.tink(.25, c.x); break; }
+  if (a.out && a.held === null && !onPage()) for (const h of play.hands.values()) if (simT > h.since && Math.hypot(c.x - h.x, c.y - h.y) < 34 + 12 / S && !play.air.some((k) => k.held === h.id)) { a.held = h.id; SFX.tink(.25, c.x); break; }
   if (a.held !== null) {                                             // it swings after the finger, face to the eye
     const h = play.hands.get(a.held); if (!h) { a.held = null; return; }
-    if (play.box === 'page' && (play.over || simT - a.caught > HOLD)) { play.hands.delete(a.held); a.held = null; a.apex = c.y; a.aim = aimFor(); c.vx *= .3; c.vy = Math.max(c.vy * .3, -120); return; }      // a hand is a moment's rest, not a place to stay
     const k = 1 - Math.exp(-dt * 26), x = clamp(h.x, CX - side, CX + side), y = clamp(h.y, ceiling(), RIM - 40);
     c.vx = (x - c.x) * k / dt; c.vy = (y - c.y) * k / dt; c.x += (x - c.x) * k; c.y += (y - c.y) * k;
     c.ph += (Math.round(c.ph / Math.PI) * Math.PI + .28 - c.ph) * (1 - Math.exp(-dt * 12)); c.rot += (Math.round(c.rot / Math.PI) * Math.PI + clamp(c.vx / 900, -.6, .6) - c.rot) * (1 - Math.exp(-dt * 9));
@@ -1152,28 +1186,30 @@ function airStep(a, dt) {
   }
   c.vy += g * dt; if (a.out) c.vx += play.gust * dt;
   if (c.y < ceiling() && c.vy < 0) c.vy *= Math.exp(-dt * 16);      // never up out of reach
-  if (!a.out && c.y < RIM - 34) { a.out = true; c.vx = c.vx * .4 + a.lean; }
+  if (!a.out && c.y < RIM - 34) { a.out = true; c.vx = onPage() ? (CX + a.lean - c.x) / timeTo(c, g) : c.vx * .4 + a.lean; }
   if (!a.out) c.x = clamp(c.x, CX - 48, CX + 48);                    // still between the walls of the neck
-  if (a.out && c.vy > -g * .12) {                                    // from the top of the throw on, a hand under it: just enough sideways to come down over the jar
+  if (onPage()) steer(a, g, dt);
+  else if (a.out && c.vy > -g * .12) {                                    // from the top of the throw on, a hand under it: just enough sideways to come down over the jar
     const down = LIP - c.y, t = down <= 0 ? .02 : (-c.vy + Math.sqrt(c.vy * c.vy + 2 * g * down)) / g;
     if (simT > (a.loose || 0) || t < .34) c.vx += ((a.aim.x - c.x) / Math.max(t, .02) - c.vx) * (1 - Math.exp(-dt * (1 + 3 / Math.max(t, .08))));
   }
-  c.x += c.vx * dt; c.y += c.vy * dt; c.ph += a.spin * dt;
+  const before = c.y; c.x += c.vx * dt; c.y += c.vy * dt; c.ph += a.spin * dt;
   c.rot = lerp(c.rot, Math.PI / 2 + clamp(c.vx / 900, -.5, .5), 1 - Math.exp(-dt * 7));      // turning over and over, as a coin tossed off a thumb does
   if (Math.abs(c.x - CX) > side) { c.x = CX + Math.sign(c.x - CX) * side; c.vx *= -.62; SFX.tink(.3, c.x); flares.push({ x: c.x, y: c.y, t: 0, e: .35, vert: true }); }
   if (Math.abs(Math.cos(c.ph)) > .97 && simT - (a.lit || -1) > .2) { a.lit = simT; glints.push({ on: c, x: rand(-6, 6), y: rand(-8, 2), t: 0, life: .3, size: 20 }); }
-  if (c.vy <= 0 || c.y < LIP) return;
-  if (a.aim.rim && Math.abs(c.x - a.aim.x) < 26) {                   // the rim
+  if (onPage()) { if (a.out ? !meet(a, g, before) : c.vy <= 0) return; }      // one knocked back while still in the neck just falls in again
+  else if (c.vy <= 0 || c.y < LIP) return;
+  if (!onPage() && a.aim.rim && Math.abs(c.x - a.aim.x) < 26) {                   // the rim
     const k = a.aim.rim, h = rand(16, 44), to = CX - k * rand(0, 22), v = Math.sqrt(2 * g * h);
     c.y = LIP; c.vy = -v; c.vx = (to - c.x) / (2 * v / g); a.aim = { x: to, rim: 0 };
     knock(c, { x: c.x, y: LIP, vx: c.vx, vy: 0, g, t: 1 }); a.spin = -a.spin * .8;
     return;
   }
-  if (Math.abs(c.x - CX) > 50 && a.out) {                            // knocked aside at the last moment: off the shoulder of the jar and up again
+  if (!onPage() && Math.abs(c.x - CX) > 50 && a.out) {                            // knocked aside at the last moment: off the shoulder of the jar and up again
     const v = Math.sqrt(2 * g * rand(40, 80)); c.y = LIP; c.vy = -v; a.aim = { x: CX + rand(-20, 20), rim: 0 }; c.vx = (a.aim.x - c.x) / (2 * v / g);
     SFX.tink(.5, c.x); return;
   }
-  if (c.y < LIP + 12) return;
+  if (!onPage() && c.y < LIP + 12) return;
   home(); c.lane = 0; { const n = [0, 0, 0]; for (const k of coins) if (k.body) n[k.lane]++; c.lane = n[0] > n[1] + 2 ? 1 : 0; }
   c.x = clamp(c.x, CX - 40, CX + 40); c.flying = true; c.phs = a.spin; c.hit = false; c.tip = 1.6; solid(c, c.x, c.y, rand(-.4, .4));
   Body.setVelocity(c.body, { x: clamp(c.vx, -260, 260) / 60, y: Math.min(c.vy, 850) / 60 }); Body.setAngularVelocity(c.body, rand(-.05, .05));
@@ -1182,23 +1218,36 @@ function airStep(a, dt) {
 }
 
 function drawAir(a) {
-  const { c, held, said, word } = a;
-  if (play.box === 'page' && held === null) {                         // it can be knocked now: a warm light comes up round it
-    a.warm = lerp(a.warm || 0, ripe(a) ? 1 : 0, .22);
-    if (a.warm > .02) { const r = 58 * Math.min(fine, 1.4); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a.warm; ctx.drawImage(goldGlow, c.x - r, c.y - r, r * 2, r * 2); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
+  const { c, held, said, word, heat } = a, page = onPage(), big = Math.min(fine, 1.4);
+  if (page && a.out && !a.hop && !play.late) {                       // where it is going to come down: gold if that is the jar
+    const x = landing(a), far = Math.abs(x - CX), y = far < SHOULDER ? RIM - 4 : FLOORY - 2, w = 30 * big;
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = c.vy > 0 ? .9 : .4; ctx.drawImage(far < 80 - 3 * heat ? goldGlow : coinGlow, x - w, y - w * .3, w * 2, w * .6); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   }
-  if (held !== null) { const r = 52 * Math.min(fine, 1.4); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(goldGlow, c.x - r, c.y - r, r * 2, r * 2); ctx.globalCompositeOperation = 'source-over'; drawFlying(c); } else flight(c);
-  const words = play.box === 'page' ? word : play.score > 1 ? `×${play.score}` : '';      // the page has the score in large; the menu only here
-  if (words && said > .04) {
-    ctx.globalAlpha = clamp(said * 1.6, 0, 1); ctx.fillStyle = '#ffd98a'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.font = `300 ${Math.max(20, 17 / S)}px 'Google Sans', system-ui, sans-serif`; ctx.fillText(words, c.x + 30 * Math.min(fine, 1.4), c.y - 10); ctx.globalAlpha = 1;
+  if (page && heat) {                                                // the more it is worth, the hotter it looks
+    const r = (36 + 7 * heat) * big; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .2 + .11 * heat; ctx.drawImage(goldGlow, c.x - r, c.y - r, r * 2, r * 2); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   }
+  if (held !== null) { const r = 52 * big; ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(goldGlow, c.x - r, c.y - r, r * 2, r * 2); ctx.globalCompositeOperation = 'source-over'; drawFlying(c); } else flight(c);
+  if (page) {
+    if (heat > 4) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .16 * (heat - 4); drawFlying(c); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
+    a.warm = lerp(a.warm || 0, ripe(a) ? 1 : 0, .3);                 // a ring closes on it: now it can be knocked
+    if (a.warm > .03) { ctx.globalAlpha = a.warm * .7; ctx.strokeStyle = '#ffe2a0'; ctx.lineWidth = 1.25 / S; ctx.beginPath(); ctx.arc(c.x, c.y, 30 + 16 * (1 - a.warm), 0, 6.283); ctx.stroke(); ctx.globalAlpha = 1; }
+    if (said > .04 && word) write(word, c.x + 40, c.y - 6, 14, clamp(said * 1.6, 0, 1), '#a9c7ff', 'left');
+    else if (heat) write(String(worth(a)), c.x + 38, c.y, 17 + heat, .95, heat > 5 ? '#fff6dc' : '#ffd98a', 'left');
+  } else if (said > .04 && play.score > 1) write(`×${play.score}`, c.x + 30 * big, c.y - 10, 17, clamp(said * 1.6, 0, 1), '#ffd98a', 'left');      // the page has the score in large; the menu only here
+}
+/* size in css px, whatever the scale of the scene */
+function write(text, x, y, size, alpha, colour, align) {
+  ctx.globalAlpha = alpha; ctx.fillStyle = colour; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  ctx.font = `300 ${Math.max(20, size / S)}px 'Google Sans', system-ui, sans-serif`; ctx.fillText(text, x, y); ctx.globalAlpha = 1;
+}
+function drawWords() {
+  for (const w of play.words) { const k = 1 - Math.pow(1 - Math.min(1, w.t / .5), 3); write(w.text, w.x, w.y - 34 * k, 20 + 16 * w.big, clamp((1.25 - w.t) * 2.5, 0, 1), w.lost ? '#a9c7ff' : '#ffe2a0', 'center'); }
 }
 /* ── the turn. The intro shows a falling coin in four pictures, which is enough for a rain of them; one that is being
    watched has to turn without a step. This is the same coin (Coin Arch's, which is made of the same artwork), pictured
    at sixty-four places through half a turn; the other half is the same again. */
 const TURNS = 64, ACROSS = 8;
-let turnSheet = null, coldSheet = null, turnSize = 0;
+let turnSheet = null, turnSize = 0;
 function cutTurns() {
   const src = SRC.turn; if (!src) return;
   const one = clamp(Math.ceil(HC * 1.41 * NARROW * S * DPR * 1.12), 24, 128); if (one === turnSize) return;
@@ -1206,15 +1255,11 @@ function cutTurns() {
   while (w / 2 > one * ACROSS) { const t = document.createElement('canvas'); w = Math.round(w / 2); t.width = t.height = w; const g = t.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(cur, 0, 0, w, w); cur = t; }
   const c = document.createElement('canvas'); c.width = c.height = one * ACROSS; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(cur, 0, 0, c.width, c.height);
   turnSheet = c; turnSize = one;
-  const k = document.createElement('canvas'); k.width = k.height = c.width; const b = k.getContext('2d'); b.drawImage(c, 0, 0);      // the same coin in the jar's blue
-  b.globalCompositeOperation = 'multiply'; b.drawImage(c, 0, 0); b.drawImage(c, 0, 0);                                                   // darker first, or the relief is lost
-  for (const [how, tone] of [['color', '#1f63ff'], ['soft-light', '#9cc4ff']]) { b.globalCompositeOperation = how; b.fillStyle = tone; b.fillRect(0, 0, k.width, k.height); }
-  b.globalCompositeOperation = 'destination-in'; b.drawImage(c, 0, 0); coldSheet = k;
 }
-function drawTurning(c, x, y, h, rot, sheet = turnSheet) {
+function drawTurning(c, x, y, h, rot) {
   if (!turnSheet) { drawFalling(c); return; }
   const at = c.ph / Math.PI, k = Math.floor((at - Math.floor(at)) * TURNS) % TURNS, z = turnSize, d = h * 1.04;
-  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.drawImage(sheet, (k % ACROSS) * z, (k >> 3) * z, z, z, -d / 2, -d / 2, d, d); ctx.restore();
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.drawImage(turnSheet, (k % ACROSS) * z, (k >> 3) * z, z, z, -d / 2, -d / 2, d, d); ctx.restore();
 }
 const drawFlying = (c) => drawTurning(c, c.x, c.y, HC * c.sc * NARROW, c.rot);
 
@@ -1235,7 +1280,7 @@ function flight(c) {
 }
 export function setJarSound(on) { if (on) SFX.init(); SFX.setMuted(!on); if (on) SFX.resume(); }
 /* the picture stays, nothing moves: the game is being slid off the screen */
-export function pauseJar(on) { if (!play || !ticking) return; gsap.ticker.remove(playTick); if (on) play.pouring = null; else gsap.ticker.add(playTick); }
+export function pauseJar(on) { if (!play || !ticking) return; gsap.ticker.remove(playTick); if (on) { play.pouring = null; play.pausedAt = Date.now(); } else { if (play.pausedAt && play.live) play.endAt += Date.now() - play.pausedAt; play.pausedAt = 0; gsap.ticker.add(playTick); } }
 export function jarRim() { return { x: W / 2, y: OY + RIM * S, w: (RW - LW) * S }; }
 
 /* ═════════════ public: mount / destroy ═════════════ */

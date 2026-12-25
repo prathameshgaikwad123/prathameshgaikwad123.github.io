@@ -2,8 +2,8 @@ import { useRef } from 'react';
 
 /* A finger, or the mouse, on the coin jar (preloader/engine.js, "coins in the
    visitor's hands"). A coin in the air is knocked up the instant it is touched, not
-   when the finger lifts. A finger that stays down is a hand, and catches what comes
-   to it. A tap on the jar throws the next coin out of it, and a flick upwards throws
+   when the finger lifts. In the menu a finger that stays down is a
+   hand, and catches what comes to it. A tap on the jar throws the next coin out of it, and a flick upwards throws
    it higher. */
 const TAP = 350;            /* ms: held longer than this without a coin, it was a hand and not a tap */
 
@@ -44,7 +44,7 @@ export default function useThrow(engine, onUse) {
             onUse();
             if (m.freeCoin(vx, vy, e.pointerId) || s.hit) return;
             const up = s.y - y, away = Math.hypot(x - s.x, y - s.y);
-            if (away < 12) { if (e.timeStamp - s.at < TAP) m.askCoin(s.y); } else if (up > 24 && up > Math.abs(x - s.x)) m.askCoin(s.y, Math.min(1, 0.4 + Math.abs(vy) / 3200), (x - s.x) * 1.5);
+            if (away < 12) { if (e.timeStamp - s.at < TAP) m.askCoin(s.x, s.y); } else if (up > 24 && up > Math.abs(x - s.x)) m.askCoin(s.x, s.y, Math.min(1, 0.4 + Math.abs(vy) / 3200), (x - s.x) * 1.5);
         },
         onPointerCancel(e) {
             touches.current.delete(e.pointerId);
