@@ -56,8 +56,7 @@ Kuwahara Lab block. If a client redesigns its site, re-capture; the plates live 
 `public/assets/images/projects/wordpress-japan/` and `voepl-website/`.
 
 **The Dino The Diamond page is built from the collection's own public page on
-OpenSea**: the pictures, the names of the parts, how many Dinos have each, the
-launch and the team's names. "Project lead, from idea to execution" is the owner's
+OpenSea**: the pictures, the names of the parts, the launch and the team's names. "Project lead, from idea to execution" is the owner's
 own wording; OpenSea's team list calls the same person Project Manager. Most
 pictures there are 500 px, so only the ten that come at 2400 px are on the stage. If
 the original layers turn up, `src/data/dino.js` is the one list to change.

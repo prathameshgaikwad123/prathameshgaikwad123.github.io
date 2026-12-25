@@ -52,7 +52,7 @@ The heavy parts load only when they're needed: Three.js on Coin Arch, the loadin
 | `src/books/` | *Books I've read*: a custom element with its own styles, its drawings and the printable bookmark |
 | `src/amanoya/` | The cake you can bake, on the Amanoya page. Its layers come from `scripts/cake-layers.py` |
 | `src/voepl/` | The VOEPL page's two scenes, both drawn by the graphics card so the page itself is never repainted while they run: the company's V made of every Instagram post, which breaks open and lands a dozen in the window (`mark.js`), and the banner, whose product names turn the lights to one product (`lights.js`). When they run is in `src/case-studies/voepl-website.jsx`; what they show is in `src/data/voepl.js` |
-| `src/dino/` | The Dino The Diamond page: the slanted cut between two pictures in the same pose (`useCut.js`), and the ten thousand dots in the shape of a cut diamond (`field.js`). The Dinos, their parts and how many have each are in `src/data/dino.js` |
+| `src/dino/` | The Dino The Diamond page: the slanted cut between two pictures in the same pose (`useCut.js`). The Dinos on it are in `src/data/dino.js` |
 | `src/flowid/` | The FLOWID page's opening, one shot from across a hall to the hand: the hall and the walk (`walk.js`) and the brochure that ends in your hand (`leaf.js`). Where you stand and what each stop says are in `src/data/flowid.js` |
 | `src/arch/`, `src/gravity/` | Coin Arch and Gravity Jar |
 | `src/Play.jsx` | The four coin games side by side: moving between them slides, and only one runs at a time |

@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Zoomable } from '../components/Lightbox.jsx';
-import { useEnhanced } from '../hooks/dom.js';
 import useCut from '../dino/useCut.js';
-import { CROWD, DINOS, DRAWING, FIRST, PARTS, WALL, sheet, stage, wall } from '../data/dino.js';
+import { CROWD, DINOS, DRAWING, FIRST, stage } from '../data/dino.js';
 
 const lower = (s) => s.toLowerCase();
 /* The collection numbers its variants (Colour1, Child2); said here as what they look like. */
@@ -127,116 +126,6 @@ function First() {
     );
 }
 
-/* ---------- The parts, and how many of the 10,000 have each ---------- */
-
-const SAYS = {
-    head: (n) => `have the ${lower(n)} crystal`,
-    eyes: (n) => `have ${n === 'GM' ? n : lower(n)} eyes`,
-    mouth: (n) => `have the ${lower(n)} mouth`,
-    horns: (n) => `have ${lower(n)} horns`,
-    diamond: (n) => `stand beside a ${lower(n)} stone`,
-};
-
-function Parts() {
-    const field = useRef(null);
-    const drawn = useRef(null);
-    const enhanced = useEnhanced();
-    const [tab, setTab] = useState(0);
-    const [at, setAt] = useState(6);
-    const part = PARTS[tab];
-    const [name, many, colour] = part.list[at];
-
-    /* src/dino/field.js draws the dots, and is fetched as the section comes near. */
-    useEffect(() => {
-        const el = field.current;
-        if (!el || typeof IntersectionObserver !== 'function') return undefined;
-        let gone = false;
-        const near = new IntersectionObserver(([entry]) => {
-            if (!entry.isIntersecting) return;
-            near.disconnect();
-            import('../dino/field.js').then((m) => {
-                if (gone) return;
-                drawn.current = m.mountField(el);
-                drawn.current.light(...latest.current);
-            }).catch(() => {});
-        }, { rootMargin: '400px 0px' });
-        near.observe(el);
-        return () => {
-            gone = true;
-            near.disconnect();
-            if (drawn.current) drawn.current.destroy();
-            drawn.current = null;
-        };
-    }, []);
-
-    const latest = useRef([many, colour]);
-    latest.current = [many, colour];
-    useEffect(() => { if (drawn.current) drawn.current.light(many, colour); }, [many, colour]);
-
-    return (
-        <div className="dino-parts">
-            <div className="dino-parts__count">
-                <canvas ref={field} role="img" aria-label={`10,000 dots in the shape of a cut diamond, ${many.toLocaleString('en')} of them lit`} />
-                <p aria-live="polite">
-                    <strong style={{ color: colour }}>{many.toLocaleString('en')}</strong>
-                    of 10,000 {SAYS[part.file](name)}
-                </p>
-            </div>
-
-            <div className="dino-parts__pick">
-                {enhanced ? (
-                    <div className="dino-parts__tabs" role="group" aria-label="Kinds of part">
-                        {PARTS.map((p, i) => (
-                            <button type="button" key={p.file} aria-pressed={tab === i} onClick={() => { setTab(i); setAt(0); }}>{p.name}</button>
-                        ))}
-                    </div>
-                ) : null}
-                <ul className={`dino-parts__sheet dino-parts__sheet--${part.file}`} key={part.file}>
-                    {part.list.map(([n, k], i) => (
-                        <li key={n}>
-                            <button type="button" aria-pressed={at === i} onClick={() => setAt(i)} aria-label={`${n}, ${k.toLocaleString('en')} of 10,000`}>
-                                <span
-                                    style={{
-                                        backgroundImage: `url(${sheet(part.file)})`,
-                                        backgroundPosition: `${((i % 4) / 3) * 100}% ${(Math.floor(i / 4) / 2) * 100}%`,
-                                        aspectRatio: part.ratio,
-                                    }}
-                                />
-                                {n}
-                            </button>
-                        </li>
-                    ))}
-                </ul>
-                <p className="dino-parts__note">
-                    Twelve of the {part.kinds} in the collection. Altogether there are 432 parts, of 14 kinds.
-                    {part.file === 'head' ? ' Most crystals are named after a real gemstone.' : ''}
-                </p>
-            </div>
-        </div>
-    );
-}
-
-/* ---------- The wall ---------- */
-
-function Wall({ onZoom }) {
-    return (
-        <ul className="dino-wall">
-            {WALL.map(([n, body, head, eyes]) => (
-                <li key={n}>
-                    <Zoomable
-                        src={wall(n)}
-                        alt={`Dino number ${n}: ${lower(body)} body, ${lower(head)} crystal, ${lower(said(eyes))} eyes.`}
-                        width="500"
-                        height="500"
-                        loading="lazy"
-                        onZoom={onZoom}
-                    />
-                </li>
-            ))}
-        </ul>
-    );
-}
-
 /* ---------- The launch, and who made it ---------- */
 
 function Launch({ opensea, onZoom }) {
@@ -271,8 +160,6 @@ export default function blocks(project, onZoom) {
 
     return [
         { key: 'first', label: 'The First Picture', wide: true, body: <First /> },
-        { key: 'parts', label: 'How Rare Is It?', wide: true, body: <Parts /> },
-        { key: 'wall', label: `${WALL.length} of the 10,000`, wide: true, body: <Wall onZoom={onZoom} /> },
         { key: 'launch', label: 'The Launch', wide: true, body: <Launch opensea={opensea} onZoom={onZoom} /> },
         {
             key: 'team',
