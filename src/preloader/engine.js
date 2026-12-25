@@ -131,7 +131,7 @@ function layout() {
   for (const c of [cv, cvfx]) { c.width = Math.round(CW * DPR); c.height = Math.round(H * DPR); c.style.left = CX0 + 'px'; c.style.width = CW + 'px'; c.style.height = H + 'px'; }
   OY = (portrait ? H * 0.72 : H * 0.6) - 335 * S;                                  // lower on a phone, so the coins have a long way to fall
   if (play) OY = H * (portrait ? .64 : .56) - 335 * S;
-  if (play && play.box) OY = H * .8 - FLOORY * S;                                  // in the menu's box the jar stands near the floor, with room above for the coins to fall
+  if (play && play.box) OY = H * (H < 200 ? .72 : .8) - FLOORY * S;                                  // in the menu's box the jar stands near the floor, with room above for the coins to fall
   for (const el of jarParts) Object.assign(el.style, { left: OX + 'px', top: OY + 'px', width: SW * S + 'px', height: SH * S + 'px' });
   Object.assign(rimGlowEl.style, { left: OX + (CX - 98) * S + 'px', top: OY + (RIM - 20) * S + 'px', width: 196 * S + 'px', height: 44 * S + 'px' });
   const pw = 600 * S, ph = 420 * S;
