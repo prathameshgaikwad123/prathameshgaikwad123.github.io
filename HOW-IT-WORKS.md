@@ -48,7 +48,7 @@ The heavy parts load only when they're needed: Three.js on Coin Arch, the loadin
 | `src/case-studies/` | What each project page says |
 | `src/data/` | Projects, side quests, books, stickers, the page list and what the face in the corner says |
 | `src/components/`, `src/hooks/` | The shared parts, and what makes them move |
-| `src/preloader/` | The loading screen, which is also Coin Jar and the jar in the menu |
+| `src/preloader/` | The loading screen, which is also Coin Jar, the jar in the menu and Coin Clock |
 | `src/books/` | *Books I've read*: a custom element with its own styles, its drawings and the printable bookmark |
 | `src/amanoya/` | The cake you can bake, on the Amanoya page. Its layers come from `scripts/cake-layers.py` |
 | `src/voepl/` | The VOEPL page's two scenes, both drawn by the graphics card so the page itself is never repainted while they run: the company's V made of every Instagram post, which breaks open and lands a dozen in the window (`mark.js`), and the banner, whose product names turn the lights to one product (`lights.js`). When they run is in `src/case-studies/voepl-website.jsx`; what they show is in `src/data/voepl.js` |

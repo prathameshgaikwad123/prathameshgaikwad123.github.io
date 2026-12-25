@@ -1322,30 +1322,32 @@ html.nav-live .menu-btn[aria-expanded="true"] .menu-btn__bar:last-child  { top: 
 
 .menu__jar-scene { position: absolute; inset: 0; }
 /* no sweep of light: over so small a jar it is a white flash */
-.menu__jar .pre__sweep { display: none; }
+:is(.menu__jar, .coinclock) .pre__sweep { display: none; }
 /* nothing in here is scaled, so nothing is held as a blurred copy */
-.menu__jar :is(.pre__cam, .pre__layer) { will-change: auto; }
+:is(.menu__jar, .coinclock) :is(.pre__cam, .pre__layer) { will-change: auto; }
 /* The coin comes in at the very top, where the intro's vignette is darkest: here
    only the sides fall away. */
-.menu__jar .pre__vig { background: linear-gradient(90deg, #000, transparent 22%, transparent 78%, #000); }
+:is(.menu__jar, .coinclock) .pre__vig { background: linear-gradient(90deg, #000, transparent 22%, transparent 78%, #000); }
 
-.menu__jar-clock {
-    position: absolute;
-    bottom: clamp(0.75rem, 1.8svh, 1.125rem);
-    z-index: 2;
-    pointer-events: none;
-    right: clamp(0.875rem, 3.6vw, 1.25rem);
+.jarclock {
     display: flex;
     font-size: clamp(1.5rem, min(5.2svh, 7.7vw), 2.875rem);
     font-weight: 300;
     line-height: 0.8;
     letter-spacing: -0.05em;
     font-variant-numeric: tabular-nums;
+    pointer-events: none;
+}
+.menu__jar .jarclock {
+    position: absolute;
+    right: clamp(0.875rem, 3.6vw, 1.25rem);
+    bottom: clamp(0.75rem, 1.8svh, 1.125rem);
+    z-index: 2;
 }
 
-.menu__jar-digit { position: relative; display: inline-grid; }
-.menu__jar-digit i,
-.menu__jar-colon {
+.jarclock__digit { position: relative; display: inline-grid; }
+.jarclock__digit i,
+.jarclock__colon {
     grid-area: 1 / 1;
     padding: 0.12em 0.05em 0.12em 0;        /* the gradient is clipped to the box: room for the digit's own edges */
     margin-block: -0.12em;
@@ -1355,9 +1357,9 @@ html.nav-live .menu-btn[aria-expanded="true"] .menu-btn__bar:last-child  { top: 
     background-clip: text;
     color: transparent;
 }
-.menu__jar-colon { padding-inline: 0.02em 0.07em; }
+.jarclock__colon { padding-inline: 0.02em 0.07em; }
 
-.menu__jar-clock small {
+.jarclock small {
     width: 1.35em;
     margin-left: 0.3em;
     font-size: max(0.32em, 0.6875rem);
@@ -1369,10 +1371,10 @@ html.nav-live .menu-btn[aria-expanded="true"] .menu-btn__bar:last-child  { top: 
 }
 
 /* The moment the coin touches: the clock catches its gold. */
-.menu__jar.is-struck .menu__jar-clock { animation: jar-glow 1.8s var(--ease) both; }
+.is-struck .jarclock { animation: jar-glow 1.8s var(--ease) both; }
 @keyframes jar-glow { 0% { filter: drop-shadow(0 0 0.35em rgba(255, 200, 90, 0.9)); } 100% { filter: drop-shadow(0 0 0.35em rgba(255, 200, 90, 0)); } }
 @media (prefers-reduced-motion: reduce) {
-    .menu__jar.is-struck .menu__jar-clock { animation: none; }
+    .is-struck .jarclock { animation: none; }
 }
 
 /* The whole box is the button. A finger dragged down it still scrolls the panel. */
@@ -4659,13 +4661,19 @@ html:has(> .coinjar-page) { overflow: hidden; scrollbar-gutter: auto; }     /* o
 .coinarch .coinjar__btn:focus-visible { outline-color: #fff; }
 @media (prefers-reduced-motion: reduce) { .arch__coins { animation: none; } }
 
-/* The three link to each other */
+/* Coin Clock — play/coin-clock.html. The menu's jar and clock at full size, on .coinjar's page. */
+.coinclock .coinjar__foot { grid-template-columns: 1fr auto; }
+.coinclock .jarclock { font-size: clamp(3.25rem, 9vw, 7rem); }
+.coinclock .jarclock small { font-size: 0.24em; }
+@media (max-width: 47.99rem) { .coinclock .coinjar__note { max-width: 24ch; } }
+
+/* The four link to each other */
 .playnav { pointer-events: auto; position: absolute; left: 50%; transform: translateX(-50%); display: flex; gap: 0.25rem; }
 .playnav a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 0.75rem; font-size: 0.875rem; color: rgba(255, 255, 255, .62); text-decoration: none; transition: color .2s; }
 .playnav a:hover, .playnav a[aria-current] { color: #fff; }
 .playnav a[aria-current] { text-decoration: underline; text-underline-offset: 0.4em; text-decoration-thickness: 1px; }
 .playnav a:focus-visible { outline: 2px solid #7ab4ff; outline-offset: -4px; }
-@media (max-width: 47.99rem) { .playnav { gap: 0; top: calc(max(1.25rem, env(safe-area-inset-top)) + 3rem); } .playnav a { padding: 0 0.75rem; } }      /* three links do not fit between the buttons on a phone */
+@media (max-width: 47.99rem) { .playnav { gap: 0; top: calc(max(1.25rem, env(safe-area-inset-top)) + 3rem); } .playnav a { padding: 0 0.75rem; } }      /* the links do not fit between the buttons on a phone */
 
 /* ─────────────────────────────────────────────────────────────
    Gravity Jar — play/gravity-jar.html. Shares .coinjar's page.

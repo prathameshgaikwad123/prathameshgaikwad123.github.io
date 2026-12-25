@@ -122,17 +122,18 @@ function layout() {
   const portrait = W < H * 0.8;
   S = portrait ? Math.min(0.17 * W / 190, 0.15 * H / 150) : 0.095 * H / 150;       // a small jar in a big black space
   if (play) S = portrait ? clamp(W / 800, .42, .8) : .27 * H / 150;      // the toy is the page, so its jar is bigger; on a phone, the size Gravity Jar has there
-  if (play && play.box) S = Math.max(Math.min(.2 * H, .19 * W), 36) / 166;                 // small in a black space, as it is in the preloader
+  if (play && play.box === 'page') S = Math.min(.23 * H, .27 * W) / 166;
+  else if (play && play.box) S = Math.max(Math.min(.2 * H, .19 * W), 36) / 166;                 // small in a black space, as it is in the preloader
   OX = W / 2 - CX * S;
   /* the coin and effect canvases only cover a strip around the jar, not the whole screen, and their
      resolution is capped by total pixels — a big monitor must not mean a big per-frame clear */
-  CW = Math.round(play && play.box ? W : Math.min(W, (play ? 1000 : SW) * S)); CX0 = Math.round((W - CW) / 2);
+  CW = Math.round(play && play.box ? Math.min(W, play.box === 'page' ? 1200 * S : W) : Math.min(W, (play ? 1000 : SW) * S)); CX0 = Math.round((W - CW) / 2);
   DPR = Math.max(1, Math.min(devicePixelRatio || 1, DPRCAP, Math.sqrt((lite ? 1.2e6 : 1.7e6) * (play ? 1.7 : 1) / (CW * H))));
-  if (play && play.box) { const d = devicePixelRatio || 1; DPR = Math.min(d < 2 ? d * 2 : d, 3); }      // small and close: drawn at twice what the screen has, so it is sharp on any of them
+  if (play && play.box) { const d = devicePixelRatio || 1; DPR = play.box === 'page' ? Math.min(Math.max(d, 1.5), 2, Math.sqrt(2.8e6 / (CW * H))) : Math.min(d < 2 ? d * 2 : d, 3); }      // small and close: drawn at twice what the screen has, so it is sharp on any of them
   for (const c of [cv, cvfx]) { c.width = Math.round(CW * DPR); c.height = Math.round(H * DPR); c.style.left = CX0 + 'px'; c.style.width = CW + 'px'; c.style.height = H + 'px'; }
   OY = (portrait ? H * 0.72 : H * 0.6) - 335 * S;                                  // lower on a phone, so the coins have a long way to fall
   if (play) OY = H * (portrait ? .64 : .56) - 335 * S;
-  if (play && play.box) OY = H * (W < 230 ? .67 : W < 260 ? .76 : H > 300 ? .81 : .85) - FLOORY * S;                                 // in the menu's box the jar stands low, so its coin has a long way to fall
+  if (play && play.box) OY = H * (play.box === 'page' ? .72 : W < 230 ? .67 : W < 260 ? .76 : H > 300 ? .81 : .85) - FLOORY * S;                                 // in the menu's box the jar stands low, so its coin has a long way to fall
   fine = play && play.box ? Math.max(1, .5 / S) : 1;
   for (const el of jarParts) Object.assign(el.style, { left: OX + 'px', top: OY + 'px', width: SW * S + 'px', height: SH * S + 'px' });
   Object.assign(rimGlowEl.style, { left: OX + (CX - 98) * S + 'px', top: OY + (RIM - 20) * S + 'px', width: 196 * S + 'px', height: 44 * S + 'px' });
@@ -551,7 +552,7 @@ function finish() {
 function sizeCheck() {
   const w = host.clientWidth, h = host.clientHeight;
   /* ignore tiny height changes: a phone's URL bar sliding in and out must not rebuild the scene */
-  if (Math.abs(w - lastW) < 2 && Math.abs(h - lastH) < (play && play.box ? 2 : 90)) return;
+  if (Math.abs(w - lastW) < 2 && Math.abs(h - lastH) < (play && play.box === true ? 2 : 90)) return;
   lastW = w; lastH = h; layout();
 }
 
@@ -733,7 +734,7 @@ function plan(from = null) {
   const first = way === 'in' ? { x: CX + rand(-34, 34), y: LIP + 12 } : { x: CX + side * rand(RIMX - 5, RIMX + 5), y: LIP };
   if (from) hop(from, first, from.y - lerp(top, RIM, .4));
   else {
-    const reach = Math.min(d * .3, W * .36 / S), x = first.x + (way === 'in' ? (Math.random() < .5 ? -1 : 1) : side) * rand(.35, 1) * reach;
+    const reach = Math.min(d * .3, CW * .36 / S), x = first.x + (way === 'in' ? (Math.random() < .5 ? -1 : 1) : side) * rand(.35, 1) * reach;
     steps.push({ x, y: top, vx: (first.x - x) / T, vy: .2 * d / T, g, t: T });
   }
   if (way === 'knock') hop(first, { x: CX - side * rand(0, 30), y: LIP + 14 }, rand(16, 34));
@@ -866,7 +867,7 @@ export function tossCoin() {
 function drawHero({ coin: c }) {
   if (c.state !== 'hero') return;
   ctx.globalCompositeOperation = 'lighter';
-  const speed = Math.hypot(c.vx || 0, c.vy || 0), fast = clamp(speed / 900, 0, 1), g = 34 * Math.min(fine, 1.3), b = 36 * Math.min(fine, 1.25);
+  const speed = Math.hypot(c.vx || 0, c.vy || 0) * (play.box === 'page' ? 1.7 : 1), fast = clamp(speed / 900, 0, 1), g = 34 * Math.min(fine, 1.3), b = 36 * Math.min(fine, 1.25);
   ctx.globalAlpha = .75 * (1 - .6 * fast); ctx.drawImage(goldGlow, c.x - g, c.y - g, g * 2, g * 2);
   ctx.globalAlpha = fast; ctx.drawImage(coinGlow, c.x - b, c.y - b, b * 2, b * 2);
   if (speed > 120) {                                                // the intro's blue light trail, along the way it came

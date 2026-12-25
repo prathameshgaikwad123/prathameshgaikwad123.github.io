@@ -42,7 +42,7 @@ const all = [
         family: 'code',
         title: 'Coin Arch',
         type: 'Interactive · Physics',
-        note: 'Pull a coin off the arch and it springs back. It began with this site’s loading screen, and there are two more coin toys inside.',
+        note: 'Pull a coin off the arch and it springs back. It began with this site’s loading screen, and there are three more coin toys inside.',
         href: '/play/coin-arch',
         cover: plate('04-coin-jar-red.webp'),
         alt: 'The word Play in white italics on red, under an arch of thirteen small gold coins, each caught at a different turn and casting a soft shadow.',
