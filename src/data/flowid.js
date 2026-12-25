@@ -1,35 +1,50 @@
-/* The banner, from across the hall to arm's length. `far` is metres from it,
-   and `look` is the point of the artwork that is faced, from its top left.
-   The letter heights were measured on the artwork at two metres wide. */
+/* The walk: the title, then from across the hall to the hand. `eye` is where
+   you stand and `aim` is what you face, in metres, with the banner's foot at the
+   middle of the floor. A phone sees less at once, so it has its own aim for some.
+   The letter heights were measured on the artwork at two metres wide, and on
+   the brochure at A4. */
+export const STAND = { x: 2.05, y: 0.94, z: 0.75 };
+
 export const STOPS = [
+    { eye: [0, 1.5, 12.5], aim: [0, 1.5, 0] },
     {
-        far: 9,
-        look: [0.5, 0.5],
+        far: 8,
+        eye: [0, 1.5, 8],
+        aim: [0, 1.42, 0],
         name: 'From across the hall, the name.',
-        text: 'The banner is the brightest thing in sight. The letters in FLOWID are 8 cm tall.',
+        text: 'The banner is the brightest thing in sight. The letters in FLOWID are 8 cm tall.',
     },
     {
         far: 5,
-        look: [0.5, 0.5],
+        eye: [0, 1.4, 5],
+        aim: [0, 1.24, 0],
         name: 'Closer, the machines.',
-        text: 'Four SpinPro reactors in a row, smallest to largest. The word SpinPro is 11 cm tall.',
+        text: 'Four SpinPro reactors in a row, smallest to largest. The word SpinPro is 11 cm tall.',
     },
     {
         far: 2,
-        look: [0.785, 0.44],
-        name: 'At the table, five reasons.',
-        text: 'Each has one icon, one heading and one short line. The headings are 3 cm tall.',
+        eye: [0.57, 1.38, 2],
+        aim: [0.57, 1.36, 0],
+        name: 'Nearer, five reasons.',
+        text: 'Each has one icon, one heading and one short line. The headings are 3 cm tall.',
     },
     {
         far: 1,
-        look: [0.8, 0.84],
-        lookNarrow: [0.735, 0.93],
+        eye: [0.6, 0.5, 1],
+        aim: [0.6, 0.41, 0],
+        aimNarrow: [0.47, 0.2, 0],
         name: 'Up close, the details.',
-        text: 'A web address and a code to scan. Even the smallest lettering is 2 cm tall.',
+        text: 'A web address and a code to scan. Even the smallest lettering is 2 cm tall.',
+    },
+    {
+        far: 0.4,
+        eye: [2.05, 1.5, 1.6],
+        aim: [2.05, 0.95, 0.75],
+        name: 'In your hand, the brochure.',
+        text: 'One folded sheet, four pages. The small text is 2 mm tall, a tenth of the banner’s. Drag to open it.',
     },
 ];
 
-/* The brochure is one folded sheet: a cover, two pages inside, and a back. */
 export const PAGES = [
     { name: 'Cover', alt: 'Brochure cover: “Expect more from your chemistry” beside a steel SpinPro reactor on an orange circle.' },
     { name: 'About Flowid', alt: 'Page 2: about Flowid, with a photograph of its building, four strengths and four figures.' },

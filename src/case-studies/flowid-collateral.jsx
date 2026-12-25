@@ -150,22 +150,30 @@ function useScene(ref, load, options) {
     return [ready, scene, flat];
 }
 
-/* ---------- The banner, walked up to ---------- */
+/* ---------- From across the hall to the hand ---------- */
+
+const NOTES = STOPS.slice(1);
+const HAND = NOTES.length;
 
 /* The section is taller than the screen and its stage is held still, so the
    page's own scroll is the walk. With reduced motion, or without scripts, it is
-   the banner and the four notes, one under another. */
-export function Opening({ project }) {
+   the title, the banner and the notes, one under another. */
+export function Opening({ project, breadcrumb }) {
     const root = useRef(null);
     const metres = useRef(null);
     const line = useRef(null);
+    /* 0 is the title, then one for each note. */
     const [at, setAt] = useState(0);
-    const [ready, , flat] = useScene(root, () => (
+    const [view, setView] = useState(0);
+    const [orange, setOrange] = useState(false);
+    const [ready, scene, flat] = useScene(root, () => (
         window.matchMedia('(prefers-reduced-motion: reduce)').matches
             ? Promise.reject(new Error('still'))
             : import('../flowid/walk.js').then((m) => m.mountWalk)
     ), {
         onAt: setAt,
+        onTurn: setView,
+        onOrange: setOrange,
         onFar: (far, along) => {
             if (metres.current) metres.current.textContent = far.toFixed(1);
             if (line.current) line.current.style.setProperty('--along', along.toFixed(4));
@@ -176,11 +184,20 @@ export function Opening({ project }) {
     const walkTo = (i) => {
         const el = root.current;
         const room = el.offsetHeight - window.innerHeight;
-        window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY + room * (i / (STOPS.length - 1)), behavior: 'smooth' });
+        window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY + room * (i / HAND), behavior: 'smooth' });
     };
+    const turn = (n) => scene.current && scene.current.go(n);
 
     return (
-        <section className="flow-walk" aria-labelledby="flow-walk" ref={root} data-ready={ready ? '' : undefined} data-flat={flat ? '' : undefined}>
+        <section
+            className="flow-walk"
+            id="top"
+            aria-labelledby="case-title"
+            ref={root}
+            data-ready={ready ? '' : undefined}
+            data-flat={flat ? '' : undefined}
+            data-orange={orange ? '' : undefined}
+        >
             <div className="flow-walk__stage">
                 <canvas aria-hidden="true" />
                 <img
@@ -192,24 +209,45 @@ export function Opening({ project }) {
                     decoding="async"
                 />
 
-                <div className="flow-walk__side">
-                    <h2 className="flow-walk__head" id="flow-walk">Walk up to the banner</h2>
-                    <p className="flow-walk__far num" aria-hidden="true">
-                        <span ref={metres}>9.0</span>
-                        <small>metres away</small>
-                    </p>
+                <div className="flow-walk__open" data-at={at === 0 ? '' : undefined}>
+                    {breadcrumb}
+                    <p className="flow-walk__kind">{project.caseCategory}</p>
+                    <h1 id="case-title">{project.caseTitle}</h1>
+                    <p className="flow-walk__intro">{project.lead}</p>
+                    <button type="button" className="flow-walk__start" onClick={() => walkTo(1)}>
+                        Walk up to it
+                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4" /></svg>
+                    </button>
+                </div>
+
+                <div className="flow-walk__side" data-at={at > 0 ? '' : undefined}>
+                    <div className="flow-walk__row">
+                        <p className="flow-walk__far num" aria-hidden="true">
+                            <span ref={metres}>8.0</span>
+                            <small>metres away</small>
+                        </p>
+                        <div className="flow-walk__turn" data-at={at === HAND ? '' : undefined} role="group" aria-label="Turn the brochure">
+                            <button type="button" disabled={view === 0} onClick={() => turn(view - 1)} aria-label="Turn back">
+                                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H3M7 4L3 8l4 4" /></svg>
+                            </button>
+                            <button type="button" disabled={view === 2} onClick={() => turn(view + 1)} aria-label="Turn the page">
+                                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
+                            </button>
+                            <span className="flow-walk__view" aria-live="polite">{at === HAND ? VIEWS[view] : ''}</span>
+                        </div>
+                    </div>
                     <ol className="flow-walk__says">
-                        {STOPS.map((s, i) => (
-                            <li key={s.far} data-at={i === at ? '' : undefined}>
-                                <h3><span className="flow-walk__mark">{s.far} m </span>{s.name}</h3>
+                        {NOTES.map((s, i) => (
+                            <li key={s.far} data-at={i + 1 === at ? '' : undefined}>
+                                <h2><span className="flow-walk__mark">{s.far} m </span>{s.name}</h2>
                                 <p>{s.text}</p>
                             </li>
                         ))}
                     </ol>
-                    <div className="flow-walk__stops" role="group" aria-label="Distance from the banner" ref={line}>
-                        {STOPS.map((s, i) => (
-                            <button type="button" key={s.far} aria-pressed={i === at} aria-label={`${s.far} metres`} onClick={() => walkTo(i)}>
-                                {s.far} m
+                    <div className="flow-walk__stops" role="group" aria-label="How far away to stand" ref={line}>
+                        {NOTES.map((s, i) => (
+                            <button type="button" key={s.far} aria-pressed={i + 1 === at} aria-label={i + 1 === HAND ? 'In your hand' : `${s.far} metres`} onClick={() => walkTo(i + 1)}>
+                                {i + 1 === HAND ? 'In hand' : `${s.far} m`}
                             </button>
                         ))}
                     </div>
@@ -219,52 +257,22 @@ export function Opening({ project }) {
     );
 }
 
-/* ---------- The brochure, opened by hand ---------- */
+/* ---------- The brochure, page by page ---------- */
 
-function Brochure({ pages, onZoom }) {
-    const stage = useRef(null);
-    const [at, setAt] = useState(0);
-    const [ready, scene] = useScene(stage, () => import('../flowid/fold.js').then((m) => m.mountFold), { onAt: setAt });
-    const go = (n) => scene.current && scene.current.go(n);
-
+function Pages({ pages, onZoom }) {
     return (
-        <div className="flow-fold" data-ready={ready ? '' : undefined}>
-            <div className="flow-fold__stage" ref={stage}>
-                <img
-                    className="flow-fold__still"
-                    src={onDisk(pages[0], 800)}
-                    alt=""
-                    width="800"
-                    height="1132"
-                    loading="lazy"
-                    decoding="async"
-                />
-                <canvas aria-hidden="true" />
-            </div>
-
-            <div className="flow-fold__bar">
-                <button type="button" disabled={!ready || at === 0} onClick={() => go(at - 1)} aria-label="Turn back">
-                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H3M7 4L3 8l4 4" /></svg>
-                </button>
-                <p aria-live="polite">{ready ? VIEWS[at] : '\u00A0'}</p>
-                <button type="button" disabled={!ready || at === 2} onClick={() => go(at + 1)} aria-label="Turn the page">
-                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
-                </button>
-            </div>
-
-            <ol className="flow-pages">
-                {pages.map((page, i) => (
-                    <li key={page.src}>
-                        <figure className="frame">
-                            <Plate plate={page} sizes={QUARTER} alt={PAGES[i].alt} onZoom={onZoom} />
-                            <figcaption>
-                                <span className="num">{i + 1}</span> {PAGES[i].name}
-                            </figcaption>
-                        </figure>
-                    </li>
-                ))}
-            </ol>
-        </div>
+        <ol className="flow-pages">
+            {pages.map((page, i) => (
+                <li key={page.src}>
+                    <figure className="frame">
+                        <Plate plate={page} sizes={QUARTER} alt={PAGES[i].alt} onZoom={onZoom} />
+                        <figcaption>
+                            <span className="num">{i + 1}</span> {PAGES[i].name}
+                        </figcaption>
+                    </figure>
+                </li>
+            ))}
+        </ol>
     );
 }
 
@@ -321,7 +329,7 @@ export default function blocks(project, onZoom) {
                 </>
             ),
         },
-        { key: 'brochure', label: 'The Brochure', wide: true, body: <Brochure pages={brochure} onZoom={onZoom} /> },
+        { key: 'brochure', label: 'The Brochure, Page by Page', wide: true, body: <Pages pages={brochure} onZoom={onZoom} /> },
         { key: 'reasons', label: 'Five Reasons, Drawn Twice', wide: true, body: <Reasons /> },
         {
             key: 'banner',

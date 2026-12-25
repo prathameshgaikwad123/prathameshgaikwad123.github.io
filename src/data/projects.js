@@ -159,11 +159,13 @@ export const projects = [
         coverAlt: 'The FLOWID exhibition banner artwork.',
         href: 'work/flowid-collateral',
 
+        /* Its opening scene carries the title, so the page starts in the hall. */
+        titleInOpening: true,
         caseTitle: 'FLOWID',
         caseCategory: 'Brochure & Banner Design',
         caseCover: false,
         lead:
-            'A two-metre exhibition banner and a four-page brochure for FLOWID, a Dutch ' +
+            'A two-metre banner and a four-page brochure for FLOWID, a Dutch ' +
             'maker of flow reactors. One has to work from across a hall, the other in the hand.',
         facts: [
             ['Client', 'FLOWID'],
@@ -173,7 +175,7 @@ export const projects = [
             ['Published on', { links: [{ text: 'flowid.nl', href: 'https://www.flowid.nl/' }] }],
         ],
         /* The artwork is kept here, not on Cloudinary: the banner and pages 2 and 3
-           have four slips in the text put right, and the two scenes draw from these
+           have four slips in the text put right, and the opening scene draws from these
            files. `widths` are the sizes on disk, as <src>-<width>.webp. */
         banner: {
             src: img('flowid-collateral', 'banner'),

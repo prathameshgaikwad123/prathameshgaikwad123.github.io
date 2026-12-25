@@ -13,11 +13,15 @@ export const picture = (file) => new Promise((resolve, reject) => {
     im.src = `${BASE}${file}`;
 });
 
+/* GLSL leaves smoothstep undefined when its edges run downhill, and these
+   shaders run them both ways, so they bring their own. */
+const RAMP = 'float ss(float a,float b,float x){x=clamp((x-a)/(b-a),0.,1.);return x*x*(3.-2.*x);}\n#define smoothstep ss\n';
+
 export function program(gl, vertex, fragment) {
     const p = gl.createProgram();
     for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
         const s = gl.createShader(type);
-        gl.shaderSource(s, `#version 300 es\nprecision highp float;\n${source}`);
+        gl.shaderSource(s, `#version 300 es\nprecision highp float;\n${RAMP}${source}`);
         gl.compileShader(s);
         gl.attachShader(p, s);
     }
