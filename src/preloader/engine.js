@@ -56,7 +56,7 @@ let DPRCAP = 2;
 let host, ctx, fx, cv, cvfx, layer, cam, glow, glowGold, pulseEl, rimGlowEl, jarParts, numEl, hudEls;
 let W = 0, H = 0, CW = 0, CX0 = 0, DPR = 1, S = 1, OX = 0, OY = 0;
 let spriteH = 0, fine = 1;            // fine: how much light has to be drawn larger so that it still shows on a very small jar
-const SRC = {}, SPR = {}, SPRD = {}, SPRB = {}, SPRB2 = {};
+const SRC = {}, SPR = {}, SPRD = {}, SPRB = {}, SHADES = [{}, {}, {}, {}];
 let mounted = 0;                     // which mount is the current one: the menu can close and open again before the pictures are in
 let play = null;                     // set only by mountJar(): the playable Coin Jar. Null for the preloader, which it must never change
 
@@ -89,8 +89,8 @@ function stageHTML() {
 
 /* ═════════════ sprites — resampled once to the size they are drawn at ═════════════ */
 function buildSprites() {
-  const th = clamp(Math.round(HC * 1.12 * S * DPR * 1.5), 40, 300);
-  if (SPR.face && Math.abs(th - spriteH) < 8) return;
+  const th = play && play.box ? Math.round(HC * 1.41 * S * DPR * 1.25) : clamp(Math.round(HC * 1.12 * S * DPR * 1.5), 40, 300);      // the menu's coins are cut to the very size they are drawn at
+  if (SPR.face && Math.abs(th - spriteH) < (play && play.box ? 1 : 8)) return;
   spriteH = th;
   for (const k of KINDS) {
     const src = SRC[k]; if (!src) continue;
@@ -108,7 +108,7 @@ function buildSprites() {
       const dg = d.getContext('2d'); dg.drawImage(c, 0, 0); dg.globalCompositeOperation = 'source-atop';
       dg.fillStyle = `rgba(0,0,6,${1 - b})`; dg.fillRect(0, 0, w, th); return d;
     });
-    SPRD[k][3] = c; SPRB2[k] = SPRD[k][0];                       // the menu's jar is small, and seldom full: its back row stays gold
+    SPRD[k][3] = c; SPRD[k].forEach((d, i) => { SHADES[i][k] = d; });
     if (play) {                                                 // the row of coins at the back of the jar, where less light reaches
       const d = document.createElement('canvas'); d.width = w; d.height = th; const dg = d.getContext('2d');
       dg.drawImage(c, 0, 0); dg.globalCompositeOperation = 'multiply'; dg.fillStyle = 'rgb(133,112,92)'; dg.fillRect(0, 0, w, th); dg.globalCompositeOperation = 'destination-in'; dg.drawImage(c, 0, 0); SPRB[k] = d;
@@ -145,7 +145,6 @@ function layout() {
   Object.assign(glowGold.style, { width: g2 + 'px', height: g2 * .8 + 'px', left: W / 2 - g2 / 2 + 'px', top: OY + 305 * S - g2 * .4 + 'px' });
   buildSprites();
   if (play) play.painted = -1;
-  if (play && play.box) coinInk();
   { const ty = Math.min(H * .42, OY + RIM * S - 130); tapY = (ty - OY) / S; if (tapEl) tapEl.style.top = ty + 'px'; }   // the ring sits above the jar; thrown coins start there
 }
 
@@ -311,7 +310,7 @@ function drawResting(c) {
   if (play) {                                          // the toy: a coin in the air turns; once it has touched, its face closes until it lies flat
     const hh = HC * c.sc, rests = (c.kind === 'face' ? .8 : c.kind === 'tilt' ? .5 : .3) * (c.spilled ? .82 : 1);
     if (c.flying) { const cs = Math.cos(c.ph); c.w = lerp(.225, .83, Math.pow(Math.abs(cs), .9)); c.flip = cs < 0; } else c.w += (rests - c.w) * .16;
-    const wd = c.w, set = c.lane && !c.spilled && c.body.position.y > RIM - 14 ? (play.box ? SPRB2 : SPRB) : c.flying || c.body.position.y < FLOORY - 60 ? SPR : { face: SPRD.face[2], tilt: SPRD.tilt[2], angle: SPRD.angle[2], edge: SPRD.edge[2] };
+    const wd = c.w, set = c.lane && !c.spilled && c.body.position.y > RIM - 14 ? SPRB : c.flying || c.body.position.y < FLOORY - 60 ? SPR : { face: SPRD.face[2], tilt: SPRD.tilt[2], angle: SPRD.angle[2], edge: SPRD.edge[2] };
     const im = set[wd > .69 ? 'face' : wd > .4 ? 'tilt' : wd > .245 ? 'angle' : 'edge'], p = c.body.position; let wb = 0;
     if (c.wobStart !== undefined) { const t = simT - c.wobStart, d = Math.exp(-t * 3.4); if (d > .03) wb = c.wobA * d * Math.sin(12 * t + 46 * t * t); }
     if (!c.flying) drawShadow(c);
@@ -421,8 +420,7 @@ function render() {
   if (play && play.box) {
     for (let lane = 2; lane >= 0; lane--) for (const c of coins) if (c.body && c.lane === lane && !c.flying) drawBoxCoin(c);
     for (const c of coins) if (c.body && c.flying) drawBoxCoin(c);
-    glassOver();
-    drawDust(); mirrorCoins();
+    drawDust();
   } else if (play) {
     const inside = (c) => c.body && !c.spilled && Math.abs(c.body.position.x - CX) < 96;
     for (const c of coins) if (c.lane && inside(c)) drawResting(c);
@@ -659,72 +657,37 @@ const playTick = () => {
 const GLASS = { x: 265, y: 250, w: 170, h: 190 };      // where it sits, stage px
 let glassImg = null;
 export function mountJar(hostEl, callbacks = {}, box = false) {
-  const mine = play = { box, n: 0, hero: null, bloom: 0, dim: 0, plan: null, lastWay: '', next: 0, fullAt: 0, welcomeAt: 0, wave: 1, count: 0, full: false, lifting: 0, pouring: null, max: 0, calm: matchMedia('(prefers-reduced-motion: reduce)').matches };
+  const mine = play = { box, n: 0, hero: null, bloom: 0, dim: 0, plan: null, lastWay: '', total: 0, fullAt: 0, welcomeAt: 0, wave: 1, count: 0, full: false, lifting: 0, pouring: null, max: 0, calm: matchMedia('(prefers-reduced-motion: reduce)').matches };
   return import('./assets/glass.webp').then((m) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = m.default; }))
     .then((i) => { glassImg = i; return play === mine ? mountPreloader(hostEl, callbacks) : null; });
 }
 
 /* ═════════════ the clock in the menu ═════════════
-   The jar holds one coin for every minute of the hour. As the clock turns, the next one drops; the sixtieth
-   fills the jar, everything floats out, and the new hour starts empty.
-   The drop is the moment: it comes in from the top without stopping and lands as the minute turns.
-   The same thing happens with the current minute's coin when the menu opens, so nobody has to wait for it. */
+   Beside the time, the jar holds one coin for every minute the visitor has been here (cb.spent, in ms). It is empty
+   when they come; after their first minute the first coin falls, and then one more each minute. The sixtieth fills
+   the jar, everything floats out, and it starts again.
+   The drop is the moment: it comes in from the top without stopping and lands as the minute is up. If minutes went
+   by with the menu closed, those coins are lying there already, and the last one they have not seen yet falls when
+   the menu opens (cb.seen). */
 const MINUTE = 60000;
-const nextTurn = (now) => now - (now % MINUTE) + MINUTE;      // every time zone is whole minutes from UTC
-const minuteOf = (now) => new Date(now).getMinutes();
+const minutes = () => Math.floor(cb.spent() / MINUTE);
 
-/* ── its coin. The intro's photographed coin has a ridged edge, which at this size is only noise; this one is
-   drawn: a bright face with a rim, a smooth side, and a dark line round it that keeps it apart from the next. */
-let ink = null;
-function coinInk() {
-  const grad = (x0, y0, x1, y1, stops) => { const g = ctx.createLinearGradient(x0, y0, x1, y1); stops.forEach(([at, c]) => g.addColorStop(at, c)); return g; };
-  const dim = (hex, k) => { const n = parseInt(hex.slice(1), 16), b = 1 - k; return `rgb(${((n >> 16) * k) | 0},${((n >> 8 & 255) * k) | 0},${Math.min(255, ((n & 255) * k + 14 * b)) | 0})`; };
-  ink = [1, .88, .72].map((k) => ({                                   // front row, middle, back: less light and a little more blue
-    face: grad(-1, -.3, 1, .3, [[0, dim('#ffe9a6', k)], [.45, dim('#fbc94f', k)], [1, dim('#d98f1e', k)]]),
-    well: grad(-1, -.3, 1, .3, [[0, dim('#eeb23a', k)], [.55, dim('#f8cb5c', k)], [1, dim('#ffe49a', k)]]),
-    side: grad(-1, 0, 1, 0, [[0, dim('#6b3c08', k)], [.22, dim('#b8741a', k)], [.42, dim('#ffd873', k)], [.6, dim('#c98423', k)], [1, dim('#5c3206', k)]]),
-    rim: dim('#fff3cd', k), line: `rgba(20,9,2,${.5 + .4 * k})`
-  }));
-}
-function paintCoin(x, y, angle, R, open, row = 0) {
-  const r = clamp(open, .05, 1), t = .3 * Math.sqrt(1 - r * r) * (Math.cos(angle) < 0 ? -1 : 1), k = ink[row];      // the side always shows below the face: we look down at it a little
-  ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.scale(R, R); ctx.translate(0, -t / 2);
-  ctx.beginPath(); ctx.ellipse(0, 0, 1, r, 0, Math.PI, 0, t < 0); ctx.lineTo(1, t); ctx.ellipse(0, t, 1, r, 0, 0, Math.PI, t < 0); ctx.closePath();
-  ctx.strokeStyle = k.line; ctx.lineWidth = .13; ctx.stroke(); ctx.fillStyle = k.side; ctx.fill();
-  ctx.beginPath(); ctx.ellipse(0, 0, 1, r, 0, 0, 6.283); ctx.fillStyle = k.face; ctx.fill();
-  ctx.beginPath(); ctx.ellipse(0, 0, .95, r * .95, 0, 0, 6.283); ctx.strokeStyle = k.rim; ctx.lineWidth = .06; ctx.stroke();
-  if (r > .2) { ctx.beginPath(); ctx.ellipse(0, 0, .7, r * .7, 0, 0, 6.283); ctx.fillStyle = k.well; ctx.fill(); ctx.strokeStyle = k.side; ctx.lineWidth = .05; ctx.stroke(); }
-  ctx.restore();
-}
-const radius = (c) => HC * c.sc / 2;
+/* ── its coins are the intro's own, and so is the glass: they are drawn between the back of the jar and its front,
+   whose bright sides, lip and thick foot pass over them. That is what puts them inside. The pile is drawn a little
+   narrower than the glass and standing on the inside of its foot. */
+const NARROW = .9, FOOT = 19;
+const inX = (x) => CX + (x - CX) * NARROW, inY = (y) => FLOORY - FOOT + (y - FLOORY) * NARROW;
+const shade = (y, lane) => clamp(Math.round((.72 + .28 * (FLOORY - y) / 90 - .72) / .28 * 3) + 1 - lane, 0, 3);       // the intro's own: deeper is darker, and so is further back
+const facing = (rest) => rest * .95 + .22;       // they lie more open to the eye than they are thick to each other, as in the intro: gold faces first, edges second
+function photo(set, open) { return open > .66 ? set.face : open > .32 ? set.tilt : open > .17 ? set.angle : set.edge; }
 function drawBoxCoin(c) {
-  const p = c.body.position;
-  if (c.flying) c.w = Math.abs(Math.cos(c.ph)); else c.w += (c.rest - c.w) * .14;                       // it turns until it touches, then settles to how it lies
-  ctx.globalAlpha = .55; const R = radius(c); ctx.drawImage(shadowSpr, p.x - R * 1.15, p.y - R * .5, R * 2.3, R * 1.5); ctx.globalAlpha = 1;
-  paintCoin(p.x, p.y, c.body.angle, R, c.w, c.lane);
-}
-/* what makes them lie inside: the round of the glass takes the light from the sides and the foot, and the glass's own
-   highlights pass in front */
-function glassOver() {
-  ctx.globalCompositeOperation = 'source-atop';
-  if (!ink.round) {
-    const g = ink.round = ctx.createLinearGradient(LW - 4, 0, RW + 4, 0);
-    g.addColorStop(0, 'rgba(24,8,20,.62)'); g.addColorStop(.15, 'rgba(24,8,20,.14)'); g.addColorStop(.32, 'rgba(24,8,20,0)'); g.addColorStop(.72, 'rgba(24,8,20,0)'); g.addColorStop(.87, 'rgba(24,8,20,.16)'); g.addColorStop(1, 'rgba(24,8,20,.66)');
-    const f = ink.foot = ctx.createLinearGradient(0, FLOORY - 46, 0, FLOORY + 6);
-    f.addColorStop(0, 'rgba(0,30,110,0)'); f.addColorStop(1, 'rgba(0,30,110,.3)');
-  }
-  ctx.fillStyle = ink.round; ctx.fillRect(LW - 12, RIM - 20, RW - LW + 24, FLOORY - RIM + 40);
-  ctx.fillStyle = ink.foot; ctx.fillRect(LW - 12, FLOORY - 46, RW - LW + 24, 70);
-  ctx.globalAlpha = .26; ctx.drawImage(glassImg, GLASS.x, GLASS.y, GLASS.w, GLASS.h); ctx.globalAlpha = 1;
-  ctx.globalCompositeOperation = 'source-over';
-}
-function mirrorCoins() {
-  for (const c of coins) {
-    if (!c.body || c.lane || c.flying) continue;
-    const p = c.body.position, d = MIRROR - p.y; if (d < 0 || d > 90) continue;
-    ctx.globalAlpha = .2 * Math.pow(1 - d / 90, 1.3); paintCoin(p.x, 2 * MIRROR - p.y, -c.body.angle, radius(c), c.w, 1);
-  }
-  ctx.globalAlpha = 1;
+  const p = c.body.position, x = inX(p.x), y = inY(p.y), h = HC * c.sc * NARROW;
+  if (c.flying) { c.w = Math.max(.2, Math.abs(Math.cos(c.ph)) * .82); c.flip = Math.cos(c.ph) < 0; }
+  else { c.w += (facing(c.rest) - c.w) * .14; c.flip = Math.cos(c.body.angle) > 0; }                                  // once it lies, its edge is on the side it lies on
+  const im = photo(SHADES[c.flying ? 3 : shade(p.y, c.lane)], c.w);
+  if (!c.flying) { ctx.globalAlpha = .6; ctx.drawImage(shadowSpr, x - h * .58, y - h * .22, h * 1.16, h * .72); ctx.globalAlpha = 1; }
+  ctx.save(); ctx.translate(x, y); ctx.rotate(c.body.angle + Math.PI / 2); if (c.flip) ctx.scale(-1, 1);
+  ctx.drawImage(im, -h * c.w / 2, -h / 2, h * c.w, h); ctx.restore();
 }
 function solid(c, x, y, angle) {
   const k = HC / 44 * c.sc, h = 44 * (c.rest * .7 + .1);
@@ -737,24 +700,21 @@ function solid(c, x, y, angle) {
 function lay(n) {
   resetSim();
   for (const [x, y, angle, rest, lane, sc] of PILE.slice(0, n)) {
-    const c = { lane, sc, rest, w: rest, x, y, rot: 0, ph: 0, phs: rand(9, 14), st: [-7, 0, 7], flying: false, hit: true };
+    const c = { lane, sc, rest, w: facing(rest), x, y, rot: 0, ph: 0, phs: rand(9, 14), st: [-7, 0, 7], flying: false, hit: true };
     solid(c, x, y, angle); Matter.Sleeping.set(c.body, true); coins.push(c);
   }
   spawned = landed = n;
   play.hero = null; play.plan = null; play.lifting = 0; play.fullAt = 0; engine.gravity.y = 1;
   tell(n);
 }
-function tell(n, struck) { play.n = n; cb.onCount && cb.onCount(n, !!struck); }
+function tell(n, struck) { play.n = n; cb.onCount && cb.onCount(n, !!struck, play.total); }
+function settle(total) { play.total = total; lay(total % 60); }
 
 function startClock() {
-  const now = Date.now(), m = minuteOf(now), left = nextTurn(now) - now;
-  play.next = nextTurn(now);
-  if (play.calm) { lay(m); return; }
-  /* this minute's coin is still to come, unless the next one is nearly due. In the first moments of an hour that
-     is the sixtieth of the last one */
-  const greet = left > (m ? 6500 : 14000);
-  lay(greet ? (m || 60) - 1 : m);
-  if (greet) play.welcomeAt = now + 450;
+  const m = minutes(), due = (m + 1) * MINUTE - cb.spent();
+  if (play.calm || m <= cb.seen() || due < 6500) { settle(m); return; }
+  play.total = m - 1; lay((m - 1) % 60);
+  play.welcomeAt = Date.now() + 450;
 }
 
 /* ── how it falls. Never the same twice: it comes in from its own side at its own angle, and either goes straight
@@ -827,7 +787,7 @@ function knock(c, to) {
 /* the coin has touched: this is the minute turning */
 function strike() {
   const h = play.hero, c = h.coin; play.hero = null;
-  const { x, y } = c.body.position;
+  const x = inX(c.body.position.x), y = inY(c.body.position.y);
   c.tip = 1.6;
   play.bloom = 1; rimGlow = 1; pulseV = 1;
   glints.push({ x, y: y - 6, t: 0, life: .45, size: 30 });
@@ -835,40 +795,40 @@ function strike() {
   for (let i = 0; i < (lowFx ? 10 : 22); i++) sparks.push({ x: x + rand(-10, 10), y: y - 6, vx: rand(-130, 130), vy: rand(-330, -90), life: 0, max: rand(.35, .8), r: rand(.8, 2), blue: Math.random() < .35 });
   SFX.tink(1, x, true); c.hit = true; c.lastTink = simT;
   if (!h.counts) return;
-  tell(play.n + 1, true);
+  play.total++; tell(play.n + 1, true);
   if (play.n >= 60) { play.fullAt = simT; celebrate(); }
 }
 
 function clockTick(dt) {
-  const now = Date.now(), left = play.next - now;
-  if (play.calm) { if (left <= 0) { play.next = nextTurn(now); lay(minuteOf(now)); } return; }
+  const now = Date.now(), left = (play.total + 1) * MINUTE - cb.spent();
+  if (play.calm) { if (left <= 0) settle(minutes()); return; }
   play.bloom *= Math.exp(-dt * 2.2); if (play.wave < 1) play.wave = Math.min(1, play.wave + dt / 1.1);
   if (!play.hero) play.dim *= Math.exp(-dt * 7);
   if (play.hero) heroStep(dt, now);
-  if (left < -1500) { play.next = nextTurn(now); if (!play.hero) { lay(minuteOf(now)); return; } }     // the page was asleep: be right first
-  else if (!play.hero && !play.lifting && !play.fullAt && left < 3000) {
+  const idle = !play.hero && !play.lifting && !play.fullAt;
+  if (idle && play.welcomeAt) { if (now >= play.welcomeAt) { play.welcomeAt = 0; send(plan(), now, true); } }
+  else if (idle && left < -1500) { settle(minutes()); return; }      // it was asleep: be right first
+  else if (idle && left < 3000) {
     const way = play.plan || (play.plan = plan());
-    if (left <= way.time * 1000) { play.welcomeAt = 0; send(way, play.next - way.time * 1000, true); play.next += MINUTE; }
+    if (left <= way.time * 1000) send(way, now + left - way.time * 1000, true);
   }
-  else if (!play.hero && play.welcomeAt && now >= play.welcomeAt) { play.welcomeAt = 0; send(plan(), now, true); }
   for (const c of coins) if (c.tip > 0 && c.body) {                  // it does not stay standing on its edge: it goes over the way it leans
     c.tip -= dt; const a = Math.sin(c.body.angle), up = Math.abs(a);
     if (up > .5 && c.body.speed < 1.2) { Matter.Sleeping.set(c.body, false); Body.setAngularVelocity(c.body, c.body.angularVelocity - Math.sign(Math.cos(c.body.angle) * a || 1) * .012 * up); }
   }
   if (play.fullAt && simT - play.fullAt > 2.6) { play.fullAt = 0; emptyJar(); }
   if (play.lifting) { let k = 0; for (const c of coins) if (inJar(c)) k++; if (k < play.n) tell(k); }
-  else if (!play.hero && !play.welcomeAt && !play.fullAt && play.n !== minuteOf(now)) lay(minuteOf(now));
 }
 
 /* a touch: the top coin leaps out into the light and falls back in. The count is the time, so it stays as it is */
 export function tossCoin() {
-  if (!play || !play.box || play.calm || play.hero || play.lifting || play.fullAt || play.welcomeAt || play.next - Date.now() < 5200) return false;
+  if (!play || !play.box || play.calm || play.hero || play.lifting || play.fullAt || play.welcomeAt || (play.total + 1) * MINUTE - cb.spent() < 5200) return false;
   let c = null; for (const k of coins) if (k.body && (!c || k.body.position.y < c.body.position.y)) c = k;
-  if (!c) return false;
+  if (!c) { rimGlow = 1; pulseV = Math.max(pulseV, .5); ripples.push({ t: 0, x: CX }); return false; }      // still empty: the glass answers
   c.x = c.body.position.x; c.y = c.body.position.y; Composite.remove(engine.world, c.body);
   for (const k of coins) if (k.body) Matter.Sleeping.set(k.body, false);
   rimGlow = Math.max(rimGlow, .6);
-  c.rot = c.body.angle; c.ph = Math.acos(clamp(c.w, 0, 1)); play.plan = null;
+  c.rot = c.body.angle; c.ph = Math.acos(clamp(c.w / .82, 0, 1)); play.plan = null;
   send(plan(c), Date.now(), false, c);
   return true;
 }
@@ -885,7 +845,7 @@ function drawHero({ coin: c }) {
     for (const [x, l, k] of [[0, 1, 1.3], [0, .8, 1], [-9, .62, .8], [9, .74, .8]]) ctx.drawImage(streakSpr, x - w * k / 2, -8 - len * l, w * k, len * l);
     ctx.restore();
   }
-  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; paintCoin(c.x, c.y, c.rot, radius(c), Math.abs(Math.cos(c.ph)));
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; drawFalling(c);
 }
 export function setJarSound(on) { if (on) SFX.init(); SFX.setMuted(!on); if (on) SFX.resume(); }
 export function jarRim() { return { x: W / 2, y: OY + RIM * S, w: (RW - LW) * S }; }
@@ -957,7 +917,7 @@ export function mountPreloader(hostEl, callbacks = {}) {
     if (play) {
       gsap.ticker.add(playTick); ticking = true;
       stage.style.visibility = 'visible';
-      gsap.fromTo(jarParts, { opacity: 0 }, { opacity: (i) => (i === 1 || i === 2 ? 0 : 1), duration: .7, ease: 'power2.out' });
+      gsap.fromTo(jarParts, { opacity: 0 }, { opacity: (i) => (play.box ? [1, .78, 1, 1][i] : i === 1 || i === 2 ? 0 : 1), duration: .7, ease: 'power2.out' });
       master = gsap.timeline();
       if (!play.box) for (let i = 0; i < 14; i++) master.call(() => dropCoins(W / 2 + rand(-34, 34) * S, 0, 1), null, .35 + i * .09);    // a first handful, so the page explains itself
       return true;

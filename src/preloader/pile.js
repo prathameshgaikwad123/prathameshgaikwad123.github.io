@@ -1,6 +1,6 @@
 /* Where sixty coins come to rest in the jar, in the order they fell: made once by
-   running the same physics, so the jar in the menu can open on any minute of the
-   hour with its coins already lying there.
+   running the same physics, so the jar in the menu can open with any number of
+   coins already lying there.
    x, y, angle, how open its face is to the eye, row (0 front to 2 back), scale */
 export const PILE = [
     [381.7, 419.3, 0.008, 0.42, 0, 1.341],

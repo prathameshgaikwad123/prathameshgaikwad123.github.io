@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from '../hooks/dom.js';
+import { coinsSeen, sawCoins, spentHere } from '../hooks/here.js';
 
-/* A clock made of the intro's coin jar: one coin for every minute of the hour,
-   and the next one drops as the minute turns. The jar is the preloader's own
+/* The time, and the intro's coin jar filling with the visitor's own minutes: it
+   is empty when they come, and gets one coin for every minute they are here. The jar is the preloader's own
    engine (preloader/engine.js, "the clock in the menu") and runs only while the
    menu is open; the digits are kept here, so they are right without it. */
 const OPENING = 380;        /* ms: let the panel get most of the way in first */
@@ -70,7 +71,8 @@ export default function MenuJar({ open }) {
         let mine = null;
         let timer = 0;
 
-        const tell = (n, struck) => {
+        const tell = (n, struck, total) => {
+            if (struck) sawCoins(total);
             if (!count.current) return;
             count.current.textContent = n;
             unit.current.textContent = n === 1 ? 'coin' : 'coins';
@@ -87,11 +89,11 @@ export default function MenuJar({ open }) {
                 if (engine.current) engine.current.destroyPreloader();
                 mine = m;
                 engine.current = m;
-                return m.mountJar(host.current, { onCount: tell }, true);
+                return m.mountJar(host.current, { onCount: tell, spent: spentHere, seen: coinsSeen }, true);
             }).catch(() => {
                 if (off) return;
                 setFailed(true);
-                tell(new Date().getMinutes());
+                tell(Math.floor(spentHere() / 60000) % 60);
             });
         };
         timer = setTimeout(start, OPENING);
@@ -121,7 +123,7 @@ export default function MenuJar({ open }) {
             <div className="menu__jar-scene" ref={host} aria-hidden="true">
                 <div className="pre__stage" />
             </div>
-            <p className="visually-hidden"><span ref={count} /> <span ref={unit} /> in the jar, one for every minute of the hour</p>
+            <p className="visually-hidden"><span ref={count} /> <span ref={unit} /> in the jar, one for every minute you have been here</p>
             <time className="menu__jar-clock" ref={clock}>
                 <Digit /><Digit /><span className="menu__jar-colon">:</span><Digit /><Digit />
                 <small ref={seconds} aria-hidden="true" />
