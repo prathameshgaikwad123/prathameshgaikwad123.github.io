@@ -785,7 +785,7 @@ function send(way, start) {
   Object.assign(c, { state: 'hero', body: null, flying: false, wobStart: undefined, hit: false, phs: rand(8, 13) * (Math.random() < .5 ? -1 : 1), spin: rand(.8, 2.4) * (Math.random() < .5 ? -1 : 1) });
   c.rot = rand(-.6, .6); const p = whereOn(way.steps[0], 0); c.x = p.x; c.y = p.y; coins.push(c);
   c.lane = way.lane;
-  play.hero = { coin: c, steps: way.steps, at: 0, since: start, due: start + way.time * 1000, sparkle: .2 };
+  play.hero = { coin: c, steps: way.steps, at: 0, since: start, due: start + way.time * 1000, mouth: start + way.steps.reduce((n, e) => n + e.t, 0) * 1000, down: whereOn(way.steps[way.steps.length - 1], way.steps[way.steps.length - 1].t).vy, sparkle: .2 };
 }
 
 function heroStep(dt, now) {
@@ -868,7 +868,10 @@ function clockTick(dt) {
   play.bloom *= Math.exp(-dt * 2.2); if (play.wave < 1) play.wave = Math.min(1, play.wave + dt / 1.1);
   if (!play.hero) play.dim *= Math.exp(-dt * 7);
   if (play.hero) heroStep(dt, now);
-  for (const a of [...play.air]) airStep(a, dt);
+  if (play.air.length) {                                             // in small steps, so that two fast coins cannot jump over each other
+    const n = Math.ceil(dt / .011);
+    for (let i = 0; i < n; i++) { for (const a of [...play.air]) airStep(a, dt / n); clash(now); }
+  }
   if (play.tidy) { slide(dt); return; }
   const left = dueIn(), idle = !play.hero && !play.lifting && !play.fullAt;      // asked after the coin has moved: it may just have landed
   if (idle && play.welcomeAt) { if (now >= play.welcomeAt) { play.welcomeAt = 0; send(plan(), now); } }
@@ -968,6 +971,47 @@ function burst(x, y, n) {
   for (let i = 0; i < (lowFx ? n / 2 : n); i++) sparks.push({ x: x + rand(-8, 8), y, vx: rand(-150, 150), vy: rand(-90, 170), life: 0, max: rand(.25, .6), r: rand(.8, 1.9), blue: Math.random() < .3 });
 }
 
+/* ── coins that meet in the air ──
+   They are discs, turning: how far one reaches towards the other depends on how it is held at that moment. They part
+   as two equal weights do, with a little lost to the ring of it. One in a hand gives nothing and knocks the other
+   away. The minute's own coin takes the knock like any other, and is then on a new way to the jar, which still ends
+   as the minute turns. */
+function extent(c, nx, ny) {
+  const R = HC * c.sc * NARROW / 2, open = Math.max(.4, Math.abs(Math.cos(c.ph)) * .82), along = ny * Math.cos(c.rot) - nx * Math.sin(c.rot);
+  return R * Math.sqrt(along * along + (1 - along * along) * open * open);
+}
+function clash(now) {
+  const h = play.hero && play.hero.coin.state === 'hero' ? play.hero : null, all = play.air.map((a) => ({ a, c: a.c, w: a.held ? 0 : 1 }));
+  if (h) { const c = h.coin; all.push({ h, c, w: (h.mouth - now) / 1000 > .14 && c.y < LIP - 40 ? 1 : 0 }); }      // in the last moment before the jar it is not turned aside any more
+  for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+    const A = all[i], B = all[j], a = A.c, b = B.c, w = A.w + B.w; if (!w) continue;
+    let nx = b.x - a.x, ny = b.y - a.y; const d = Math.hypot(nx, ny) || .01; if (d > 60) continue;
+    nx /= d; ny /= d;
+    const deep = extent(a, nx, ny) + extent(b, nx, ny) - d; if (deep <= 0) continue;
+    a.x -= nx * deep * A.w / w; a.y -= ny * deep * A.w / w; b.x += nx * deep * B.w / w; b.y += ny * deep * B.w / w;
+    const into = ((b.vx || 0) - (a.vx || 0)) * nx + ((b.vy || 0) - (a.vy || 0)) * ny; if (into >= 0) continue;      // already on their way apart
+    const push = -(1 + (into < -140 ? .84 : .35)) * into / w, hard = clamp(-into / 900, .12, 1);
+    a.vx -= push * A.w * nx; a.vy -= push * A.w * ny; b.vx += push * B.w * nx; b.vy += push * B.w * ny;
+    for (const [o, k] of [[A, -1], [B, 1]]) {
+      if (o.a) { o.a.spin = clamp(-o.a.spin * .6 + k * nx * push * .02 + rand(-3, 3), -20, 20); o.a.loose = simT + .3; if (!o.a.held) o.a.aim = aimFor(); }
+      else if (o.w) turnAside(o.h, now);
+    }
+    if (simT - (play.rang || -1) > .05) {
+      play.rang = simT; const x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
+      SFX.tink(.45 + .55 * hard, x); if (hard > .3) glints.push({ x, y, t: 0, life: .3, size: 22 + 18 * hard });
+      for (let n = 0; n < (lowFx ? 4 : 5 + 9 * hard); n++) { const s = rand(40, 230) * (.5 + hard), t = rand(0, 6.28); sparks.push({ x, y, vx: Math.cos(t) * s, vy: Math.sin(t) * s, life: 0, max: rand(.18, .5), r: rand(.7, 1.7), blue: Math.random() < .35 }); }
+    }
+  }
+}
+/* the minute's coin, knocked: from where it is, going as it now goes, to the mouth of the jar at the same moment as before */
+function turnAside(h, now) {
+  const c = h.coin, t = (h.mouth - now) / 1000, x0 = c.x, y0 = c.y, x1 = CX + rand(-18, 18), y1 = LIP + 14;
+  const vx = clamp(c.vx, -620, 620) * t, vy = clamp(c.vy, -520, 2.6 * (y1 - y0) / t) * t, end = Math.min(h.down, 2.6 * (y1 - y0) / t) * t;
+  const curve = (s, a, va, b, vb) => { const u = s * s, k = u * s; return (2 * k - 3 * u + 1) * a + (k - 2 * u + s) * va + (3 * u - 2 * k) * b + (k - u) * vb; };
+  h.steps = [{ t, at: (n) => [curve(n / t, x0, vx, x1, 0), curve(n / t, y0, vy, y1, end)] }]; h.at = 0; h.since = now;
+  c.spin = -c.spin * rand(.8, 1.6); c.phs = -c.phs * rand(.8, 1.4);
+}
+
 function airStep(a, dt) {
   const c = a.c, g = pull(), side = wall(), home = () => { play.air.splice(play.air.indexOf(a), 1); if (!play.air.length) tellRound(true); };
   if (!coins.includes(c)) { home(); return; }
@@ -983,9 +1027,10 @@ function airStep(a, dt) {
   c.vy += g * dt;
   if (c.y < ceiling() && c.vy < 0) c.vy *= Math.exp(-dt * 16);      // never up out of reach
   if (!a.out && c.y < RIM - 34) { a.out = true; c.vx = c.vx * .4 + a.lean; }
+  if (!a.out) c.x = clamp(c.x, CX - 48, CX + 48);                    // still between the walls of the neck
   if (a.out && c.vy > -g * .12) {                                    // from the top of the throw on, a hand under it: just enough sideways to come down over the jar
     const down = LIP - c.y, t = down <= 0 ? .02 : (-c.vy + Math.sqrt(c.vy * c.vy + 2 * g * down)) / g;
-    c.vx += ((a.aim.x - c.x) / Math.max(t, .02) - c.vx) * (1 - Math.exp(-dt * (1 + 3 / Math.max(t, .08))));
+    if (simT > (a.loose || 0) || t < .34) c.vx += ((a.aim.x - c.x) / Math.max(t, .02) - c.vx) * (1 - Math.exp(-dt * (1 + 3 / Math.max(t, .08))));
   }
   c.x += c.vx * dt; c.y += c.vy * dt; c.ph += a.spin * dt;
   c.rot = lerp(c.rot, Math.PI / 2 + clamp(c.vx / 900, -.5, .5), 1 - Math.exp(-dt * 7));      // turning over and over, as a coin tossed off a thumb does
@@ -997,6 +1042,10 @@ function airStep(a, dt) {
     c.y = LIP; c.vy = -v; c.vx = (to - c.x) / (2 * v / g); a.aim = { x: to, rim: 0 };
     knock(c, { x: c.x, y: LIP, vx: c.vx, vy: 0, g, t: 1 }); a.spin = -a.spin * .8;
     return;
+  }
+  if (Math.abs(c.x - CX) > 50 && a.out) {                            // knocked aside at the last moment: off the shoulder of the jar and up again
+    const v = Math.sqrt(2 * g * rand(40, 80)); c.y = LIP; c.vy = -v; a.aim = { x: CX + rand(-20, 20), rim: 0 }; c.vx = (a.aim.x - c.x) / (2 * v / g);
+    SFX.tink(.5, c.x); return;
   }
   if (c.y < LIP + 12) return;
   home(); c.lane = 0; { const n = [0, 0, 0]; for (const k of coins) if (k.body) n[k.lane]++; c.lane = n[0] > n[1] + 2 ? 1 : 0; }
