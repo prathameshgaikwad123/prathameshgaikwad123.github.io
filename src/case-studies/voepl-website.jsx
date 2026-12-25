@@ -16,8 +16,8 @@ const mix = (a, b, t) => a + (b - a) * t;
 const ease = (t) => { const x = clamp(t); return x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2; };
 
 /* The pieces, all at once: rows as wide as each other, to fit the room. */
-const WIDE = [[0, 1, 3], [2, 5, 4]];
-const TALL = [[1, 0], [5], [2, 3, 4]];
+const WIDE = [[0, 1], [2, 4, 3]];
+const TALL = [[1], [0, 2, 3], [4]];
 function wall(room, ROWS) {
     const gap = Math.min(room.w, room.h) * 0.03;
     const ratio = (i) => PIECES[i].w / PIECES[i].h;
@@ -56,6 +56,8 @@ export function Opening() {
         let frame = 0;
         let last = 0;
         let stop = 0;
+        let rise = 0;
+        let risen = 0;
 
         const measure = () => {
             const w = stage.clientWidth;
@@ -82,7 +84,8 @@ export function Opening() {
             const showing = clamp((window.innerHeight - box.top) / place.h, 0.35, 1);
             const rest = place.room.y + place.room.h / 2;
             const lift = Math.min(0, (showing * place.h) / 2 - rest);
-            stage.style.setProperty('--lift', `${Math.max(lift, 28 - place.one[0][1]).toFixed(1)}px`);
+            rise = Math.max(lift, 28 - place.one[0][1]);
+            stage.style.setProperty('--lift', `${rise.toFixed(1)}px`);
         };
 
         const draw = () => {
@@ -107,7 +110,7 @@ export function Opening() {
                 s.visibility = show > 0.004 ? 'visible' : 'hidden';
                 s.opacity = show;
                 s.zIndex = up;
-                s.transform = `translate(${box[0].toFixed(2)}px, ${box[1].toFixed(2)}px)`;
+                s.transform = `translate(${box[0].toFixed(2)}px, ${(box[1] + rise).toFixed(2)}px)`;
                 s.width = `${box[2].toFixed(2)}px`;
                 s.height = `${box[3].toFixed(2)}px`;
             });
@@ -125,7 +128,11 @@ export function Opening() {
             if (t !== goal) frame = requestAnimationFrame(tick);
             else last = 0;
         };
-        const onScroll = () => { read(); if (!frame && t !== goal) frame = requestAnimationFrame(tick); };
+        const onScroll = () => {
+            read();
+            if (rise !== risen) { risen = rise; draw(); }
+            if (!frame && t !== goal) frame = requestAnimationFrame(tick);
+        };
         const onResize = () => { measure(); read(); draw(); };
 
         measure();
@@ -148,7 +155,7 @@ export function Opening() {
     };
 
     return (
-        <section className="desk" aria-label="Six pieces of work for VOEPL, by one designer" ref={root}>
+        <section className="desk" aria-label="Five pieces of work for VOEPL, by one designer" ref={root}>
             <div className="desk__stage">
                 <ol className="desk__pieces">
                     {PIECES.map((p, i) => (

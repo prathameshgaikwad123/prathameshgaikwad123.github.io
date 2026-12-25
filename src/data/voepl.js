@@ -9,7 +9,6 @@ export const PIECES = [
     { file: 'ganesha', ...POST, size: 0.8, name: 'A post.', text: 'Ganesha in copper pipe, which is one of the things VOEPL makes.', alt: 'A Ganesh Chaturthi post: the outline of Ganesha made of one bent copper pipe, on pale plaster.' },
     { file: 'slides', widths: [720, 1440], w: 1440, h: 810, size: 0.92, name: 'A presentation.', text: 'The company deck, for customers.', alt: 'The first slide of the company presentation: the head office in white and blue, with the company name on a glass panel.' },
     { file: 'cold-1', ...PAGE, size: 0.86, name: 'A catalogue.', text: 'Commercial refrigeration, for the ACREX 2026 show in Mumbai.', alt: 'A catalogue cover: white freezers and glass-door coolers standing in front of snowy mountains at dusk.' },
-    { file: 'invitation', widths: [540, 1050], w: 1050, h: 1399, size: 0.74, name: 'An invitation.', text: 'For the Refcold India 2025 show in New Delhi.', alt: 'An invitation to Refcold India 2025: gold lines and circuit tracks on navy, with the stand number and date.' },
     { file: 'standee', widths: [375, 750], w: 750, h: 1498, size: 1, name: 'A banner.', text: 'Six feet tall, for the night the company celebrated its stock exchange listing.', alt: 'A tall blue banner reading Together Towards Tomorrow, with a glass tower and a road curving into a sunrise.' },
     { file: 'evening', widths: [990, 1986], w: 1986, h: 1019, size: 1, name: 'The night itself.', text: 'Photographed, then turned into one picture across two posts.', alt: 'A full banquet hall seen from the stage behind two speakers, with the words Together Towards Tomorrow set across the photograph.' },
 ];
@@ -41,7 +40,7 @@ export const BOOKS = [
 ];
 
 export const EVENT = [
-    { file: 'standee', widths: [375, 750], w: 750, h: 1498, alt: PIECES[4].alt },
+    { file: 'standee', widths: [375, 750], w: 750, h: 1498, alt: PIECES[3].alt },
     { file: 'milestone', ...POST, alt: 'A post from the evening: a speaker at a lectern faces the hall, with the Together Towards Tomorrow artwork on the screen at his feet.' },
 ];
 
