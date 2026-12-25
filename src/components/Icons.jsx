@@ -169,9 +169,3 @@ export const IconExternal = () => (
         <path d="M7 17 17 7M8 7h9v9" />
     </svg>
 );
-
-export const IconReplay = () => (
-    <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
-        <path d="M2 2v2.6h2.6M2.2 4.4A4.3 4.3 0 1 1 1.7 6.6" />
-    </svg>
-);

@@ -56,6 +56,7 @@ let host, ctx, fx, cv, cvfx, layer, cam, glow, glowGold, pulseEl, rimGlowEl, jar
 let W = 0, H = 0, CW = 0, CX0 = 0, DPR = 1, S = 1, OX = 0, OY = 0;
 let spriteH = 0;
 const SRC = {}, SPR = {}, SPRD = {}, SPRB = {};
+let mounted = 0;                     // which mount is the current one: the menu can close and open again before the pictures are in
 let play = null;                     // set only by mountJar(): the playable Coin Jar. Null for the preloader, which it must never change
 
 function stageHTML() {
@@ -120,6 +121,7 @@ function layout() {
   const portrait = W < H * 0.8;
   S = portrait ? Math.min(0.17 * W / 190, 0.15 * H / 150) : 0.095 * H / 150;       // a small jar in a big black space
   if (play) S = portrait ? clamp(W / 800, .42, .8) : .27 * H / 150;      // the toy is the page, so its jar is bigger; on a phone, the size Gravity Jar has there
+  if (play && play.box) S = Math.min(.44 * H / 166, .46 * W / 158);
   OX = W / 2 - CX * S;
   /* the coin and effect canvases only cover a strip around the jar, not the whole screen, and their
      resolution is capped by total pixels — a big monitor must not mean a big per-frame clear */
@@ -128,6 +130,7 @@ function layout() {
   for (const c of [cv, cvfx]) { c.width = Math.round(CW * DPR); c.height = Math.round(H * DPR); c.style.left = CX0 + 'px'; c.style.width = CW + 'px'; c.style.height = H + 'px'; }
   OY = (portrait ? H * 0.72 : H * 0.6) - 335 * S;                                  // lower on a phone, so the coins have a long way to fall
   if (play) OY = H * (portrait ? .64 : .56) - 335 * S;
+  if (play && play.box) OY = H * .8 - FLOORY * S;                                  // in the menu's box the jar stands near the floor, with room above for the coins to fall
   for (const el of jarParts) Object.assign(el.style, { left: OX + 'px', top: OY + 'px', width: SW * S + 'px', height: SH * S + 'px' });
   Object.assign(rimGlowEl.style, { left: OX + (CX - 98) * S + 'px', top: OY + (RIM - 20) * S + 'px', width: 196 * S + 'px', height: 44 * S + 'px' });
   const pw = 600 * S, ph = 420 * S;
@@ -525,7 +528,7 @@ function finish() {
 function sizeCheck() {
   const w = host.clientWidth, h = host.clientHeight;
   /* ignore tiny height changes: a phone's URL bar sliding in and out must not rebuild the scene */
-  if (Math.abs(w - lastW) < 2 && Math.abs(h - lastH) < 90) return;
+  if (Math.abs(w - lastW) < 2 && Math.abs(h - lastH) < (play && play.box ? 2 : 90)) return;
   lastW = w; lastH = h; layout();
 }
 
@@ -567,6 +570,15 @@ export function emptyJar() {
 
 function removeCoin(i) { const c = coins[i]; if (c.body) Composite.remove(engine.world, c.body); coins.splice(i, 1); }
 
+/* In the menu's box the jar looks after itself: it fills at the preloader's kind of pace, stands full for a
+   moment, lets everything float out, and starts again. */
+function keepFilling(dt) {
+  if (play.lifting) { play.rest = 0; return; }
+  if (play.full) { play.rest += dt; if (play.rest > 3.2) { play.rest = 0; emptyJar(); } return; }
+  play.acc += 12 * dt;
+  while (play.acc >= 1) { play.acc -= 1; dropCoins(W / 2 + rand(-34, 34) * S, 0, 1); }
+}
+
 const playTick = () => {
   if (dead || !play) return;
   const raw = gsap.ticker.deltaRatio() / 60, dt = Math.min(.05, raw);
@@ -580,6 +592,7 @@ const playTick = () => {
   }
   update(dt);
   if (play.calm) { shake = 0; sparks.length = 0; }
+  if (play.box) keepFilling(dt);
 
   /* a coin does not stay standing on its edge: a slow one that is nearly upright is tipped the way it already leans */
   if (!play.lifting) for (const c of coins) if (c.spilled && !c.flying && c.body.speed < .6) { const a = Math.sin(c.body.angle), up = Math.abs(a); if (up > .35) { Matter.Sleeping.set(c.body, false); Body.setAngularVelocity(c.body, c.body.angularVelocity - Math.sign(Math.cos(c.body.angle) * a || 1) * .006 * up); } }
@@ -605,6 +618,7 @@ const playTick = () => {
   let n = 0, brim = 0;
   if (!play.lifting) for (const c of coins) if (inJar(c)) { n++; if (c.body.position.y < RIM + 16 && c.body.speed < .4) brim++; }
   if (n !== play.count) { play.count = n; cb.onCount && cb.onCount(n); }
+  if (play.box) { const pc = play.lifting ? Math.min(100, coins.filter(inJar).length) : play.full ? 100 : Math.min(99, Math.round(n * .98)); if (pc !== play.pc) { play.pc = pc; cb.onFill && cb.onFill(pc); } }
   if (!play.full && n > 88 && brim > 1) {
     play.full = true; SFX.complete(); ripples.push({ t: 0, x: CX }); pulseV = 1;
     for (let i = 0; i < (lowFx ? 20 : 46); i++) sparks.push({ x: CX + rand(-50, 50), y: RIM + 4, vx: rand(-220, 220), vy: rand(-420, -120), life: 0, max: rand(.5, 1), r: rand(1, 2.6), blue: Math.random() < .45 });
@@ -625,16 +639,17 @@ const playTick = () => {
    cut from the jar picture itself, and painted only where there are coins, so an empty jar is the picture, untouched. */
 const GLASS = { x: 265, y: 250, w: 170, h: 190 };      // where it sits, stage px
 let glassImg = null;
-export function mountJar(hostEl, callbacks = {}) {
-  play = { count: 0, full: false, lifting: 0, pouring: null, max: 0, calm: matchMedia('(prefers-reduced-motion: reduce)').matches };
+export function mountJar(hostEl, callbacks = {}, box = false) {
+  const mine = play = { box, rest: 0, acc: 0, pc: -1, count: 0, full: false, lifting: 0, pouring: null, max: 0, calm: matchMedia('(prefers-reduced-motion: reduce)').matches };
   return import('./assets/glass.webp').then((m) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = m.default; }))
-    .then((i) => { glassImg = i; return play ? mountPreloader(hostEl, callbacks) : null; });
+    .then((i) => { glassImg = i; return play === mine ? mountPreloader(hostEl, callbacks) : null; });
 }
-export function setJarSound(on) { SFX.setMuted(!on); if (on) SFX.resume(); }
+export function setJarSound(on) { if (on) SFX.init(); SFX.setMuted(!on); if (on) SFX.resume(); }
 export function jarRim() { return { x: W / 2, y: OY + RIM * S, w: (RW - LW) * S }; }
 
 /* ═════════════ public: mount / destroy ═════════════ */
 export function mountPreloader(hostEl, callbacks = {}) {
+  const id = ++mounted;
   host = hostEl; cb = callbacks; dead = false; opened = false; finishing = false;
   const stage = host.querySelector('.pre__stage');
   stage.innerHTML = stageHTML();
@@ -661,7 +676,7 @@ export function mountPreloader(hostEl, callbacks = {}) {
   const sprLoad = Promise.all(KINDS.map((k) => load(imgs[k]).then((i) => { SRC[k] = i; })));
 
   return Promise.all([jarLoad, sprLoad]).then(() => {
-    if (dead) return null;
+    if (dead || id !== mounted) return null;
     lastW = host.clientWidth; lastH = host.clientHeight;
     tapEl = null; holding = false; tappedOnce = false;
     if (!play && matchMedia('(pointer: coarse)').matches && !tv) {
@@ -678,20 +693,20 @@ export function mountPreloader(hostEl, callbacks = {}) {
       host.style.touchAction = 'none';
       host.addEventListener('pointerdown', onTapDown); host.addEventListener('pointerup', onTapUp); host.addEventListener('pointercancel', onTapUp); host.addEventListener('pointerleave', onTapUp);
     }
-    if (play) { PH = lowFx ? 90 : 120; play.max = lowFx ? 140 : lite ? 180 : 250; }
+    if (play) { PH = lowFx ? 90 : 120; play.max = play.box ? 140 : lowFx ? 140 : lite ? 180 : 250; if (play.box) DPRCAP = 2; }
     layout(); resetSim(); if (!play) trackLoad();
     host.style.clipPath = 'inset(0% 0% 0% 0%)';
 
     /* sound is on from the start. A browser only lets audio make noise after the first touch or key press,
        so it is armed now and wakes on that first gesture */
-    try { SFX.init(); SFX.setMuted(false); if (!play) SFX.humStart(); } catch (e) { /* no audio */ }
+    const quiet = play && play.box;                                 // the menu makes no sound of its own: only a tap on the jar does (setJarSound)
+    if (!quiet) try { SFX.init(); SFX.setMuted(false); if (!play) SFX.humStart(); } catch (e) { /* no audio */ }
     /* browsers count a touch as a real tap only when the finger lifts, so listen for the events that count
        (lift, click, key press) and keep listening until the audio really is running */
     onGesture = () => {
       Promise.resolve(SFX.resume()).then(() => { if (SFX.running) GESTURES.forEach((n) => removeEventListener(n, onGesture, true)); });
     };
-    GESTURES.forEach((n) => addEventListener(n, onGesture, true));
-    SFX.resume();
+    if (!quiet) { GESTURES.forEach((n) => addEventListener(n, onGesture, true)); SFX.resume(); }
 
     ro = new ResizeObserver(() => { clearTimeout(resizeT); resizeT = setTimeout(sizeCheck, 120); });
     ro.observe(host);
@@ -701,7 +716,7 @@ export function mountPreloader(hostEl, callbacks = {}) {
       stage.style.visibility = 'visible';
       gsap.fromTo(jarParts, { opacity: 0 }, { opacity: (i) => (i === 1 || i === 2 ? 0 : 1), duration: .7, ease: 'power2.out' });
       master = gsap.timeline();
-      for (let i = 0; i < 14; i++) master.call(() => dropCoins(W / 2 + rand(-34, 34) * S, 0, 1), null, .35 + i * .09);    // a first handful, so the page explains itself
+      if (!play.box) for (let i = 0; i < 14; i++) master.call(() => dropCoins(W / 2 + rand(-34, 34) * S, 0, 1), null, .35 + i * .09);    // a first handful, so the page explains itself
       return true;
     }
     gsap.ticker.add(tick); ticking = true;

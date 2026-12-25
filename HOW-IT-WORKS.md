@@ -22,12 +22,12 @@ No keys or accounts needed. The visitor counter in the footer simply stays hidde
 | **React + Vite** | The pages. Each one is its own HTML document, not a single-page app |
 | **One stylesheet** | Plain CSS, about 5,000 lines. No UI kit |
 | **GSAP** | Scroll animation, the menu and the loading screen |
-| **WebGL, no library** | The glass carousel (`src/carousel/`), the brick wall (`src/wall/`), the cake (`src/amanoya/`), the exhibition hall (`src/flowid/`), and the V made of posts (`src/voepl/`) |
+| **WebGL, no library** | The glass carousel (`src/carousel/`), the cake (`src/amanoya/`), the exhibition hall (`src/flowid/`), and the V made of posts (`src/voepl/`) |
 | **Matter.js** | Coins behaving like coins |
 | **Three.js** | Coin Arch, and only Coin Arch |
 | **Upstash Redis** | Two numbers in the footer |
 
-The heavy parts load only when they're needed: the wall when you first open the menu, Three.js on Coin Arch, the loading screen on your first visit. It plays once; "Replay intro" in the menu brings it back.
+The heavy parts load only when they're needed: Three.js on Coin Arch, the loading screen on your first visit. It plays once; after that the same jar lives in the menu, and runs only while the menu is open.
 
 ## House rules
 
@@ -48,7 +48,7 @@ The heavy parts load only when they're needed: the wall when you first open the 
 | `src/case-studies/` | What each project page says |
 | `src/data/` | Projects, side quests, books, stickers, the page list and what the face in the corner says |
 | `src/components/`, `src/hooks/` | The shared parts, and what makes them move |
-| `src/preloader/` | The loading screen, which is also Coin Jar |
+| `src/preloader/` | The loading screen, which is also Coin Jar and the jar in the menu |
 | `src/books/` | *Books I've read*: a custom element with its own styles, its drawings and the printable bookmark |
 | `src/amanoya/` | The cake you can bake, on the Amanoya page. Its layers come from `scripts/cake-layers.py` |
 | `src/voepl/` | The VOEPL page's two scenes, both drawn by the graphics card so the page itself is never repainted while they run: the company's V made of every Instagram post, which breaks open and lands a dozen in the window (`mark.js`), and the banner, whose product names turn the lights to one product (`lights.js`). When they run is in `src/case-studies/voepl-website.jsx`; what they show is in `src/data/voepl.js` |

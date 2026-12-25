@@ -1301,167 +1301,78 @@ html.nav-live .menu-btn[aria-expanded="true"] .menu-btn__bar:last-child  { top: 
     background: var(--signal);
 }
 
-.menu__scene {
+/* The coin jar of the intro, in the room between the links and the rule. */
+.menu__jar {
     position: relative;
     flex: 1 1 0;
-    min-height: 6.5rem;
+    min-height: 9rem;
     max-height: 26rem;
-    /* Pulled up through the panel's own gap so the wall begins just
-       under the last row of the list. */
-    margin-top: calc(0.5rem - clamp(1.5rem, 4vh, 2.5rem));
+    /* Pulled up through some of the panel's own gap, towards the list. */
+    margin-top: calc(1rem - clamp(1.5rem, 4vh, 2.5rem));
+    border-radius: 1rem;
+    overflow: hidden;
+    isolation: isolate;         /* keeps the round corners while the panel slides */
+    background: #000;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
 }
 
-.menu__wall {
+.menu__jar-scene { position: absolute; inset: 0; }
+
+.menu__jar-still {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: auto;
+    height: 100%;
+    max-width: none;
+    transform: translateX(-50%);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent);
+}
+
+.menu__jar-fill {
+    position: absolute;
+    right: 0.875rem;
+    bottom: 0.875rem;
+    z-index: 2;
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 300;
+    line-height: 0.8;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+    color: #fff;
+    pointer-events: none;
+}
+
+.menu__jar-fill small {
+    margin-left: 0.15em;
+    font-size: 0.45em;
+    letter-spacing: 0;
+    vertical-align: top;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+/* The whole box is the button. A finger dragged down it still scrolls the panel. */
+.menu__jar-pour {
     position: absolute;
     inset: 0;
-}
-
-/* On the wall's own line of words, at the other end of it. */
-.menu__replay {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    display: flex;
-    align-items: center;
-    gap: 0.375rem;
-    font-size: var(--t-micro);
-    font-weight: 500;
-    line-height: 1;
-    letter-spacing: 0.01em;
-    white-space: nowrap;
-    color: var(--ink-2);
-    transition: color var(--t-fast) var(--ease-io);
-}
-
-.menu__replay::before {             /* room for a finger */
-    content: "";
-    position: absolute;
-    inset: -1rem -0.75rem;
-}
-
-.menu__replay svg {
-    width: 0.75rem;
-    height: 0.75rem;
-    transition: transform 0.6s var(--ease);
-}
-
-.menu__replay:hover,
-.menu__replay:focus-visible { color: var(--ink); }
-.menu__replay:hover svg { transform: rotate(-360deg); }
-
-/* The intro never plays for reduced motion, so there is nothing to replay. */
-@media (prefers-reduced-motion: reduce) { .menu__replay { display: none; } }
-
-/* It answers the pointer, so it takes it; but a finger dragged down it
-   is still scrolling the panel. */
-.menu__wall canvas {
-    position: absolute;
-    inset: 0;
+    z-index: 3;
     width: 100%;
     height: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: inherit;
+    background: none;
+    cursor: pointer;
     touch-action: pan-y;
 }
 
-.menu__wall-crew {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-}
+.menu__jar-pour:focus-visible { outline: 2px solid #7ab4ff; outline-offset: -5px; }
 
-.menu__wall-says {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    display: flex;
-    align-items: baseline;
-    gap: 0.625rem;
-    margin: 0;
-    font-size: var(--t-micro);
-    font-weight: 500;
-    line-height: 1;
-    letter-spacing: 0.01em;
-    text-transform: none;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-    color: var(--ink-3);
-    pointer-events: none;
-}
-
-.menu__wall-says b {
-    font-weight: 500;
-    letter-spacing: 0.1em;
-    color: var(--ink);
-}
-
-.wall-hand {
-    position: absolute;
-    left: 0;
-    top: 0;
-    display: flex;
-    align-items: flex-start;
-    color: var(--ink);
-    opacity: 0;
-    will-change: transform;
-    transition: opacity 0.35s var(--ease);
-}
-
-.wall-hand.is-on { opacity: 1; }
-
-.wall-hand svg {
-    flex: none;
-    overflow: visible;
-}
-
-.wall-hand path {
-    fill: currentColor;
-    stroke: var(--paper);
-    stroke-width: 1;
-}
-
-.wall-hand > span {
-    margin: 11px 0 0 -2px;
-    padding: 0.125rem 0.375rem;
-    border-radius: 0.25rem;
-    font-size: 0.625rem;
-    font-weight: 600;
-    line-height: 1.35;
-    letter-spacing: 0.04em;
-    white-space: nowrap;
-    color: var(--paper);
-    background: var(--ink);
-}
-
-/* The press: the arrow dips and a ring opens from its tip, which is
-   where the next picture is about to spread from. */
-.wall-hand::before {
-    content: "";
-    position: absolute;
-    left: -10px;
-    top: -10px;
-    width: 22px;
-    height: 22px;
-    border: 1.5px solid currentColor;
-    border-radius: 50%;
-    opacity: 0;
-    transform: scale(0.3);
-}
-
-.wall-hand.is-press::before { animation: wall-ring 0.55s var(--ease); }
-.wall-hand.is-press svg { animation: wall-press 0.3s var(--ease); }
-
-@keyframes wall-ring {
-    from { opacity: 0.9; transform: scale(0.3); }
-    to   { opacity: 0;   transform: scale(1.7); }
-}
-
-@keyframes wall-press {
-    0%   { transform: scale(1); }
-    40%  { transform: scale(0.78); }
-    100% { transform: scale(1); }
-}
-
-html:not(.js) .menu__scene { display: none; }
+html:not(.js) .menu__jar { display: none; }
 
 .menu__bottom { flex: none; }
 

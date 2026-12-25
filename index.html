@@ -85,10 +85,9 @@
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     /* Never for reduced motion, never when the visit lands on a section.
-       ?preloader forces it, which is what "Replay intro" in the menu opens;
-       it then leaves the address, so a refresh does not play it again. The
-       class goes on before first paint, so the page never flashes
-       underneath it. */
+       ?preloader forces it, for looking at it again; it then leaves the
+       address, so a refresh does not play it again. The class goes on
+       before first paint, so the page never flashes underneath it. */
     var force = /[?&]preloader\b/.test(location.search);
     if ((force || !seen) && !reduce && !location.hash) {
         root.classList.add('is-pre');
