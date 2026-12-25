@@ -309,7 +309,6 @@ export async function mountWalk(section, { onAt, onFar, onTurn, onOrange, onLost
     gl.uniform1i(u('cover'), 2);
 
     const side = stage.querySelector('.flow-walk__side');
-    const title = stage.querySelector('.flow-walk__open');
     const wideQuery = window.matchMedia('(min-width: 48rem)');
     const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
@@ -325,8 +324,8 @@ export async function mountWalk(section, { onAt, onFar, onTurn, onOrange, onLost
     let asked = false;
     let orange = false;
     let quality = 1;
-    let sideTop = 0.66;
-    let titleTop = 0.6;
+    let words = 0.66;
+    let showing = 1;
     let hand = { x: 0.5, wide: 1 };
     let slow = 0;
     let frame = 0;
@@ -337,8 +336,7 @@ export async function mountWalk(section, { onAt, onFar, onTurn, onOrange, onLost
     const measure = () => {
         const w = stage.clientWidth;
         const h = stage.clientHeight;
-        sideTop = side.offsetTop / h;
-        titleTop = title.offsetTop / h;
+        words = side.offsetTop / h;
         const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(3.6e6 / (w * h))) * (orange && at > LAST - 0.02 ? 1 : quality);
         const W = Math.max(1, Math.round(w * dpr));
         const H = Math.max(1, Math.round(h * dpr));
@@ -352,6 +350,8 @@ export async function mountWalk(section, { onAt, onFar, onTurn, onOrange, onLost
     const read = () => {
         const box = section.getBoundingClientRect();
         goal = walked(-box.top / Math.max(1, box.height - stage.clientHeight));
+        /* How much of the stage has come up over the foot of the screen. */
+        showing = clamp((window.innerHeight - box.top) / stage.clientHeight, 0.3, 1);
     };
 
     const fetchCloseUp = () => {
@@ -384,10 +384,13 @@ export async function mountWalk(section, { onAt, onFar, onTurn, onOrange, onLost
         const a = STOPS[i];
         const b = STOPS[i + 1];
         const aspect = canvas.width / canvas.height;
-        /* On a phone the scene keeps to the room above the words. */
-        const words = mix(titleTop, sideTop, smooth(clamp(at)));
         const fov = wide ? 0.8 * Math.max(1, 1.35 / aspect) : Math.max(1, 0.5 / aspect);
-        const centre = wide ? [0.66, 0.5] : [0.5, words * 0.61];
+        /* On a phone the scene keeps to the room above the words. Until the stage
+           fills the screen it is centred in the part that shows, so the banner is
+           whole on the first screen and settles as the page moves. */
+        const rest = wide ? 0.5 : words * 0.61;
+        const centre = [wide ? 0.66 : 0.5, Math.min(rest, showing * 0.5)];
+        side.style.setProperty('--rise', wide ? `${((centre[1] - rest) * stage.clientHeight).toFixed(1)}px` : '0px');
 
         /* Even steps in how large the banner looks, not in metres. */
         const picking = i === LAST - 1;
@@ -434,7 +437,7 @@ export async function mountWalk(section, { onAt, onFar, onTurn, onOrange, onLost
         gl.uniform3fv(u('eye'), eye);
         gl.uniformMatrix3fv(u('cam'), false, cam);
         gl.uniform1f(u('fov'), fov);
-        gl.uniform1f(u('near'), smooth(clamp((at - 1.9) / 0.8)));
+        gl.uniform1f(u('near'), smooth(clamp((at - 0.9) / 0.8)));
         gl.uniform1f(u('wide'), wide ? 1 : 0);
         gl.uniform1f(u('words'), words);
         gl.uniform1f(u('sharp'), sharp);
@@ -460,7 +463,7 @@ export async function mountWalk(section, { onAt, onFar, onTurn, onOrange, onLost
             hand = { x: centre[0], wide: (PAGE / (away * fov)) * stage.clientHeight };
         }
 
-        onFar(picking ? mix(a.far, b.far, k) : eye[2], clamp((at - 1) / (LAST - 1)));
+        onFar(picking ? mix(a.far, b.far, k) : eye[2], at / LAST);
         const now = Math.round(at);
         if (now !== stop) {
             stop = now;
@@ -497,8 +500,8 @@ export async function mountWalk(section, { onAt, onFar, onTurn, onOrange, onLost
         look.y += (look.ty - look.y) * ease * 0.5;
         on += dt;
         if (sharp > 0 && sharp < 1) sharp = Math.min(1, sharp + dt * 3);
-        if (at > 1.6) fetchCloseUp();
-        if (at > 2.2) fetchPaper();
+        if (at > 0.6) fetchCloseUp();
+        if (at > 1.2) fetchPaper();
         /* Walk away from it and it closes. */
         if (paper && paper.at() > 0 && at < LAST - 0.3) paper.go(0);
         const turning = paper ? paper.step(dt) : false;

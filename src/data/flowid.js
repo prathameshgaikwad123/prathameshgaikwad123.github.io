@@ -1,4 +1,4 @@
-/* The walk: the title, then from across the hall to the hand. `eye` is where
+/* The walk, from across the hall to the hand. `eye` is where
    you stand and `aim` is what you face, in metres, with the banner's foot at the
    middle of the floor. A phone sees less at once, so it has its own aim for some.
    The letter heights were measured on the artwork at two metres wide, and on
@@ -6,7 +6,6 @@
 export const STAND = { x: 2.05, y: 0.94, z: 0.75 };
 
 export const STOPS = [
-    { eye: [0, 1.5, 12.5], aim: [0, 1.5, 0] },
     {
         far: 8,
         eye: [0, 1.5, 8],

@@ -5288,45 +5288,19 @@ body:lang(ja) {
     color: var(--word);
 }
 
-/* The hall starts at the very top, under the navigation. */
-.page:has(.flow-walk) { padding-top: 0; }
-
 .flow-walk canvas,
 .flow-walk__row,
-.flow-walk__start,
 .flow-walk__stops { display: none; }
 
 .flow-walk__stage {
     display: grid;
     gap: 2.5rem;
-    padding: clamp(6.5rem, 12vw, 9rem) var(--gutter) clamp(2.5rem, 6vw, 5rem);
+    padding: clamp(2.5rem, 6vw, 5rem) var(--gutter);
 }
 
 .flow-walk__still { width: min(26rem, 100%); height: auto; margin-inline: auto; }
 
-.flow-walk .flow-walk__stage :is(h1, h2, p) { margin-inline: 0; text-align: left; }
-.flow-walk__open { justify-items: start; display: grid; }
-.flow-walk .breadcrumb { margin: 0 0 clamp(1rem, 3svh, 2rem); color: var(--word-3); }
-.flow-walk .breadcrumb:hover { color: var(--word); }
-.flow-walk__kind { font-size: var(--t-small); font-weight: 500; color: var(--word-2); }
-
-.flow-walk h1 {
-    margin-top: 0.5rem;
-    font-size: clamp(3.75rem, 9.4vw, 9rem);
-    font-weight: 400;
-    line-height: 0.92;
-    letter-spacing: -0.055em;
-    text-indent: -0.05em;
-}
-
-.flow-walk__intro {
-    max-width: 31ch;
-    margin-top: clamp(1rem, 3svh, 1.75rem);
-    font-size: var(--t-lead);
-    line-height: 1.5;
-    color: var(--word-2);
-}
-
+.flow-walk .flow-walk__stage :is(h2, p) { margin-inline: 0; text-align: left; }
 .flow-walk__says { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
 
 .flow-walk__says h2 {
@@ -5347,11 +5321,11 @@ body:lang(ja) {
 
 @media (min-width: 48rem) {
     .flow-walk__stage { grid-template-columns: 1fr 1.1fr; align-items: center; }
-    .flow-walk__still { grid-row: 1 / 3; grid-column: 2; }
+    .flow-walk__still { grid-row: 1; grid-column: 2; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    .js .flow-walk { height: 500vh; height: 500svh; }
+    .js .flow-walk { height: 440vh; height: 440svh; }
 
     .js .flow-walk__stage {
         position: sticky;
@@ -5392,41 +5366,18 @@ body:lang(ja) {
     .js .flow-walk[data-flat] .flow-walk__still { opacity: 1; }
     .js .flow-walk[data-flat] .flow-walk__turn { display: none; }
 
-    .js .flow-walk__open,
     .js .flow-walk__side {
         position: absolute;
         inset: auto var(--gutter) clamp(1.25rem, 4svh, 2.5rem);
         z-index: 1;
         display: grid;
         grid-template-columns: minmax(0, 1fr);
-        visibility: hidden;
         opacity: 0;
-        transition: opacity 0.25s var(--ease-io), visibility 0s 0.25s;
+        transform: translateY(var(--rise, 0));
+        transition: opacity 0.45s var(--ease-io);
     }
 
-    .js .flow-walk__open { justify-items: start; }
-
-    .js .flow-walk__open[data-at],
-    .js .flow-walk__side[data-at] {
-        visibility: visible;
-        opacity: 1;
-        transition: opacity 0.45s 0.12s var(--ease-io), visibility 0s;
-    }
-
-    .js .flow-walk__start {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.625rem;
-        min-height: 2.75rem;
-        margin-top: clamp(1.25rem, 3.5svh, 2.25rem);
-        padding-inline: 1.25rem 1rem;
-        border: 1px solid rgba(255, 255, 255, 0.4);
-        border-radius: 2rem;
-        font-size: var(--t-small);
-        font-weight: 500;
-        color: var(--word);
-        transition: background-color var(--t-fast) var(--ease-io), color var(--t-fast) var(--ease-io);
-    }
+    .js .flow-walk:is([data-ready], [data-flat]) .flow-walk__side { opacity: 1; }
 
     .js .flow-walk__row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 
@@ -5528,39 +5479,30 @@ body:lang(ja) {
 
 .flow-walk svg { width: 1rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .flow-walk :is(a, button):focus-visible { outline: 2px solid var(--word); outline-offset: 3px; border-radius: 0.25rem; }
-.flow-walk :is(.flow-walk__start, .flow-walk__turn button):focus-visible { border-radius: 2rem; }
+.flow-walk .flow-walk__turn button:focus-visible { border-radius: 2rem; }
 
 @media (hover: hover) {
-    .flow-walk__start:hover { background: #fff; color: #0D0B0A; }
     .flow-walk__turn button:hover:not(:disabled) { background: #1C0A00; color: #fff; }
 }
 
 @media (min-width: 48rem) and (prefers-reduced-motion: no-preference) {
     .js .flow-walk__still { left: 66%; top: 52%; height: 78%; }
 
-    .js .flow-walk__open,
     .js .flow-walk__side {
         inset: 0 auto 0 max(var(--gutter), calc((100vw - var(--shell)) / 2 + var(--gutter)));
         width: min(30vw, 27rem);
         align-content: center;
     }
-
-    .js .flow-walk__open { width: min(44vw, 38rem); }
 }
 
 /* Short screens: a small phone, or one on its side. */
 @media (max-height: 40rem) and (prefers-reduced-motion: no-preference) {
-    .js .flow-walk h1 { font-size: clamp(3rem, 17svh, 4.5rem); }
-    .js .flow-walk .breadcrumb { margin-bottom: 0.25rem; padding-block: 0.5rem; }
-    .js .flow-walk__intro { max-width: 40ch; margin-top: 0.75rem; font-size: var(--t-small); line-height: 1.45; }
-    .js .flow-walk__start { margin-top: 0.875rem; }
     .js .flow-walk__far { font-size: 2.5rem; }
     .js .flow-walk__says p { margin-top: 0.4rem; font-size: var(--t-small); line-height: 1.45; }
 }
 
 @media (min-width: 48rem) and (max-height: 40rem) and (prefers-reduced-motion: no-preference) {
-    .js .flow-walk__side,
-    .js .flow-walk__open { padding-top: 3rem; }
+    .js .flow-walk__side { padding-top: 3rem; }
 }
 
 
