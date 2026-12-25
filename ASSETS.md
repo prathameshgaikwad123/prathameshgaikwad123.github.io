@@ -61,7 +61,7 @@ rest are covers only, and gain a page if and when they gain a case study.
 | Path | Size | Ratio | Used on |
 |---|---|---|---|
 | `public/assets/images/projects/voepl-website/cover.*` | 1600 × 1000 | 16:10 | Home + case study |
-| `public/assets/images/projects/voepl/feed/*.webp` | 480 × 600 and 900 × 1125 | 4:5 | The twelve Instagram posts in the window, newest first; names in `src/data/voepl.js`. Exported from the owner's Canva in December 2026 |
+| `public/assets/images/projects/voepl/feed/*.webp` | 480 × 600 and 900 × 1125 | 4:5 | The twelve Instagram posts in the window, a special day and a company post by turns; names in `src/data/voepl.js`. Exported from the owner's Canva in December 2026 |
 | `public/assets/images/projects/voepl/mark-all.webp`, `mark-few.webp` | 1792 × 1120 and 1600 × 1500 | — | The V: all 126 published posts, sixteen to a row, and the same twelve again, sharper, four to a row |
 | `public/assets/images/projects/voepl/books/*.webp` | 700 and 1400 wide | — | The four catalogues, a file a page |
 | `public/assets/images/projects/voepl/banner-*.webp` | 900, 1600 and 2560 wide | — | The product range banner |

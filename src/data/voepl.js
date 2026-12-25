@@ -2,20 +2,20 @@
 
 const DIR = '/assets/images/projects/voepl/';
 
-/* The posts in the window: twelve of the ones published on Instagram, newest
-   first. Post n is feed/<n, two digits>-<width>.webp. */
+/* The posts in the window: twelve of the ones published on Instagram, a special
+   day and a company post by turns. Post n is feed/<n, two digits>-<width>.webp. */
 export const POSTS = [
-    'Merry Christmas',
     'National Energy Conservation Day',
-    'Children’s Day',
-    'Unity Day',
+    'Handled with care, built to last',
     'Dussehra',
-    'Gandhi and Shastri Jayanti',
-    'One component, different cooling applications',
+    'Engineering India’s electronics future',
     'Ganesh Chaturthi',
+    'Understanding the appliance beyond the surface',
+    'One component, different cooling applications',
     'Teacher’s Day',
-    'Raksha Bandhan',
+    'Design. Manufacture. Delight.',
     'International Labour Day',
+    'Behind reliable products, there’s consistent process',
     'Women’s Day',
 ];
 
@@ -24,7 +24,7 @@ export const POSTS = [
    window are on a second, sharper sheet, four to a row. KEPT is where they stand
    on the first. */
 export const CARDS = 126;
-export const KEPT = [0, 2, 7, 11, 12, 17, 18, 22, 24, 26, 49, 61];
+export const KEPT = [2, 3, 12, 16, 22, 79, 18, 24, 86, 49, 104, 61];
 export const SHEETS = [`${DIR}mark-all.webp`, `${DIR}mark-few.webp`];
 
 export const post = (i, w) => `${DIR}feed/${String(i + 1).padStart(2, '0')}-${w}.webp`;
