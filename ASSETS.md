@@ -114,31 +114,33 @@ and three sit side by side. Put your strongest overview first.
 
 ## Book covers
 
-Four books stand on the rule above the address in the closing band, and a
-press on a spine opens that book's cover over the page. The covers are
-delivered from Cloudinary and are set in `cover` in `src/data/books.js`.
+*Books I've read* sits between Side Quests and Contact. The covers on the strip
+itself are drawn in code (`src/books/art.js`). The photographed covers open from
+*What I thought*, inside each book. They are delivered from Cloudinary and are
+set in `cover` in `src/data/books.js`.
 
 | Book | Cover | Used on |
 |---|---|---|
-| The Immortals of Meluha | `v1790162147/IM_icierl.png` | Contact |
-| Metamorphosis | `v1790162147/Kafka_fljx2q.png` | Contact |
-| Ghachar Ghochar | `v1790162147/Shanbhag_pfom66.png` | Contact |
-| How I Braved Anu Aunty | `v1790162147/HIBAACAMDC_adzo4d.png` | Contact |
+| The Immortals of Meluha | `v1790162147/IM_icierl.png` | Books |
+| Metamorphosis | `v1790162147/Kafka_fljx2q.png` | Books |
+| Ghachar Ghochar | `v1790162147/Shanbhag_pfom66.png` | Books |
+| How I Braved Anu Aunty | `v1790162147/HIBAACAMDC_adzo4d.png` | Books |
 
 The URLs carry no Cloudinary transformation (nothing between `upload/`
 and the version), so each cover is served as the original upload, at
 its own resolution and without recompression. Keep it that way: the
 cover opens at up to 80% of the window height, so it is seen closer
 than anything else on the page bar the carousel. To replace one, upload
-the new file and change its path in `cover`.
-
-The spine on the shelf is type, not a picture: it is set from `spine` in
-`src/data/books.js` and owes the cover nothing. Check `alt` still reads
+the new file and change its path in `cover`. Check `alt` still reads
 correctly against the picture whenever a cover changes.
 
-To add a fifth book, append a record to `BOOKS` in `src/data/books.js`.
-The shelf measures its own row from the markup and the lean measures its
-reach from the width of the row, so nothing else needs touching.
+The words are all in `src/data/books.js` too: the phrase in the sentence, the
+line shown when a book opens, the hint and the review.
+
+A fifth book is more than a new record. Each of the four has its own drawing in
+`src/books/art.js` and its own piece of moving type in
+`src/books/reading-footnotes.js`, and the bookmark is laid out for four (24
+possible orders). Swapping a book means changing those as well.
 
 ---
 

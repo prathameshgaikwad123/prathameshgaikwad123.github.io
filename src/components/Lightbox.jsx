@@ -83,7 +83,7 @@ export default function Lightbox({ item, onClose }) {
                 const back = opener.current;
                 opener.current = null;
                 onClose();
-                if (back && document.contains(back)) back.focus();
+                if (back && back.isConnected) back.focus();
             }}
         >
             {review ? (

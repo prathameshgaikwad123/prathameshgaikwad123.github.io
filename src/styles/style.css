@@ -2532,6 +2532,33 @@ html:not(.js) .menu__foot { padding-top: clamp(1.25rem, 3vh, 1.75rem); }
     animation-delay: calc(min(var(--i), 5) * 55ms);
 }
 
+/* ====== 11b. BOOKS ================================================= */
+
+/* The strip keeps its own styles in its shadow root
+   (src/books/reading-footnotes.css). This is only the room it stands in:
+   --books-y is its padding, and the bookmark's ribbons hang from its foot, over
+   the next band's rule, which is why it is lifted above that band. */
+.books {
+    --books-y: clamp(2.5rem, 4vw, 2.75rem);
+    padding-block: 0;
+    z-index: 3;
+}
+
+/* The columns follow the books directly, so the two share one rhythm. */
+#contact.close { padding-top: clamp(2.5rem, 4vw, 2.75rem); }
+
+/* Held near the strip's own height until it arrives, so nothing below jumps. */
+reading-footnotes { display: block; }
+reading-footnotes:not(:defined) { min-height: 20rem; padding-block: var(--books-y); }
+
+@media (min-width: 58rem) {
+    reading-footnotes:not(:defined) {
+        min-height: calc(var(--books-y) * 2 + clamp(7.125rem, 11vw, 10.125rem));
+    }
+}
+
+.books__list { margin-top: 0.75rem; padding: 0; list-style: none; line-height: 1.7; }
+
 /* ====== 12. CONTACT & FOOTER ======================================== */
 
 .close { position: relative; background: var(--paper-base); }
@@ -2549,144 +2576,11 @@ html:not(.js) .menu__foot { padding-top: clamp(1.25rem, 3vh, 1.75rem); }
     .js:not(.motion-off) .close__ground { clip-path: inset(var(--close-inset)); }
 }
 
-.contact__statement { grid-column: 1 / -1; }
-
-@media (min-width: 48rem) {
-
-    .contact__statement { grid-column: 1 / span 7; grid-row: 1; }
-}
-
-.shelf {
-
-    --shelf-w:    clamp(2.25rem, 3.6vw, 2.375rem);
-    --shelf-h:    clamp(8.5rem, 10.5vw, 8.75rem);
-    --shelf-gap:  clamp(0.3125rem, 0.6vw, 0.5rem);
-    --shelf-room: clamp(1.625rem, 2.6vw, 2.125rem);
-
-    grid-column: 1 / -1;
-    margin-top: clamp(1.25rem, 2.6vw, 2rem);
-
-    pointer-events: none;
-}
-
-@media (min-width: 48rem) {
-    .shelf {
-        grid-row: 1;
-
-        align-self: end;
-        margin-top: 0;
-    }
-}
-
-.shelf__row {
-
-    position: relative;
-    display: flex;
-    align-items: flex-end;
-    gap: var(--shelf-gap);
-    padding-inline: var(--shelf-room);
-    margin: 0;
-    list-style: none;
-
-    justify-content: flex-end;
-}
-
-.shelf__book {
-    pointer-events: auto;
-    flex: none;
-    width: var(--shelf-w);
-    /* Four identical rectangles read as a chart. The variance is in
-       the data (src/data/books.js) because it belongs to the book. */
-    height: calc(var(--shelf-h) * var(--tall, 1));
-}
-
-.shelf__vol {
-    appearance: none;
-    border: 0;
-    margin: 0;
-    font: inherit;
-    text-align: inherit;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    height: 100%;
-    padding: 0.625rem 0.1875rem;
-    background: var(--ink);
-    color: var(--paper);
-    /* Square against the spine, eased at the fore edge — the only thing
-       on the cover that says which way round the book is. */
-    border-radius: 1px 3px 3px 1px;
-
-    box-shadow: 0 0 0 1px var(--paper);
-    transform: translateX(var(--slide, 0px)) rotate(var(--lean, 0deg));
-    transform-origin: var(--pivot, 50%) 100%;
-}
-
-button.shelf__vol { cursor: pointer; }
-
-.shelf__spine {
-    writing-mode: vertical-rl;
-    text-orientation: mixed;
-    max-height: 100%;
-
-    font-family: var(--font-display);
-    font-size: var(--t-micro);
-    line-height: 1.32;
-    letter-spacing: 0.02em;
-}
-
-.shelf__board {
-    position: relative;
-    height: 1px;
-}
-
-.shelf__board::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: var(--ink);
-}
-
-.contact__mail-wrap {
-    grid-column: 1 / -1;
-    padding-top: 1.25rem;
-}
-
-.contact__mail {
-    display: inline-grid;
-    font-family: var(--font-display);
-    font-size: clamp(1.375rem, 4.6vw, 3.5rem);
-    line-height: 1.05;
-    letter-spacing: -0.035em;
-    color: var(--ink);
-    word-break: break-word;
-    background-image: linear-gradient(var(--signal), var(--signal));
-    background-repeat: no-repeat;
-    background-size: 0% 1px;
-    background-position: 0 100%;
-    padding-bottom: 0.1em;
-    transition: background-size var(--t-slow) var(--ease);
-}
-
-.contact__mail:hover { background-size: 100% 1px; }
-
-.contact__mail > * { grid-area: 1 / 1; }
-
-.contact__mail-text,
-.contact__mail-said { transition: opacity var(--t-fast) var(--ease-io); }
-
-.contact__mail-said { color: var(--flow); opacity: 0; }
-
-.contact__mail[data-said] .contact__mail-text { opacity: 0; }
-.contact__mail[data-said] .contact__mail-said { opacity: 1; }
-
 .contact__cols {
     grid-column: 1 / -1;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: clamp(2rem, 4vw, 3rem);
-    margin-top: clamp(2.5rem, 6vw, 4rem);
 }
 
 .contact__label {
@@ -3961,6 +3855,8 @@ html:not(.js) .gem-reel__ctl { display: none; }
 
     .contact__links a,
     .contact__links span { min-height: 2.75rem; }
+    /* Inside a link that is already that tall. */
+    .contact__links .contact__bee { min-height: 0; }
 
     .contact__interests li {
         display: flex;
@@ -3982,8 +3878,6 @@ html:not(.js) .gem-reel__ctl { display: none; }
     }
     .zone-invert, .zone-warm { background: Canvas; color: CanvasText; }
 
-    .shelf__vol { background: CanvasText; color: Canvas; box-shadow: none; }
-    .shelf__board::before { background: CanvasText; }
     .btn, .theme-toggle, .frame__media, .case-figure img, .lightbox { border: 1px solid CanvasText; }
     .glass__cell img { border: 1px solid CanvasText; }
 
@@ -4198,15 +4092,12 @@ img, video { margin-inline: auto; }
 }
 .about__body > *, .contact__cols > * { grid-column: auto !important; width: 100%; max-width: var(--measure, 40rem); }
 .about__portrait { margin-inline: auto; max-width: 22rem !important; }
-.contact__interests, .contact__links, .metalist, .shelf__row { justify-content: center; align-items: center; }
+.contact__interests, .contact__links, .metalist { justify-content: center; align-items: center; }
 .contact__links { display: flex; flex-direction: column; }
 .about__prose, .practice__copy { max-width: var(--measure, 40rem); margin-inline: auto; }
 .work__count, .beh__count, .beh__foot, .beh__all { justify-self: center !important; align-self: center !important; justify-content: center; }
 .quest__meta, .quest__link, .cap, .beh__cap, .beh__names { justify-content: center; align-items: center; text-align: center; }
-.contact__statement, .shelf { grid-row: auto !important; align-self: center; margin-top: clamp(1.25rem, 2.6vw, 2rem); }
-.shelf { width: auto; }
-.shelf__row { justify-content: center; }
-.contact__cols { margin-top: clamp(2rem, 5vw, 4rem); }
+.contact__cols { margin-top: 0; }
 
 /* Keep centred children inside the viewport on narrow screens. */
 .grid > * { min-width: 0; max-width: 100%; }
@@ -4274,28 +4165,7 @@ img, video { margin-inline: auto; }
     /* The page ends soon after the footer line. */
     #contact.close { padding-bottom: clamp(2rem, 3vw, 3rem); }
 
-    /* Top: statement and email on the left, the shelf on the right, a
-       hairline between. */
     .close__type > .grid { align-items: stretch; row-gap: 0; justify-items: stretch; }
-    .close__type .contact__statement,
-    .close__type .contact__mail-wrap,
-    .close__type .shelf { margin: 0; text-align: left; }
-    .close__type > .grid > .contact__statement {
-        grid-column: 1 / span 7 !important; grid-row: 1 !important; align-self: end; justify-self: start;
-    }
-    .close__type > .grid > .contact__mail-wrap {
-        grid-column: 1 / span 7 !important; grid-row: 2; align-self: start; justify-self: start;
-        padding-top: clamp(1.25rem, 2.4vw, 2rem);
-    }
-    .contact__mail { font-size: clamp(1.5rem, 3.2vw, 2.875rem); }
-
-    .close__type > .grid > .shelf {
-        grid-column: 9 / -1 !important; grid-row: 1 / span 2 !important;
-        align-self: stretch; justify-self: stretch;
-        display: grid; justify-content: center; align-content: end;
-        border-left: 1px solid var(--rule);
-        padding-left: clamp(1rem, 3vw, 3rem);
-    }
 
     /* Bottom bar. */
     .contact__foot { align-items: center; margin-top: clamp(2.5rem, 5vw, 4rem) !important; flex-wrap: nowrap; }
@@ -4334,9 +4204,6 @@ img, video { margin-inline: auto; }
         align-items: flex-start !important;
         justify-content: flex-start !important;
         gap: clamp(1.5rem, 3vw, 3rem) !important;
-        margin-top: clamp(3rem, 6vw, 5rem) !important;
-        padding-top: clamp(1.75rem, 3vw, 2.5rem) !important;
-        border-top: 1px solid var(--rule);
     }
     .contact__cols, .contact__cols * { text-align: left; }
     .contact__cols > * { grid-column: auto !important; justify-self: auto; width: auto; max-width: none; }
