@@ -3,7 +3,7 @@ import { useReducedMotion } from '../hooks/dom.js';
 import { coinsSeen, sawCoins, spentHere } from '../hooks/here.js';
 
 /* The time, and the intro's coin jar filling with the visitor's own minutes: it
-   is empty when they come, and gets one coin for every minute they are here. The jar is the preloader's own
+   is empty when they come, and gets one coin each time the clock turns. The jar is the preloader's own
    engine (preloader/engine.js, "the clock in the menu") and runs only while the
    menu is open; the digits are kept here, so they are right without it. */
 const OPENING = 380;        /* ms: let the panel get most of the way in first */

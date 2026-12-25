@@ -662,10 +662,11 @@ export function mountJar(hostEl, callbacks = {}, box = false) {
 }
 
 /* ═════════════ the clock in the menu ═════════════
-   Beside the time, the jar holds one coin for every minute the visitor has been here (cb.spent, in ms). It is empty
-   when they come; after their first minute the first coin falls, and then one more each minute. The sixtieth fills
-   the jar, everything floats out, and it starts again.
-   The drop is the moment: it comes in from the top without stopping and lands as the minute is up. If minutes went
+   Beside the time, the jar holds one coin for every minute the clock has turned while the visitor was here
+   (cb.spent: those minutes, and how far the clock is into this one, in ms). It is empty when they come; when the
+   clock next turns the first coin lands, and then one more each time. The sixtieth fills the jar, everything floats
+   out, and it starts again.
+   The drop is the moment: it comes in from the top without stopping and lands as the clock turns. If minutes went
    by with the menu closed, those coins are lying there already, and the last one they have not seen yet falls when
    the menu opens (cb.seen). */
 const MINUTE = 60000;

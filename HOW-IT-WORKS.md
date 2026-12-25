@@ -27,7 +27,7 @@ No keys or accounts needed. The visitor counter in the footer simply stays hidde
 | **Three.js** | Coin Arch, and only Coin Arch |
 | **Upstash Redis** | Two numbers in the footer |
 
-The heavy parts load only when they're needed: Three.js on Coin Arch, the loading screen on your first visit, the jar in the menu when you first open it. The loading screen plays once; after that the same jar stands in the menu beside the time and gets a coin for every minute you're here (counted in your own tab, sent nowhere), and runs only while the menu is open.
+The heavy parts load only when they're needed: Three.js on Coin Arch, the loading screen on your first visit, the jar in the menu when you first open it. The loading screen plays once; after that the same jar stands in the menu beside the time and gets a coin each time the clock turns to a new minute while you're here (counted in your own tab, sent nowhere), and runs only while the menu is open.
 
 ## House rules
 
