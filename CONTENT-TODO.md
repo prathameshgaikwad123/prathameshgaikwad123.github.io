@@ -49,11 +49,10 @@ goes live. Two things to ask Amanoya: how the shop's name is written in Japanese
 (it is left as "Amanoya"), and whether the mascot is ふじさん in hiragana.
 The sheep on the 今年もよろしく sticker is the zodiac animal for 2027 only.
 
-**FotoLib Kyoto, Kuwahara Lab and the VOEPL pages are now captured from the live
-sites** (Nov 2026), at 3× for the phone-width FotoLib crops and 1440 px for
-desktop, so nothing on them is soft any more and the Japan case study has a
-Kuwahara Lab block. If a client redesigns its site, re-capture; the plates live in
-`public/assets/images/projects/wordpress-japan/` and `voepl-website/`.
+**The three Japanese sites and the VOEPL pages are captured from the live sites**
+(December and November 2026). If a client redesigns its site, capture it again; the
+pictures live in `public/assets/images/projects/wordpress-japan/` and `voepl-website/`.
+The page says four websites and shows three: the fourth has never been named.
 
 **The Dino The Diamond page is built from the collection's own public page on
 OpenSea**: the pictures, the names of the parts, the launch and the team's names. "Project lead, from idea to execution" is the owner's
