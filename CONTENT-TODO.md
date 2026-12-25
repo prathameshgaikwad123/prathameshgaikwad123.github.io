@@ -97,16 +97,6 @@ the projects before them did.
 
 ## Decisions I made that you should confirm
 
-**FLOWID photograph proportions.** The page reserves room for each picture
-before it arrives, from `w` and `h` on the FLOWID record in
-`src/data/projects.js`. The banner (2 m × 2.5 m, 4:5) and the brochure's A4
-pages are known; the three expo photographs are a mix of portrait and
-landscape and were not measured, so they are reserved as portrait 3:4.
-Nothing is cropped or stretched if that is wrong — the block measures each
-photograph when it arrives and lays the three out from their real shapes —
-but entering each one's real `w` and `h` stops the page moving as they
-arrive.
-
 **Email.** The site uses `prathameshg83800@gmail.com`, taken from the old
 repository. Your work address was not used — a portfolio should outlive a job.
 
