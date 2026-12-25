@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useRef } from 'react';
 
 /* A slanted cut across two pictures in the same pose. A mouse moves it by being
-   there, a finger by dragging, the arrow keys through the range input. `sweep`
-   sends it off one side, lets the picture behind it be changed, and brings it
-   back. Its place is the custom property --cut on the element; the slant and the
+   there, a finger by dragging, the arrow keys through the range input. Its place is the custom property --cut on the element; the slant and the
    rest are in the stylesheet. */
-const REST = 50, PAST = 26;
+const REST = 50;
 
 export default function useCut({ onTap, hello = false } = {}) {
     const ref = useRef(null);
@@ -42,15 +40,8 @@ export default function useCut({ onTap, hello = false } = {}) {
         return {
             ref,
             move,
-            /* 1: the left one covers all, and the right may be changed; -1: the other way */
-            sweep(side, change, done) {
-                s.touched = true;
-                go(side > 0 ? 100 + PAST : -PAST, 0.62, () => {
-                    change();
-                    /* two frames: the new picture has to be there before it is uncovered */
-                    requestAnimationFrame(() => requestAnimationFrame(() => go(s.to, 0.85, done)));
-                });
-            },
+            place: () => s.x,
+            hush() { s.touched = true; },
             greet() {
                 if (s.touched || still()) return;
                 go(34, 0.9, () => { if (!s.touched) go(66, 1.2, () => { if (!s.touched) go(REST, 0.9); }); });
@@ -71,7 +62,7 @@ export default function useCut({ onTap, hello = false } = {}) {
                 onPointerUp(e) {
                     const d = s.down;
                     s.down = null;
-                    if (d && d.far < 8 && e.button === 0 && tap.current) tap.current();
+                    if (d && d.far < 8 && e.button === 0 && tap.current) tap.current(e);
                     if (e.pointerType !== 'mouse') move(REST);
                 },
                 onPointerCancel() { s.down = null; move(REST); },

@@ -3,8 +3,11 @@
 
 const BASE = '/assets/images/projects/nft-projects';
 export const stage = (n) => `${BASE}/stage/${n}.webp`;
+/* the crystal alone, by number, and the mask that takes it off any of them */
+export const head = (n) => (n === 'mask' ? `${BASE}/head-mask.webp` : `${BASE}/stage/${n}-crystal.webp`);
 export const FIRST = `${BASE}/first.webp`;
 export const DRAWING = `${BASE}/drawing.webp`;
+export const INK = `${BASE}/ink.webp`;
 export const CROWD = `${BASE}/crowd.webp`;
 
 /* The stage, in the order they come. `ground` is the picture's own flat colour. */
@@ -18,5 +21,5 @@ export const DINOS = [
     {"n": 2275, "ground": "#C52D41", "body": "Coffee", "head": "Titanite", "eyes": "Love"},
     {"n": 6464, "ground": "#7586E4", "body": "Aqua green", "head": "Citrine", "eyes": "Sleepy"},
     {"n": 8134, "ground": "#A09D98", "body": "Aqua green", "head": "Blue zircon", "eyes": "Tired"},
-    {"n": 6852, "ground": "#3D3E6D", "body": "Coffee", "head": "Titanite", "eyes": "Alien brown"},
+    {"n": 6711, "ground": "#3D3E6D", "body": "Aqua green", "head": "Blue zircon", "eyes": "Sleepy"},
 ];
