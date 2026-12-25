@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import JarClock from './JarClock.jsx';
 import { useReducedMotion } from '../hooks/dom.js';
-import { beatBest } from '../hooks/best.js';
 import useThrow from '../hooks/useThrow.js';
 import { coinsSeen, sawCoins, spentHere } from '../hooks/here.js';
 
@@ -50,7 +49,7 @@ export default function MenuJar({ open }) {
                 if (engine.current) engine.current.destroyPreloader();
                 mine = m;
                 engine.current = m;
-                return m.mountJar(host.current, { onCount: tell, onRound: ({ score, over }) => { if (over && beatBest(score) && score > 2) m.cheer(); }, spent: spentHere, seen: coinsSeen }, true);
+                return m.mountJar(host.current, { onCount: tell, spent: spentHere, seen: coinsSeen }, true);
             }).catch(() => {
                 if (off) return;
                 setFailed(true);

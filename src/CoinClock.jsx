@@ -10,7 +10,7 @@ import { coinsSeen, sawCoins, spentHere } from './hooks/here.js';
    turns to a new minute. The coins are the same ones: a visitor finds as many
    here as in the menu. And it is a
    game: the coins can be thrown and kept in the air, one more with every minute,
-   and the best round is remembered (hooks/useThrow.js, and the engine's "coins in
+   through levels that change the room, and the best round is remembered (hooks/useThrow.js, and the engine's "coins in
    the visitor's hands"). */
 export default function CoinClock({ live, paused, sound }) {
     const main = useRef(null);
@@ -19,6 +19,7 @@ export default function CoinClock({ live, paused, sound }) {
     const heard = useRef(sound);
 
     const [ready, setReady] = useState(false);
+    const [settled, setSettled] = useState(false);      /* the real jar has faded in over its picture */
     const [failed, setFailed] = useState(false);
     const [count, setCount] = useState(null);
     const [round, setRound] = useState(null);       /* { score, up, over } */
@@ -56,6 +57,11 @@ export default function CoinClock({ live, paused, sound }) {
     useEffect(() => { if (engine.current) engine.current.pauseJar(paused); }, [paused]);
 
     useEffect(() => { setBest(readBest()); }, []);
+    useEffect(() => {
+        if (!ready) return undefined;
+        const t = setTimeout(() => setSettled(true), 1000);
+        return () => clearTimeout(t);
+    }, [ready]);
     const onRound = (r) => {
         setRound(r);
         setLearned((n) => Math.max(n, r.up > 1 ? 2 : 1));
@@ -91,19 +97,23 @@ export default function CoinClock({ live, paused, sound }) {
         if (engine.current) engine.current.setJarSound(sound);
     }, [sound]);
 
+    let line = '';
+    if (round && round.over) line = `${fresh ? 'New best' : `Best ${best}`}${round.level > 1 ? ` · Level ${round.level}` : ''}`;
+    else if (round && round.level === 1 && round.up === 1 && learned < 2 && count > 1 && round.score > 1) line = 'Tap below it to throw another';
+    else if (round) line = `Level ${round.level}${round.name ? ` · ${round.name}` : ''}`;
+
     const hand = useThrow(engine, () => {
         if (heard.current) { try { engine.current.setJarSound(true); } catch (e) { /* no audio here */ } }
     });
 
     return (
-        <main className="coinjar coinclock" id="main" ref={main}>
-            <JarStill />
+        <main className="coinjar coinclock" id="main" ref={main} data-swipe={round && !round.over ? 'edge' : 'free'}>
+            {settled ? null : <JarStill />}
             {/* behind the coins: they fly in front of it */}
             <div className={`coinclock__score${round && (round.score || round.over === false) ? ' is-on' : ''}${fresh ? ' is-best' : ''}`} aria-hidden="true">
                 <b key={round ? round.score : 0}>{round && round.score ? round.score : ''}</b>
-                <span>
-                    {round && !round.over && round.up === 1 && learned < 2 && count > 1 && round.score > 0 ? 'Tap to throw another' : fresh ? 'New best' : best ? `Best ${best}` : ''}
-                </span>
+                <span key={round && !round.over ? `l${round.level}` : 'end'} className={round && !round.over && round.name ? 'is-new' : ''}>{line}</span>
+                <i style={{ transform: `scaleX(${round && !round.over ? Math.min(1, Math.max(0, round.way)) : 0})` }} />
             </div>
             <div className="coinjar__scene" ref={host} aria-hidden="true">
                 <div className="pre__stage" />

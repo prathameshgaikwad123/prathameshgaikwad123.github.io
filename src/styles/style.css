@@ -1325,6 +1325,9 @@ html.nav-live .menu-btn[aria-expanded="true"] .menu-btn__bar:last-child  { top: 
 :is(.menu__jar, .coinclock) .pre__sweep { display: none; }
 /* nothing in here is scaled, so nothing is held as a blurred copy */
 :is(.menu__jar, .coinclock) :is(.pre__cam, .pre__layer) { will-change: auto; }
+/* The light round the jar changes with every frame. Each on a layer of its own, so the jar's picture is not painted again with it. */
+:is(.menu__jar, .coinclock) :is(.pre__glow, .pre__pulse, .pre__rimglow) { will-change: opacity; mix-blend-mode: normal; }
+:is(.menu__jar, .coinclock) :is(.pre__jar, .pre__front, .pre__glassfx) { will-change: transform, opacity; }
 /* The coin comes in at the very top, where the intro's vignette is darkest: here
    only the sides fall away. */
 :is(.menu__jar, .coinclock) .pre__vig { background: linear-gradient(90deg, #000, transparent 22%, transparent 78%, #000); }
@@ -4679,6 +4682,9 @@ html:has(> .coinjar-page) { overflow: hidden; scrollbar-gutter: auto; }     /* o
     animation: score-in .28s var(--ease);
 }
 .coinclock__score span { min-height: 1.4em; font-size: 0.9375rem; line-height: 1.4; color: rgba(255, 255, 255, .66); }
+.coinclock__score span.is-new { animation: level-in 2.6s var(--ease) both; }
+.coinclock__score i { width: 7rem; height: 2px; border-radius: 2px; transform-origin: 0 50%; background: linear-gradient(90deg, #2f7bff, #7ab4ff 60%, #ffd15a); transition: transform .3s var(--ease); }
+@keyframes level-in { 0% { opacity: 0; transform: translateY(0.4rem) scale(1.12); color: #ffd15a; } 12%, 60% { opacity: 1; transform: none; color: #ffd15a; } }
 .coinclock__score.is-best b { background-image: linear-gradient(180deg, #fff6d8, #ffd15a 60%, #f0a62a); }
 .coinclock__score.is-best span { color: #ffd98a; }
 @keyframes score-in { from { transform: scale(1.18); } }
