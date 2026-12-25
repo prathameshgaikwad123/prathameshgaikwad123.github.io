@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import JarClock from './JarClock.jsx';
 import { useReducedMotion } from '../hooks/dom.js';
+import useThrow from '../hooks/useThrow.js';
 import { coinsSeen, sawCoins, spentHere } from '../hooks/here.js';
 
 /* The time, and the intro's coin jar filling with the visitor's own minutes: it
@@ -79,14 +80,8 @@ export default function MenuJar({ open }) {
         };
     }, [open]);
 
-    /* A touch also lets the jar be heard, until the menu closes. A finger only
-       counts for that once it lifts, so this waits for the click. */
-    const toss = () => {
-        const m = engine.current;
-        if (!m) return;
-        try { m.setJarSound(true); } catch (e) { /* no audio here */ }
-        m.tossCoin();
-    };
+    /* A touch also lets the jar be heard, until the menu closes. */
+    const hand = useThrow(engine, () => { try { engine.current.setJarSound(true); } catch (e) { /* no audio here */ } });
 
     return (
         <div className="menu__jar" data-menu-reveal="s" ref={box}>
@@ -96,7 +91,7 @@ export default function MenuJar({ open }) {
             <p className="visually-hidden"><span ref={count} /> <span ref={unit} /> in the jar, one for every minute you have been here</p>
             <JarClock on={open} still={reduced} />
             {failed || reduced ? null : (
-                <button type="button" className="menu__jar-toss" aria-label="Toss a coin in the jar" onClick={toss} />
+                <button type="button" className="menu__jar-toss" aria-label="Throw a coin from the jar" {...hand} />
             )}
         </div>
     );

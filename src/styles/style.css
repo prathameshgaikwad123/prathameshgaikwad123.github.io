@@ -1377,7 +1377,7 @@ html.nav-live .menu-btn[aria-expanded="true"] .menu-btn__bar:last-child  { top: 
     .is-struck .jarclock { animation: none; }
 }
 
-/* The whole box is the button. A finger dragged down it still scrolls the panel. */
+/* The whole box is the button, and a coin in the air can be carried about in it. */
 .menu__jar-toss {
     position: absolute;
     inset: 0;
@@ -1389,7 +1389,7 @@ html.nav-live .menu-btn[aria-expanded="true"] .menu-btn__bar:last-child  { top: 
     border-radius: inherit;
     background: none;
     cursor: pointer;
-    touch-action: pan-y;
+    touch-action: none;
 }
 
 .menu__jar-toss:focus-visible { outline: 2px solid #7ab4ff; outline-offset: -5px; }

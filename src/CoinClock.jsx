@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import JarStill from './components/JarStill.jsx';
 import JarClock from './components/JarClock.jsx';
 import { useReducedMotion } from './hooks/dom.js';
+import useThrow from './hooks/useThrow.js';
 import { coinsSeen, sawCoins, spentHere } from './hooks/here.js';
 
 /* The menu's jar and clock at full size: one coin lands each time the clock
    turns to a new minute. The coins are the same ones: a visitor finds as many
-   here as in the menu. A touch anywhere makes the top coin leap. */
+   here as in the menu. The top coin can be
+   thrown, kept in the air and caught (hooks/useThrow.js). */
 export default function CoinClock({ live, paused, sound }) {
     const main = useRef(null);
     const host = useRef(null);
@@ -16,6 +18,7 @@ export default function CoinClock({ live, paused, sound }) {
     const [ready, setReady] = useState(false);
     const [failed, setFailed] = useState(false);
     const [count, setCount] = useState(null);
+    const [used, setUsed] = useState(false);
     const reduced = useReducedMotion();
 
     useEffect(() => {
@@ -62,6 +65,11 @@ export default function CoinClock({ live, paused, sound }) {
         if (engine.current) engine.current.setJarSound(sound);
     }, [sound]);
 
+    const hand = useThrow(engine, () => {
+        if (count) setUsed(true);
+        if (heard.current) { try { engine.current.setJarSound(true); } catch (e) { /* no audio here */ } }
+    });
+
     return (
         <main className="coinjar coinclock" id="main" ref={main}>
             <JarStill />
@@ -73,11 +81,16 @@ export default function CoinClock({ live, paused, sound }) {
                 <button
                     type="button"
                     className="coinjar__play coinclock__toss"
-                    aria-label="Toss a coin in the jar"
-                    onClick={() => engine.current && engine.current.tossCoin()}
+                    aria-label="Throw a coin from the jar. Press again while it is in the air to keep it up."
+                    {...hand}
                 />
             )}
 
+            {reduced || failed ? null : (
+                <p className={`coinjar__hint${ready && count && !used ? ' is-on' : ''}`} aria-hidden={used || !count || undefined}>
+                    Throw a coin. Catch it in the air.
+                </p>
+            )}
             {failed ? <p className="coinjar__hint is-on">The jar could not load. Please refresh the page.</p> : null}
 
             <footer className="coinjar__foot">
