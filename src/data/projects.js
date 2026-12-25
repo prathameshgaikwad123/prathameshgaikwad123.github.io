@@ -8,44 +8,34 @@ export const projects = [
     {
         slug: 'voepl-website',
         no: '01',
-        category: 'VOEPL',
-        short: 'Corporate Website',
-        title: 'Building a Corporate Digital Presence',
+        category: 'Brand, Print & Social',
+        short: 'VOEPL',
+        title: 'In-House Designer \u2014 VOEPL',
         /* The index entry on the home page. */
         summary:
-            'Designed, built and wrote the corporate website of an Indian OEM/ODM ' +
-            'electronics manufacturer on Odoo \u2014 structure, page layouts, responsive ' +
-            'UI and all of the content \u2014 and maintain it.',
-        meta: ['Web Design', 'UX', 'Information Architecture', 'Odoo', 'SEO'],
-        go: 'Read the case study',
-        cover: cdn('v1789371081/1_ivtwne.png'),
+            'Social, catalogues, presentations, banners and brand guidelines for a listed ' +
+            'electronics and appliance manufacturer, as its only in-house designer.',
+        go: 'View the project',
+        cover: '/assets/images/projects/voepl/cold-1-1159.webp',
         tile: img('voepl-website', 'tile.webp'),
-        coverAlt: 'Cover image for the VOEPL corporate website case study.',
+        coverAlt: 'A VOEPL catalogue cover: white freezers and coolers in front of snowy mountains.',
 
         href: 'work/voepl-website',
-        /* The case study page. */
+        /* The case study page. The address keeps the name it was first shared under. */
+        caseTitle: 'VOEPL',
+        caseCategory: 'Brand, Print & Social',
         lead:
-            'The corporate website of an Indian OEM/ODM electronics manufacturer, ' +
-            'designed, built and written end to end on Odoo, and maintained since.',
-        coverCaption: 'The VOEPL corporate website.',
+            'VOEPL makes air conditioners, freezers and lighting for other brands. ' +
+            'I am its only in-house designer, so everything it shows the world starts at my desk.',
         facts: [
-            ['Role', 'Senior Executive, Digital Marketing & Design \u2014 design, build, content and upkeep'],
-            ['Organisation', 'Virtuoso Optoelectronics Limited (VOEPL)'],
+            ['Role', 'Senior Executive, Digital Marketing & Design'],
+            ['Company', 'Virtuoso Optoelectronics Limited (VOEPL), Nashik'],
+            ['Since', 'April 2024'],
+            ['LinkedIn', 'About 300 followers to more than 5,300'],
             [
-                'Live site',
-                { links: [{ text: 'www.voepl.com', href: 'https://www.voepl.com' }] },
+                'Also',
+                'Designed, built and wrote www.voepl.com',
             ],
-            ['Disciplines', 'Web Design · UX · Information Architecture · Odoo · SEO'],
-            [
-                'Areas of work',
-                'Website design, publishing and maintenance; responsive layouts; product and capability presentation',
-            ],
-        ],
-
-        gallery: [
-            [img('voepl-website', '01.webp'), 'The VOEPL home page at desktop width: the navigation, the \u201cDesign, Manufacture, Delight\u201d hero and the opening company statement.'],
-            [img('voepl-website', '02.webp'), 'The VOEPL \u201cOur Products\u201d page: air conditioners, LED lighting, water dispensers, commercial freezers, washing machines and compressors, each given an icon tile.'],
-            [img('voepl-website', '03.webp'), 'The VOEPL website on a phone, three pages side by side: the home page, the products page and the electronics manufacturing services page.'],
         ],
 
         next: {
