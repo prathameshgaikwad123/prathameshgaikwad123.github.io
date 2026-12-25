@@ -5750,3 +5750,94 @@ body:lang(ja) {
 @media (prefers-reduced-motion: reduce) {
     .book__body, .book__leaf { transition: none; }
 }
+
+/* ==========================================================================
+   DINO THE DIAMOND — work/nft-projects.html (case-studies/nft-projects.jsx)
+   Every Dino stands in the same pose, so half of one fits half of another. The
+   line between them is slanted, like the edge of a crystal: --cut is where it is
+   (dino/useCut.js), --lean how far it slants each way.
+   ========================================================================== */
+
+.dino-cut {
+    --cut: 50%;
+    --lean: clamp(2rem, 6vw, 5rem);
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    touch-action: pan-y;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+.dino-cut__side { position: absolute; inset: 0; }
+.dino-cut__side--left { clip-path: polygon(0 0, calc(var(--cut) + var(--lean)) 0, calc(var(--cut) - var(--lean)) 100%, 0 100%); }
+.dino-cut__edge {
+    position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(180deg, #fff, rgba(255, 255, 255, .72) 45%, #fff);
+    clip-path: polygon(calc(var(--cut) + var(--lean) - 1.5px) 0, calc(var(--cut) + var(--lean) + 1.5px) 0, calc(var(--cut) - var(--lean) + 1.5px) 100%, calc(var(--cut) - var(--lean) - 1.5px) 100%);
+}
+.dino-cut img { -webkit-user-drag: none; }
+.dino-cut input { position: absolute; left: 50%; bottom: 0; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+.dino-cut:has(input:focus-visible) { outline: 3px solid #2F6BFF; outline-offset: 3px; }
+
+.dino-stage { height: clamp(34rem, 86svh, 54rem); }
+.dino-half { position: absolute; inset: 0; background: var(--ground); color: #fff; }
+.dino-half--light { color: #15132B; }
+.dino-half img {
+    position: absolute; left: 50%; bottom: clamp(3.5rem, 8svh, 5.5rem);
+    width: auto; max-width: none; height: min(100% - clamp(3.5rem, 8svh, 5.5rem), 132vw); aspect-ratio: 1;
+    transform: translateX(-52%);
+    /* the picture's ground is the stage's; its outermost edge is let go, so no join can show */
+    -webkit-mask: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent), linear-gradient(#000, #000 97%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect;
+}
+.dino-half p { position: absolute; bottom: clamp(1.25rem, 3vw, 2.25rem); left: var(--gutter); margin: 0; font-size: var(--t-small); line-height: 1.45; text-align: left; }
+.dino-half strong { display: block; font-size: var(--t-title); font-weight: 500; line-height: 1.3; letter-spacing: -0.02em; }
+.dino-cut__side:not(.dino-cut__side--left) .dino-half p { left: auto; right: var(--gutter); text-align: right; }
+.dino-stage__next {
+    position: absolute; left: 50%; bottom: clamp(1.25rem, 3vw, 2.25rem); transform: translateX(-50%);
+    min-height: 2.75rem; padding: 0 1.25rem; border-radius: 2rem; background: #fff; color: #15132B; font-size: var(--t-small); font-weight: 500; white-space: nowrap; cursor: pointer;
+    transition: background-color var(--t-fast) var(--ease-io);
+}
+.dino-stage__next:focus-visible { outline: 3px solid #15132B; outline-offset: 3px; }
+@media (hover: hover) { .dino-stage__next:hover { background: #FFE2A0; } }
+.dino-stage__line { margin-block: clamp(1.75rem, 4vw, 3rem) 0; text-align: center; font-size: clamp(2rem, 5.6vw, 4.5rem); font-weight: 500; line-height: 1.05; letter-spacing: -0.045em; text-wrap: balance; }
+
+.dino-stage { cursor: pointer; }
+.dino-stage__break { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; visibility: hidden; }
+.dino-stage.is-breaking .dino-stage__break { visibility: visible; }
+.dino-half p { transition: opacity .4s; }
+.dino-stage.is-breaking .dino-half p { opacity: 0; transition: none; }
+
+/* Without the scene, the two pictures side by side and what is said of them. With
+   it, one picture that stays while the page goes by under it. */
+.dino-draw__art { display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; border-radius: 1.25rem; }
+.dino-draw__art img { display: block; width: 100%; height: auto; }
+.dino-draw__art canvas { display: none; }
+.dino-draw__say { margin-top: 1.25rem; text-align: center; }
+.dino-draw.is-live { height: 340vh; }
+.dino-draw.is-live .dino-draw__pin { position: sticky; top: 0; display: grid; align-content: center; justify-items: center; height: 100vh; height: 100svh; }
+.dino-draw.is-live .dino-draw__art { display: block; width: min(100%, 100svh - 10.5rem, 52rem); aspect-ratio: 1; }
+.dino-draw.is-live canvas { display: block; width: 100%; height: 100%; }
+.dino-draw.is-live img { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.dino-draw.is-live .dino-draw__say { display: grid; margin-top: 1.5rem; }
+.dino-draw.is-live .dino-draw__say p { grid-area: 1 / 1; margin: 0; font-size: var(--t-title); font-weight: 500; line-height: 1.3; letter-spacing: -0.02em; text-wrap: balance; transition: opacity .35s; }
+.dino-draw .is-off { opacity: 0; }
+
+/* on a phone the button has a row of its own */
+@media (max-width: 39.99rem) {
+    .dino-half p { bottom: 4.75rem; }
+    .dino-half img { bottom: 8.25rem; height: min(100% - 8.25rem, 132vw); }
+}
+
+.dino-crowd { margin: 0; overflow: hidden; border-radius: 1.25rem; }
+.dino-crowd img { display: block; width: 100%; height: auto; }
+.dino-launch { display: grid; gap: 1.5rem; margin: clamp(1.75rem, 4vw, 3rem) 0 0; text-align: center; }
+.dino-launch dt { color: var(--ink); font-size: clamp(1.75rem, 3.4vw, 2.75rem); font-weight: 500; line-height: 1.1; letter-spacing: -0.035em; }
+.dino-launch dd { max-width: 26ch; margin: 0.5rem auto 0; line-height: 1.45; text-wrap: balance; }
+@media (min-width: 48rem) { .dino-launch { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.dino-link { margin: clamp(1.75rem, 4vw, 3rem) 0 0; text-align: center; }
+
+.dino-team { display: grid; gap: 1.25rem 2rem; margin: 0; padding: 0; list-style: none; text-align: center; }
+.dino-team strong { display: block; font-size: var(--t-title); font-weight: 500; line-height: 1.3; letter-spacing: -0.02em; }
+@media (min-width: 48rem) { .dino-team { grid-template-columns: repeat(4, minmax(0, 1fr)); } .dino-team li:first-child { grid-column: 1 / -1; } }
+.dino-memory { max-width: 34ch; margin-inline: auto; font-size: var(--t-title); line-height: 1.4; text-align: center; text-wrap: balance; }

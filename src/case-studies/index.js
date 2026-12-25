@@ -3,7 +3,7 @@ import gemOpalus, { Opening as gemOpalusOpening } from './gem-opalus-identity.js
 import amanoya, { Opening as amanoyaOpening } from './amanoya-mascot.jsx';
 import flowid, { Opening as flowidOpening } from './flowid-collateral.jsx';
 import wordpressJapan from './wordpress-japan.jsx';
-import nft from './nft-projects.jsx';
+import nft, { Opening as nftOpening } from './nft-projects.jsx';
 import aiVideo from './ai-video.jsx';
 
 export const caseBlocks = {
@@ -21,4 +21,5 @@ export const caseOpenings = {
     'gem-opalus-identity': gemOpalusOpening,
     'amanoya-mascot': amanoyaOpening,
     'flowid-collateral': flowidOpening,
+    'nft-projects': nftOpening,
 };

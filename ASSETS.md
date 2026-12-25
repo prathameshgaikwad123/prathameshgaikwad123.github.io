@@ -84,8 +84,14 @@ rest are covers only, and gain a page if and when they gain a case study.
 | `public/assets/flowid-og.jpg` | 1200 × 630 | — | The FLOWID page's social card |
 | `public/assets/images/projects/wordpress-japan/cover.webp` | 1600 × 1000 | 16:10 | Home. A collage of the Horita DM Clinic and FotoLib Kyoto screens |
 | `public/assets/images/projects/wordpress-japan/*.webp` | 1440 or 375 wide (clinic), 510 wide (FotoLib, enlarged from a thumbnail) | — | Case study: frames of the clinic's Figma file, cut at section edges, and crops of FotoLib's |
-| `public/assets/images/projects/nft-projects/cover.webp` | 1600 × 1000 | 16:10 | Home + case study. **Placeholder**: the Dino The Diamond artwork on its own flat grey. Replace with the real cover |
-| `public/assets/images/projects/nft-projects/inspiration.webp` | 1024 × 1024 | 1:1 | Case study. The image the collection was based on |
+| `public/assets/images/projects/nft-projects/cover.webp` | 1600 × 1000 | 16:10 | The page's opening, two Dinos either side of the cut |
+| `public/assets/images/projects/nft-projects/inspiration.webp` | 1024 × 1024 | 1:1 | The first picture as it was made. Not shown itself: `first.webp` is cut from it |
+| `public/assets/images/projects/nft-projects/first.webp`, `drawing.webp` | 1200 × 1200 | 1:1 | Case study. The first picture and the drawing, cropped so that the eyes of one lie on the eyes of the other |
+| `public/assets/images/projects/nft-projects/stage/*.webp` | 1200 × 1200 | 1:1 | Case study, the opening. Named by the Dino's number; each on its own flat ground, which is `ground` in `src/data/dino.js` |
+| `public/assets/images/projects/nft-projects/stage/*-crystal.webp`, `head-mask.webp` | 1200 × 1200 | 1:1 | Case study, the opening. The crystal of each Dino on its own, and the one mask that takes it off any of them: every Dino is the same drawing. Made from the stage pictures |
+| `public/assets/images/projects/nft-projects/ink.webp` | 1000 × 1000 | 1:1 | Case study. Not a picture: when each bit of the drawing's line goes down (red) and how much ink there is (green). Must stay lossless |
+| `public/assets/images/projects/nft-projects/crowd.webp` | 1800 × 1043 | — | Case study. The crowd artwork from the launch |
+| `public/assets/dino-og.jpg` | 1200 × 630 | — | The Dino page's social card |
 | `public/assets/images/projects/<slug>/tile.webp` | 1600 × 1000 (stored 2400 × 1500) | 16:10 | Home carousel only. Brand-coloured placeholder with the project's name in white, set in the Amanoya lockup (heavy lowercase Inter, accent full stop, tracked-caps line); logo kept inside the central 4:5. Set by `tile` on the record in `src/data/projects.js` — delete that line to show the project's `cover` again |
 | `public/assets/images/projects/ai-video/cover.*` | 1600 × 1000 | 16:10 | Home. Not used while `cover` on the record points at Cloudinary |
 | Video posters (optional) | 1600 × 900 | 16:9 | AI video case study. YouTube supplies its own still, so a poster is only needed for Vimeo or a direct file; set `poster` on the video's entry in `src/data/projects.js` |

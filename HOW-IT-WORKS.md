@@ -22,7 +22,7 @@ No keys or accounts needed. The visitor counter in the footer simply stays hidde
 | **React + Vite** | The pages. Each one is its own HTML document, not a single-page app |
 | **One stylesheet** | Plain CSS, about 5,000 lines. No UI kit |
 | **GSAP** | Scroll animation, the menu and the loading screen |
-| **WebGL, no library** | The glass carousel (`src/carousel/`), the cake (`src/amanoya/`), the exhibition hall (`src/flowid/`), and the V made of posts (`src/voepl/`) |
+| **WebGL, no library** | The glass carousel (`src/carousel/`), the cake (`src/amanoya/`), the exhibition hall (`src/flowid/`), the crystal and the drawing (`src/dino/`), and the V made of posts (`src/voepl/`) |
 | **Matter.js** | Coins behaving like coins |
 | **Three.js** | Coin Arch, and only Coin Arch |
 | **Upstash Redis** | Two numbers in the footer |
@@ -52,6 +52,7 @@ The heavy parts load only when they're needed: Three.js on Coin Arch, the loadin
 | `src/books/` | *Books I've read*: a custom element with its own styles, its drawings and the printable bookmark |
 | `src/amanoya/` | The cake you can bake, on the Amanoya page. Its layers come from `scripts/cake-layers.py` |
 | `src/voepl/` | The VOEPL page's two scenes, both drawn by the graphics card so the page itself is never repainted while they run: the company's V made of every Instagram post, which breaks open and lands a dozen in the window (`mark.js`), and the banner, whose product names turn the lights to one product (`lights.js`). When they run is in `src/case-studies/voepl-website.jsx`; what they show is in `src/data/voepl.js` |
+| `src/dino/` | The Dino The Diamond page: the slanted cut between two Dinos in the same pose (`useCut.js`), the crystal that breaks and grows again (`crack.js`, all on the graphics card), and the first picture that becomes the drawing as the page is scrolled (`draw.js`). The Dinos are in `src/data/dino.js` |
 | `src/flowid/` | The FLOWID page's opening, one shot from across a hall to the hand: the hall and the walk (`walk.js`) and the brochure that ends in your hand (`leaf.js`). Where you stand and what each stop says are in `src/data/flowid.js` |
 | `src/arch/`, `src/gravity/` | Coin Arch and Gravity Jar |
 | `src/Play.jsx` | The four coin games side by side: moving between them slides, and only one runs at a time |

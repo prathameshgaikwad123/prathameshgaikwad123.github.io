@@ -303,8 +303,8 @@ export const projects = [
         short: 'NFT Projects',
         title: 'NFT Projects — End-to-End Creation & Management',
         summary:
-            'Contributed to concept development, creative direction, project setup, ' +
-            'execution, management, and coordination of NFT projects.',
+            'Led an NFT collection of 10,000 from idea to execution: concept, ' +
+            'creative direction, project setup, coordination and launch.',
         go: 'View the project',
 
         cover: img('nft-projects', 'cover.webp'),
@@ -317,13 +317,13 @@ export const projects = [
         caseTitle: 'Dino The Diamond',
         caseCategory: 'NFT Project',
         lead: 'Born from passion, creativity, and the joy of building something timeless.',
-        coverCaption: 'Dino The Diamond.',
+        caseCover: false,
         facts: [
             ['Project', 'Dino The Diamond'],
-            ['Type', 'NFT collection of 10,000'],
-            ['Platform', 'OpenSea'],
+            ['Role', 'Project lead, from idea to execution'],
+            ['Collection', '10,000 Dinos, from 432 parts'],
             [
-                'Collection',
+                'Platform',
                 {
                     links: [
                         {
@@ -335,11 +335,6 @@ export const projects = [
             ],
         ],
 
-        inspiration: [
-            'inspiration', 1024, 1024,
-            'The inspiration image: a small blue creature with large eyes and a faceted, ' +
-            'glowing crystal for a head, standing beside a green gem.',
-        ],
         /* The way out is the way in: back to the strip this came from. */
         next: {
             href: '/#work',
