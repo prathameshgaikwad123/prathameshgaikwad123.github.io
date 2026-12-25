@@ -22,7 +22,7 @@ No keys or accounts needed. The visitor counter in the footer simply stays hidde
 | **React + Vite** | The pages. Each one is its own HTML document, not a single-page app |
 | **One stylesheet** | Plain CSS, about 5,000 lines. No UI kit |
 | **GSAP** | Scroll animation, the menu and the loading screen |
-| **WebGL, no library** | The glass carousel (`src/carousel/`), the brick wall (`src/wall/`), the cake (`src/amanoya/`), and the exhibition hall (`src/flowid/`) |
+| **WebGL, no library** | The glass carousel (`src/carousel/`), the brick wall (`src/wall/`), the cake (`src/amanoya/`), the exhibition hall (`src/flowid/`), and the V made of posts (`src/voepl/`) |
 | **Matter.js** | Coins behaving like coins |
 | **Three.js** | Coin Arch, and only Coin Arch |
 | **Upstash Redis** | Two numbers in the footer |
@@ -34,7 +34,7 @@ The heavy parts load only when they're needed: the wall when you first open the 
 1. **The page works without the show.** Every page is written to real HTML at build time (`scripts/prerender.js`), so it reads fine with JavaScript off.
 2. **CSS owns the resting state.** An animation may only move something away from where the stylesheet put it, and back again.
 3. **Less motion means less motion.** Ask your device for reduced motion and there's no loading screen and no scroll animation.
-4. **Scroll animation is for wide screens.** Below 62rem it isn't even downloaded. The one condition lives in `src/animations/core.js`. The exception is the walk on the FLOWID page, which is the content rather than an effect.
+4. **Scroll animation is for wide screens.** Below 62rem it isn't even downloaded. The one condition lives in `src/animations/core.js`. The exceptions are the walk on the FLOWID page and the V and the banner on the VOEPL page, which are the content rather than an effect.
 5. **One effect, one file.** They're all in `src/animations/`, and each cleans up after itself.
 
 ## Where things live
@@ -51,6 +51,7 @@ The heavy parts load only when they're needed: the wall when you first open the 
 | `src/preloader/` | The loading screen, which is also Coin Jar |
 | `src/books/` | *Books I've read*: a custom element with its own styles, its drawings and the printable bookmark |
 | `src/amanoya/` | The cake you can bake, on the Amanoya page. Its layers come from `scripts/cake-layers.py` |
+| `src/voepl/` | The VOEPL page's opening: every Instagram post is a card in the company's V, and scrolling flies each one to its own tile in the feed (`mark.js`). The feed, the catalogues and the banner's lights are in `src/case-studies/voepl-website.jsx`; what they show is in `src/data/voepl.js` |
 | `src/flowid/` | The FLOWID page's opening, one shot from across a hall to the hand: the hall and the walk (`walk.js`) and the brochure that ends in your hand (`leaf.js`). Where you stand and what each stop says are in `src/data/flowid.js` |
 | `src/arch/`, `src/gravity/` | Coin Arch and Gravity Jar |
 | `src/styles/style.css` | The design system: type, colour, grid, everything |

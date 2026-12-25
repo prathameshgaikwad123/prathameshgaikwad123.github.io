@@ -136,6 +136,10 @@ export const POSTS = [
 
 export const post = (i, w) => `${DIR}feed/${String(i + 1).padStart(3, '0')}-${w}.webp`;
 
+/* All of them on one sheet, sixteen to a row, for the mark they stand in. Made
+   again whenever the posts change. */
+export const sheet = (most) => `${DIR}sheet-${most >= 4096 && window.devicePixelRatio > 1 && window.innerWidth >= 768 ? 4096 : 2560}.webp`;
+
 /* The catalogues. Page n is books/<file>-<n, two digits>-<width>.webp. */
 export const BOOKS = [
     { file: 'company', name: 'Company', pages: 4, ratio: 1400 / 1812 },
@@ -152,6 +156,17 @@ export const BANNER = {
     zoom: `${DIR}banner-2560.webp`,
     alt: 'A VOEPL banner: a water dispenser, washing machine, glass-door cooler, air conditioner, compressor, LED lights and chest freezer on glowing blue plinths.',
 };
+
+/* What the banner shows: name, middle and reach of its light, in hundredths. */
+export const LIGHTS = [
+    ['Water dispensers', 12.8, 68, 15],
+    ['Washing machines', 28.4, 59, 15],
+    ['Compressors', 30.4, 88, 13],
+    ['Coolers', 45, 59, 17],
+    ['LED lights', 56.5, 89, 14],
+    ['Air conditioners', 61.8, 47, 18],
+    ['Freezers', 79, 74, 20],
+];
 
 export const MARK = `${DIR}mark.webp`;
 export const INSTAGRAM = 'https://www.instagram.com/voepl_india/';

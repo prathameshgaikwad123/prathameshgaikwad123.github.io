@@ -62,6 +62,7 @@ rest are covers only, and gain a page if and when they gain a case study.
 |---|---|---|---|
 | `public/assets/images/projects/voepl-website/cover.*` | 1600 × 1000 | 16:10 | Home + case study |
 | `public/assets/images/projects/voepl/feed/*.webp` | 400 × 500 and 900 × 1125 | 4:5 | The 126 Instagram posts, newest first; names in `src/data/voepl.js`. Exported from the owner's Canva in December 2026. To add one, renumber or append, and add its name to `POSTS` |
+| `public/assets/images/projects/voepl/sheet-*.webp` | 4096 × 2560 and 2560 × 1600 | — | All 126 posts on one sheet, sixteen to a row in feed order, for the V they form. Make it again whenever the posts change |
 | `public/assets/images/projects/voepl/books/*.webp` | 700 and 1400 wide | — | The four catalogues, a file a page |
 | `public/assets/images/projects/voepl/banner-*.webp` | 900, 1600 and 2560 wide | — | The product range banner |
 | `public/assets/voepl-og.jpg` | 1200 × 630 | — | The VOEPL page's social card |
