@@ -121,10 +121,7 @@ export default function MenuJar({ open }) {
             <div className="menu__jar-scene" ref={host} aria-hidden="true">
                 <div className="pre__stage" />
             </div>
-            <p className="menu__jar-coins">
-                <span className="menu__jar-count"><b ref={count} /> <span ref={unit} /></span>
-                <span className="menu__jar-rule">One every minute</span>
-            </p>
+            <p className="visually-hidden"><span ref={count} /> <span ref={unit} /> in the jar, one for every minute of the hour</p>
             <time className="menu__jar-clock" ref={clock}>
                 <Digit /><Digit /><span className="menu__jar-colon">:</span><Digit /><Digit />
                 <small ref={seconds} aria-hidden="true" />
