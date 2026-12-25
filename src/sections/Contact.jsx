@@ -1,7 +1,8 @@
+import { useEffect, useRef, useState } from 'react';
 import { SITE } from '../data/site.js';
 import { BackToTop } from '../components/Chrome.jsx';
 import Presence from '../components/Presence.jsx';
-import { IconDownload, IconExternal, IconGitHub, IconLinkedIn, IconPin } from '../components/Icons.jsx';
+import { IconDownload, IconExternal, IconGitHub, IconLinkedIn, IconMail, IconPin } from '../components/Icons.jsx';
 import useScrollEffect from '../hooks/useScrollEffect.js';
 import closePanel from '../animations/closePanel.js';
 
@@ -12,6 +13,45 @@ const INTERESTS = [
     'Digital Experience Design',
     'Visual & Brand Systems',
 ];
+
+const SAID_FOR = 1600;
+
+/* With a mouse, a press copies the address, which shows beside the icon. On a
+   touch screen it opens the mail app, as it does anywhere copying is refused. */
+function Email() {
+    const [said, setSaid] = useState(false);
+    const timer = useRef(0);
+
+    useEffect(() => () => window.clearTimeout(timer.current), []);
+
+    const onClick = (event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+        const clip = navigator.clipboard;
+        if (!clip || typeof clip.writeText !== 'function') return;
+
+        event.preventDefault();
+        clip.writeText(SITE.email).then(
+            () => {
+                setSaid(true);
+                window.clearTimeout(timer.current);
+                timer.current = window.setTimeout(() => setSaid(false), SAID_FOR);
+            },
+            () => { window.location.href = `mailto:${SITE.email}`; },
+        );
+    };
+
+    return (
+        <>
+            <a className="contact__email" href={`mailto:${SITE.email}`} onClick={onClick} data-said={said ? '' : undefined}>
+                <IconMail />
+                <span className="contact__txt">Email</span>
+                <span className="contact__tip" aria-hidden="true">{said ? 'Copied.' : SITE.email}</span>
+            </a>
+            <p className="visually-hidden" role="status">{said ? 'Email address copied.' : ''}</p>
+        </>
+    );
+}
 
 export default function Contact() {
     const ref = useScrollEffect(closePanel);
@@ -38,6 +78,7 @@ export default function Contact() {
                         <div className="contact__social" data-reveal="">
                             <h3 className="contact__label">Elsewhere</h3>
                             <div className="contact__links">
+                                <Email />
                                 <a href={SITE.linkedin} target="_blank" rel="noopener noreferrer">
                                     <IconLinkedIn />
                                     <span className="contact__txt">LinkedIn</span>
@@ -46,7 +87,7 @@ export default function Contact() {
                                     <IconGitHub />
                                     <span className="contact__txt">GitHub</span>
                                 </a>
-                                <a href={SITE.behance} target="_blank" rel="noopener noreferrer">
+                                <a className="contact__behance" href={SITE.behance} target="_blank" rel="noopener noreferrer">
                                     <IconExternal />
                                     <span className="contact__bee" aria-hidden="true">Bē</span>
                                     <span className="contact__txt">Behance</span>

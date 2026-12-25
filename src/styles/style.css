@@ -4150,7 +4150,8 @@ img, video { margin-inline: auto; }
 /* Hidden on phones, where the menu button is always in reach and the
    two-column row stays as it is. */
 .contact__nav, .contact__copy, .contact__where { display: none; }
-.contact__links .contact__bee { display: none; }
+.contact__links .contact__bee,
+.contact__links .contact__tip { display: none; }
 .contact__cols > .contact__feet { grid-column: 1 / -1 !important; }
 .contact__feet .presence { margin-top: 0.25rem; }
 .contact__feet .presence__line { font-size: var(--t-micro); color: var(--ink-3); line-height: 1.5; }
@@ -4240,7 +4241,31 @@ img, video { margin-inline: auto; }
     .contact__txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .contact__links .contact__bee { display: inline; font-family: var(--font-display); font-weight: 700; font-size: 1.125rem; letter-spacing: -0.04em; line-height: 1; }
     .contact__links a .contact__bee + .contact__txt { }
-    .contact__links a:nth-child(3) svg { display: none; }
+    .contact__links .contact__behance svg { display: none; }
+
+    /* The address, under the mail icon while it is pointed at. */
+    .contact__email { position: relative; }
+    .contact__links .contact__tip {
+        display: block;
+        position: absolute;
+        z-index: 1;
+        top: calc(100% + 0.5rem);
+        left: -0.625rem;
+        min-height: 0;
+        padding: 0.375rem 0.625rem;
+        background: var(--ink);
+        color: var(--paper);
+        font-size: var(--t-micro);
+        font-weight: 500;
+        line-height: 1.4;
+        white-space: nowrap;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity var(--t-fast) var(--ease-io);
+    }
+    .contact__email[data-said] .contact__tip,
+    .contact__email:focus-visible .contact__tip { opacity: 1; }
+    @media (hover: hover) { .contact__email:hover .contact__tip { opacity: 1; } }
 
     /* Digital footsteps (live presence) sits at the right end. */
     .contact__feet .presence { margin-top: 0; flex-basis: auto; min-width: 11rem; }

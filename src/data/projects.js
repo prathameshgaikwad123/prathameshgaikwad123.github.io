@@ -49,10 +49,10 @@ export const projects = [
         ],
 
         next: {
-            href: '/#contact',
-            label: 'Next',
-            title: 'Open to Opportunities — get in touch',
-            aria: 'Continue',
+            href: '/#work',
+            title: 'Back to Selected Work',
+            aria: 'Back to Selected Work',
+            back: true,
         },
     },
 
