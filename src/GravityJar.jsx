@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import PlayNav from './components/PlayNav.jsx';
+import JarStill from './components/JarStill.jsx';
 import { ROOMS } from './gravity/rooms.js';
 import useGravityInput from './gravity/useGravityInput.js';
 
@@ -11,7 +11,7 @@ const write = (v) => { try { localStorage.setItem(STORE, JSON.stringify(v)); } c
 
 const clockOf = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
-export default function GravityJar() {
+export default function GravityJar({ live, paused, sound }) {
     const host = useRef(null);
     const game = useRef(null);
     const next = useRef(null);
@@ -24,7 +24,6 @@ export default function GravityJar() {
     const [time, setTime] = useState(0);
     const [saved, setSaved] = useState({ open: 0, best: {} });
     const [record, setRecord] = useState(false);
-    const [sound, setSound] = useState(true);
     const [touch, setTouch] = useState(false);
     const [shared, setShared] = useState(false);
 
@@ -34,6 +33,7 @@ export default function GravityJar() {
     now.current = { room, saved };
 
     useEffect(() => {
+        if (!live) return undefined;
         let off = false;
         const was = read();
         if (was) setSaved(was);
@@ -55,7 +55,10 @@ export default function GravityJar() {
         const seen = () => { if (game.current) game.current.pause(document.hidden); };
         document.addEventListener('visibilitychange', seen);
         return () => { off = true; document.removeEventListener('visibilitychange', seen); if (game.current) game.current.destroy(); game.current = null; };
-    }, []);
+    }, [live]);
+
+    useEffect(() => { if (ready) game.current.sound(sound); }, [ready, sound]);
+    useEffect(() => { if (paused && game.current) game.current.pause(true); }, [paused]);
 
     const play = useCallback((n) => {
         if (!game.current) return;
@@ -76,8 +79,6 @@ export default function GravityJar() {
         return () => removeEventListener('keydown', key);
     }, [stage, room, play]);
 
-    const toggleSound = () => { const o = !sound; setSound(o); if (game.current) game.current.sound(o); };
-
     const total = ROOMS.reduce((s, r, i) => s + (saved.best[i] || 0), 0);
     const share = async () => {
         const text = `I filled all five Gravity Jars in ${clockOf(total)}.`, url = 'https://prathameshg.vercel.app/play/gravity-jar';
@@ -90,6 +91,7 @@ export default function GravityJar() {
 
     return (
         <main className="coinjar grav" id="main" {...handlers} onContextMenu={(e) => e.preventDefault()}>
+            {ready ? null : <JarStill />}
             <div className="grav__scene" ref={host} aria-hidden="true" />
 
             {stick && stage === 'play' ? (
@@ -139,12 +141,6 @@ export default function GravityJar() {
                     </div>
                 </section>
             ) : null}
-
-            <header className="coinjar__top">
-                <a className="coinjar__btn" href="/#side-quests" aria-label="Back to the portfolio"><span aria-hidden="true">← </span>Portfolio</a>
-                <PlayNav now="gravity" />
-                <button type="button" className="coinjar__btn" aria-pressed={sound} onClick={toggleSound}>{sound ? 'Sound on' : 'Sound off'}</button>
-            </header>
 
             {stage !== 'title' ? (
                 <footer className="coinjar__foot grav__foot">

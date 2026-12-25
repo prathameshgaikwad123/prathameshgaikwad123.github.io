@@ -54,6 +54,7 @@ The heavy parts load only when they're needed: Three.js on Coin Arch, the loadin
 | `src/voepl/` | The VOEPL page's two scenes, both drawn by the graphics card so the page itself is never repainted while they run: the company's V made of every Instagram post, which breaks open and lands a dozen in the window (`mark.js`), and the banner, whose product names turn the lights to one product (`lights.js`). When they run is in `src/case-studies/voepl-website.jsx`; what they show is in `src/data/voepl.js` |
 | `src/flowid/` | The FLOWID page's opening, one shot from across a hall to the hand: the hall and the walk (`walk.js`) and the brochure that ends in your hand (`leaf.js`). Where you stand and what each stop says are in `src/data/flowid.js` |
 | `src/arch/`, `src/gravity/` | Coin Arch and Gravity Jar |
+| `src/Play.jsx` | The four coin games side by side: moving between them slides, and only one runs at a time |
 | `src/styles/style.css` | The design system: type, colour, grid, everything |
 | `api/presence.js` | The only code that runs on a server |
 | `public/` | Images, icons, the résumé, `sitemap.xml`, `robots.txt` |

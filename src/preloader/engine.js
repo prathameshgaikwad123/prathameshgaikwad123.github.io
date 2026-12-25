@@ -25,7 +25,7 @@ import gsap from 'gsap';
 import Matter from 'matter-js';
 import { SFX } from './sfx.js';
 import { PILE } from './pile.js';
-import { jarScale } from './size.js';
+import { jarFoot, jarScale } from './size.js';
 
 import jarUrl from './assets/jar.webp';
 import frontUrl from './assets/front.webp';
@@ -132,9 +132,9 @@ function layout() {
   if (play && play.box) { const d = devicePixelRatio || 1; DPR = play.box === 'page' ? Math.min(Math.max(d, 1.5), 2, Math.sqrt(2.8e6 / (CW * H))) : Math.min(d < 2 ? d * 2 : d, 3); }      // small and close: drawn at twice what the screen has, so it is sharp on any of them
   for (const c of [cv, cvfx]) { c.width = Math.round(CW * DPR); c.height = Math.round(H * DPR); c.style.left = CX0 + 'px'; c.style.width = CW + 'px'; c.style.height = H + 'px'; }
   OY = (portrait ? H * 0.72 : H * 0.6) - 335 * S;                                  // lower on a phone, so the coins have a long way to fall
-  const stand = portrait ? .7 : .72;                                // where it stands, the same on both pages
-  if (play) OY = H * stand - FLOORY * S;
-  if (play && play.box) OY = H * (play.box === 'page' ? stand : W < 230 ? .67 : W < 260 ? .76 : H > 300 ? .81 : .85) - FLOORY * S;                                 // in the menu's box the jar stands low, so its coin has a long way to fall
+  const foot = jarFoot(W, H);
+  if (play) OY = foot - FLOORY * S;
+  if (play && play.box) OY = (play.box === 'page' ? foot : H * (W < 230 ? .67 : W < 260 ? .76 : H > 300 ? .81 : .85)) - FLOORY * S;                                 // in the menu's box the jar stands low, so its coin has a long way to fall
   fine = play && play.box ? Math.max(1, .5 / S) : 1;
   for (const el of jarParts) Object.assign(el.style, { left: OX + 'px', top: OY + 'px', width: SW * S + 'px', height: SH * S + 'px' });
   Object.assign(rimGlowEl.style, { left: OX + (CX - 98) * S + 'px', top: OY + (RIM - 20) * S + 'px', width: 196 * S + 'px', height: 44 * S + 'px' });
@@ -880,6 +880,8 @@ function drawHero({ coin: c }) {
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; drawFalling(c);
 }
 export function setJarSound(on) { if (on) SFX.init(); SFX.setMuted(!on); if (on) SFX.resume(); }
+/* the picture stays, nothing moves: the game is on its way off the screen */
+export function pauseJar() { if (play && ticking) { gsap.ticker.remove(playTick); play.pouring = null; } }
 export function jarRim() { return { x: W / 2, y: OY + RIM * S, w: (RW - LW) * S }; }
 
 /* ═════════════ public: mount / destroy ═════════════ */

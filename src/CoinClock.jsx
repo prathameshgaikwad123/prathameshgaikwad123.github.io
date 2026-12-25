@@ -1,25 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
+import JarStill from './components/JarStill.jsx';
 import JarClock from './components/JarClock.jsx';
-import PlayNav from './components/PlayNav.jsx';
 import { useReducedMotion } from './hooks/dom.js';
 import { coinsSeen, sawCoins, spentHere } from './hooks/here.js';
 
 /* The menu's jar and clock at full size: one coin lands each time the clock
    turns to a new minute. The coins are the same ones: a visitor finds as many
    here as in the menu. A touch anywhere makes the top coin leap. */
-export default function CoinClock() {
+export default function CoinClock({ live, paused, sound }) {
     const main = useRef(null);
     const host = useRef(null);
     const engine = useRef(null);
-    const heard = useRef(true);
+    const heard = useRef(sound);
 
     const [ready, setReady] = useState(false);
     const [failed, setFailed] = useState(false);
     const [count, setCount] = useState(null);
-    const [sound, setSound] = useState(true);
     const reduced = useReducedMotion();
 
     useEffect(() => {
+        if (!live) return undefined;
         let off = false;
         const tell = (n, struck, total) => {
             setCount(n);
@@ -42,25 +42,29 @@ export default function CoinClock() {
             if (engine.current) engine.current.destroyPreloader();
             engine.current = null;
         };
-    }, []);
+    }, [live]);
+
+    useEffect(() => { if (paused && engine.current) engine.current.pauseJar(); }, [paused]);
 
     /* Sound is on, but a browser lets nothing be heard before the first touch or key. */
     useEffect(() => {
         if (!ready) return undefined;
         const wake = () => { if (heard.current && engine.current) { try { engine.current.setJarSound(true); } catch (e) { /* no audio here */ } } };
+        if (navigator.userActivation && navigator.userActivation.hasBeenActive) wake();
         addEventListener('click', wake);
         addEventListener('keydown', wake);
         return () => { removeEventListener('click', wake); removeEventListener('keydown', wake); };
     }, [ready]);
 
-    const toggleSound = () => {
-        heard.current = !sound;
-        setSound(!sound);
-        if (engine.current) engine.current.setJarSound(!sound);
-    };
+    useEffect(() => {
+        if (heard.current === sound) return;
+        heard.current = sound;
+        if (engine.current) engine.current.setJarSound(sound);
+    }, [sound]);
 
     return (
         <main className="coinjar coinclock" id="main" ref={main}>
+            <JarStill />
             <div className="coinjar__scene" ref={host} aria-hidden="true">
                 <div className="pre__stage" />
             </div>
@@ -73,16 +77,6 @@ export default function CoinClock() {
                     onClick={() => engine.current && engine.current.tossCoin()}
                 />
             )}
-
-            <header className="coinjar__top">
-                <a className="coinjar__btn" href="/#side-quests">
-                    <span aria-hidden="true">← </span>Portfolio
-                </a>
-                <PlayNav now="clock" />
-                <button type="button" className="coinjar__btn" aria-pressed={sound} onClick={toggleSound}>
-                    {sound ? 'Sound on' : 'Sound off'}
-                </button>
-            </header>
 
             {failed ? <p className="coinjar__hint is-on">The jar could not load. Please refresh the page.</p> : null}
 

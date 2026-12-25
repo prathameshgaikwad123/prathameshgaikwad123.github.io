@@ -4656,9 +4656,9 @@ html:has(> .coinjar-page) { overflow: hidden; scrollbar-gutter: auto; }     /* o
 .arch__hint { position: absolute; left: 0; right: 0; bottom: max(1.75rem, 5vh, env(safe-area-inset-bottom)); margin: 0; text-align: center; color: #fff; pointer-events: none; transition: opacity .5s ease-out; }
 .arch__hint.is-off { opacity: 0; }
 .coinarch-page, .coinarch { background: #cb132f; }
-.coinarch .coinjar__btn:not(:hover) { background: none; border-color: rgba(255, 255, 255, .5); }
-.coinarch .playnav a:not([aria-current]):not(:hover) { color: rgba(255, 255, 255, .86); }
-.coinarch .coinjar__btn:focus-visible { outline-color: #fff; }
+.play--arch .play__top .coinjar__btn:not(:hover) { background: none; border-color: rgba(255, 255, 255, .5); }
+.play--arch .playnav a:not([aria-current]):not(:hover) { color: rgba(255, 255, 255, .86); }
+.play--arch .coinjar__btn:focus-visible { outline-color: #fff; }
 @media (prefers-reduced-motion: reduce) { .arch__coins { animation: none; } }
 
 /* Coin Clock — play/coin-clock.html. The menu's jar and clock at full size, on .coinjar's page. */
@@ -4666,6 +4666,16 @@ html:has(> .coinjar-page) { overflow: hidden; scrollbar-gutter: auto; }     /* o
 .coinclock .jarclock { font-size: clamp(3.25rem, 9vw, 7rem); }
 .coinclock .jarclock small { font-size: 0.24em; }
 @media (max-width: 47.99rem) { .coinclock .coinjar__note { max-width: 24ch; } }
+
+/* The games side by side (src/Play.jsx). The bar stays; the games slide under it. */
+.play__top { z-index: 10; }
+.play__panel { position: fixed; inset: 0; overflow: hidden; contain: layout paint; }
+.play__top .coinjar__btn, .playnav a { transition: background-color .3s, border-color .3s, color .3s; }
+.jarstill {
+    position: absolute; background-size: 100% 100%; pointer-events: none;
+    -webkit-mask-image: linear-gradient(to bottom, #000 74%, transparent 97%);
+    mask-image: linear-gradient(to bottom, #000 74%, transparent 97%);
+}
 
 /* The four link to each other */
 .playnav { pointer-events: auto; position: absolute; left: 50%; transform: translateX(-50%); display: flex; gap: 0.25rem; }
@@ -4710,6 +4720,7 @@ html:has(> .coinjar-page) { overflow: hidden; scrollbar-gutter: auto; }     /* o
 .grav__acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.625rem; margin-top: 0.5rem; }
 .grav__go { background: #fff; color: #000; border-color: #fff; padding: 0 1.5rem; }
 .grav__go:hover { background: #dbe8ff; }
+.grav__go:disabled { opacity: 1; }          /* it is ready a moment after it is seen: no flicker from grey to white */
 
 .grav__foot { align-items: end; }
 .grav__room { margin: 0; font-size: clamp(2rem, 3.4vw, 3rem); text-align: left; }

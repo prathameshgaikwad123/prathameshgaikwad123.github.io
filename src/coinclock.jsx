@@ -1,4 +1,4 @@
 import mount from './mount.jsx';
-import CoinClock from './CoinClock.jsx';
+import Play from './Play.jsx';
 
-mount(<CoinClock />);
+mount(<Play start="clock" />);

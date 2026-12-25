@@ -1,4 +1,4 @@
 import mount from './mount.jsx';
-import CoinJar from './CoinJar.jsx';
+import Play from './Play.jsx';
 
-mount(<CoinJar />);
+mount(<Play start="pour" />);

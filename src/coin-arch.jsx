@@ -1,4 +1,4 @@
 import mount from './mount.jsx';
-import CoinArch from './CoinArch.jsx';
+import Play from './Play.jsx';
 
-mount(<CoinArch />);
+mount(<Play start="arch" />);

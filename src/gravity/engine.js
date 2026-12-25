@@ -14,7 +14,7 @@
 
 import Matter from 'matter-js';
 import { SFX } from '../preloader/sfx.js';
-import { jarScale } from '../preloader/size.js';
+import { jarFoot, jarScale } from '../preloader/size.js';
 import { ROOMS } from './rooms.js';
 
 import jarUrl from '../preloader/assets/jar.webp';
@@ -105,7 +105,7 @@ export function createGame(host, on = {}) {
         const inV = clamp(hh * 0.3, 74, 150), inH = clamp(hw * 0.2, 34, 150);
         edge = { l: -hw + 4, r: hw - 4, t: -hh + 4, b: hh - 4 };
         /* on a narrow screen the room's name sits under the table instead of beside it */
-        if (room.turn === 0) edge.b = hh - (W < 768 ? Math.max(inV, 182 / S) : inV); if (room.turn === 2) edge.t = -hh + (W < 768 ? Math.max(inV, 112 / S) : inV);
+        if (room.turn === 0) edge.b = jarFoot(W, H) / S - hh; if (room.turn === 2) edge.t = -hh + (W < 768 ? Math.max(inV, 112 / S) : inV);
         if (room.turn === 1) edge.l = -hw + inH; if (room.turn === 3) edge.r = hw - inH;
         jar.a = room.turn * Math.PI / 2; jar.c = Math.round(Math.cos(jar.a)); jar.s = Math.round(Math.sin(jar.a));
         const d = BASE;
@@ -434,7 +434,7 @@ export function createGame(host, on = {}) {
         },
         /* which way is down: a vector no longer than 1; 0,0 is weightless */
         pull(x, y) { const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } want.x = x; want.y = y; },
-        pause(p) { running = !p; last = performance.now(); acc = 0; },
+        pause(p) { running = !p && !dead; last = performance.now(); acc = 0; },
         sound(o) { SFX.setMuted(!o); if (o) SFX.resume(); },
         wake() { try { SFX.init(); SFX.resume(); } catch (e) { /* no audio */ } },
         destroy() { dead = true; cancelAnimationFrame(raf); ro.disconnect(); clear(); SFX.dispose(); host.innerHTML = ''; },
