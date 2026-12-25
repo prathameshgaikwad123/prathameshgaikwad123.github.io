@@ -51,6 +51,7 @@ export default function Lightbox({ item, onClose }) {
     const ref = useRef(null);
     const opener = useRef(null);
     const [ready, setReady] = useState(false);
+    const [at, setAt] = useState(0);
     const t = useT();
 
     useEffect(() => setReady(dialogSupported()), []);
@@ -61,6 +62,7 @@ export default function Lightbox({ item, onClose }) {
 
         if (item) {
             opener.current = item.opener;
+            setAt(item.at || 0);
             if (!dialog.open) dialog.showModal();
         } else if (dialog.open) {
             dialog.close();
@@ -69,6 +71,11 @@ export default function Lightbox({ item, onClose }) {
 
     if (!ready) return null;
 
+    /* A set of pictures (`list`) can be stepped through. The first render of a
+       newly opened set comes before `at` is set, so it reads the item's own. */
+    const list = item && item.list;
+    const shown = list ? list[ref.current && ref.current.open ? at : item.at] : item;
+    const step = (d) => setAt((v) => (v + d + list.length) % list.length);
     const review = item && item.review && item.review.length ? item.review : null;
 
     return (
@@ -79,6 +86,10 @@ export default function Lightbox({ item, onClose }) {
             onClick={(e) => {
                 if (e.target === ref.current) ref.current.close();
             }}
+            onKeyDown={list ? (e) => {
+                const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+                if (d) { e.preventDefault(); step(d); }
+            } : undefined}
             onClose={() => {
                 const back = opener.current;
                 opener.current = null;
@@ -101,10 +112,17 @@ export default function Lightbox({ item, onClose }) {
                     </article>
                 </div>
             ) : (
-                <img src={item ? item.src : undefined} alt={item ? item.alt : ''} />
+                <img key={list ? shown.src : undefined} src={shown ? shown.src : undefined} alt={shown ? shown.alt : ''} />
             )}
             <div className="lightbox__bar">
-                <span className="lightbox__caption">{review ? 'What I thought' : item ? item.alt : ''}</span>
+                <span className="lightbox__caption">{review ? 'What I thought' : shown ? shown.alt : ''}</span>
+                {list ? (
+                    <span className="lightbox__steps">
+                        <button type="button" aria-label="Previous" onClick={() => step(-1)}><i className="books__arrow books__arrow--back" /></button>
+                        <span className="num">{list.indexOf(shown) + 1} / {list.length}</span>
+                        <button type="button" aria-label="Next" onClick={() => step(1)}><i className="books__arrow" /></button>
+                    </span>
+                ) : null}
                 <button
                     type="button"
                     className="lightbox__close"

@@ -13,7 +13,7 @@ The cake is Fuji-san. It insisted on going first.
 
 ### the work
 
-<a href="https://prathameshg.vercel.app/work/voepl-website"><img src="public/assets/images/projects/voepl-website/tile.webp" alt="VOEPL, corporate website" width="32%"></a>
+<a href="https://prathameshg.vercel.app/work/voepl-website"><img src="public/assets/images/projects/voepl-website/tile.webp" alt="VOEPL, in-house design" width="32%"></a>
 <a href="https://prathameshg.vercel.app/work/gem-opalus-identity"><img src="public/assets/images/projects/gem-opalus-identity/tile.webp" alt="Gem Opalus, brand identity" width="32%"></a>
 <a href="https://prathameshg.vercel.app/work/amanoya-mascot"><img src="public/assets/images/projects/amanoya-mascot/tile.webp" alt="Amanoya, bakery mascot" width="32%"></a>
 <a href="https://prathameshg.vercel.app/work/flowid-collateral"><img src="public/assets/images/projects/flowid-collateral/tile.webp" alt="FLOWID, brochure and banner" width="32%"></a>

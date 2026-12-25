@@ -61,7 +61,9 @@ rest are covers only, and gain a page if and when they gain a case study.
 | Path | Size | Ratio | Used on |
 |---|---|---|---|
 | `public/assets/images/projects/voepl-website/cover.*` | 1600 × 1000 | 16:10 | Home + case study |
-| `public/assets/images/projects/voepl/*.webp` | two widths each, named in `src/data/voepl.js` | — | Case study. Finished work exported from the owner's Canva in December 2026. Only pieces that are already public are here: no staff photographs, customer lists, prices or investor slides. `evening` is two posts joined into the one picture they make |
+| `public/assets/images/projects/voepl/feed/*.webp` | 400 × 500 and 900 × 1125 | 4:5 | The 132 Instagram posts, newest first; names in `src/data/voepl.js`. Exported from the owner's Canva in December 2026. To add one, renumber or append, and add its name to `POSTS` |
+| `public/assets/images/projects/voepl/books/*.webp` | 700 and 1400 wide | — | The four catalogues, a file a page |
+| `public/assets/images/projects/voepl/banner-*.webp` | 900, 1600 and 2560 wide | — | The product range banner |
 | `public/assets/voepl-og.jpg` | 1200 × 630 | — | The VOEPL page's social card |
 | `public/assets/images/projects/gem-opalus-identity/cover.*` | 1600 × 1000 | 16:10 | Not used while `cover` on the record points at Cloudinary |
 | `public/assets/images/projects/gem-opalus-identity/brand-NN.webp` | 2000 × 1413 | A4 landscape | Case study. Pages of the brand identity PDF, rendered at 2000 px wide (NN is the page number in the PDF; pages 2 and 27 are not used). To update, re-render the PDF's pages to the same names |

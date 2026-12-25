@@ -13,12 +13,12 @@ export const projects = [
         title: 'In-House Designer \u2014 VOEPL',
         /* The index entry on the home page. */
         summary:
-            'Social, catalogues, presentations, banners and brand guidelines for a listed ' +
+            'Social media, catalogues and banners for a listed ' +
             'electronics and appliance manufacturer, as its only in-house designer.',
         go: 'View the project',
-        cover: '/assets/images/projects/voepl/cold-1-1159.webp',
+        cover: '/assets/images/projects/voepl/banner-1600.webp',
         tile: img('voepl-website', 'tile.webp'),
-        coverAlt: 'A VOEPL catalogue cover: white freezers and coolers in front of snowy mountains.',
+        coverAlt: 'A VOEPL banner with the whole product range on glowing blue plinths.',
 
         href: 'work/voepl-website',
         /* The case study page. The address keeps the name it was first shared under. */

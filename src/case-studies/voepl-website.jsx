@@ -1,193 +1,144 @@
 import { useEffect, useRef, useState } from 'react';
 import { Zoomable } from '../components/Lightbox.jsx';
-import { BOOKS, COVERS, EVENT, PIECES, POSTS, RULES, YEARS } from '../data/voepl.js';
+import { BANNER, BOOKS, INSTAGRAM, MARK, POSTS, page, post } from '../data/voepl.js';
 
-const BODY = '(min-width: 92rem) 1072px, (min-width: 62rem) 74vw, 92vw';
-const THIRD = '(min-width: 92rem) 340px, (min-width: 62rem) 24vw, (min-width: 48rem) 30vw, 46vw';
-
-const at = (file, w) => `/assets/images/projects/voepl/${file}-${w}.webp`;
-const pic = (p, sizes) => ({ src: at(p.file, p.widths[0]), srcSet: p.widths.map((w) => `${at(p.file, w)} ${w}w`).join(', '), sizes });
-
-/* ---------- One designer ---------- */
-
-const LAST = PIECES.length;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const mix = (a, b, t) => a + (b - a) * t;
-const ease = (t) => { const x = clamp(t); return x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2; };
+const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/* The pieces, all at once: rows as wide as each other, to fit the room. */
-const WIDE = [[0, 1], [2, 4, 3]];
-const TALL = [[1], [0, 2, 3], [4]];
-function wall(room, ROWS) {
-    const gap = Math.min(room.w, room.h) * 0.03;
-    const ratio = (i) => PIECES[i].w / PIECES[i].h;
-    const heights = (w) => ROWS.map((r) => (w - gap * (r.length - 1)) / r.reduce((s, i) => s + ratio(i), 0));
-    let w = room.w;
-    const tall = (v) => heights(v).reduce((s, h) => s + h, 0) + gap * (ROWS.length - 1);
-    if (tall(w) > room.h) w *= room.h / tall(w);
-    const hs = heights(w);
-    const out = [];
-    let y = room.y + (room.h - tall(w)) / 2;
-    ROWS.forEach((r, k) => {
-        let x = room.x + (room.w - w) / 2;
-        r.forEach((i) => { out[i] = [x, y, hs[k] * ratio(i), hs[k]]; x += hs[k] * ratio(i) + gap; });
-        y += hs[k] + gap;
-    });
-    return out;
-}
+/* ---------- Social media ---------- */
 
-/* The section is taller than the screen and its stage is held still, so the
-   page's own scroll changes the frame. With reduced motion, or without scripts,
-   the pieces are simply set out with their notes. */
-export function Opening() {
+const BIG_POSTS = POSTS.map((name, i) => ({ src: post(i, 900), alt: name }));
+
+/* A window on the whole feed. The section is taller than the screen and the
+   window is held still, so the page's own scroll runs the posts past: nobody gets
+   stuck in a second scrollbar. With reduced motion, or without scripts, the
+   window scrolls by itself like any other box. */
+export function Opening({ onZoom }) {
     const root = useRef(null);
-    const [now, setNow] = useState(0);
+    const [all, setAll] = useState(false);
+    const [focus, setFocus] = useState(0);
+    const run = useRef(null);
+
+    /* Every post is fetched once the page itself has loaded, so that a quick
+       scroll does not run past empty squares. */
+    useEffect(() => {
+        const go = () => setAll(true);
+        if (document.readyState === 'complete') { go(); return undefined; }
+        window.addEventListener('load', go);
+        return () => window.removeEventListener('load', go);
+    }, []);
 
     useEffect(() => {
+        if (still()) return undefined;
         const section = root.current;
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
-        const stage = section.querySelector('.desk__stage');
-        const frames = [...section.querySelectorAll('.desk__piece')];
-        const words = section.querySelector('.desk__words');
-        const wide = window.matchMedia('(min-width: 48rem)');
-        let place = null;
+        const stage = section.querySelector('.feed__stage');
+        const frame = section.querySelector('.feed__window');
+        const view = section.querySelector('.feed__view');
+        const track = section.querySelector('.feed__track');
+        const count = section.querySelector('.feed__count b');
+        let travel = 0;
+        let length = 1;
         let t = -1;
         let goal = 0;
-        let frame = 0;
+        let raf = 0;
         let last = 0;
-        let stop = 0;
-        let rise = 0;
-        let risen = 0;
 
         const measure = () => {
-            const w = stage.clientWidth;
-            const h = stage.clientHeight;
-            const room = wide.matches
-                ? { x: w * 0.4, y: h * 0.1, w: w * 0.55, h: h * 0.8, all: { x: w * 0.36, y: h * 0.1, w: w * 0.61, h: h * 0.8 } }
-                : { x: w * 0.06, y: 76, w: w * 0.88, h: words.offsetTop - 76 - h * 0.03 };
-            const one = PIECES.map((p) => {
-                const k = Math.min(room.w / p.w, room.h / p.h) * p.size;
-                return [room.x + (room.w - p.w * k) / 2, room.y + (room.h - p.h * k) / 2, p.w * k, p.h * k];
-            });
-            /* Whichever way of setting them out makes them larger. */
-            const area = (boxes) => boxes.reduce((s, b) => s + b[2] * b[3], 0);
-            const [a, b] = [WIDE, TALL].map((rows) => wall(room.all || room, rows));
-            place = { one, all: area(a) > area(b) ? a : b, room, h };
+            travel = Math.max(0, track.offsetHeight - view.clientHeight);
+            length = Math.max(1, travel * 0.46);
+            section.style.setProperty('--run', `${Math.round(length)}px`);
         };
-
         const read = () => {
-            const box = section.getBoundingClientRect();
-            const x = clamp(-box.top / Math.max(1, box.height - stage.clientHeight)) * LAST;
-            const i = Math.min(Math.floor(x), LAST - 1);
-            goal = i + ease((x - i - 0.3) / 0.62);
-            /* Until the stage fills the screen, keep to the part that shows. */
-            const showing = clamp((window.innerHeight - box.top) / place.h, 0.35, 1);
-            const rest = place.room.y + place.room.h / 2;
-            const lift = Math.min(0, (showing * place.h) / 2 - rest);
-            rise = Math.max(lift, 28 - place.one[0][1]);
-            stage.style.setProperty('--lift', `${rise.toFixed(1)}px`);
+            const top = section.getBoundingClientRect().top;
+            goal = clamp(-top / length);
+            /* It leans back a little until it fills the screen. */
+            frame.style.setProperty('--lean', `${(clamp(top / stage.clientHeight) * 16).toFixed(2)}deg`);
         };
-
         const draw = () => {
-            risen = rise;
-            const i = Math.min(Math.floor(t), LAST - 1);
-            const f = t - i;
-            frames.forEach((el, n) => {
-                let box = place.one[n];
-                let show = 0;
-                let up = 1;
-                if (i < LAST - 1) {
-                    /* One becomes the next: both take the shape in between. */
-                    if (n === i) { box = box.map((v, k) => mix(v, place.one[i + 1][k], f)); show = 1 - clamp((f - 0.55) / 0.4); }
-                    if (n === i + 1) { box = place.one[i].map((v, k) => mix(v, box[k], f)); show = clamp(f / 0.55); up = 2; }
-                } else {
-                    const own = n === LAST - 1 ? f : ease((f - 0.12 - n * 0.05) / 0.62);
-                    const from = n === LAST - 1 ? box : [box[0] + box[2] * 0.2, box[1] + box[3] * 0.2, box[2] * 0.6, box[3] * 0.6];
-                    box = from.map((v, k) => mix(v, place.all[n][k], own));
-                    show = n === LAST - 1 ? 1 : clamp(own * 2.2);
-                    up = n === LAST - 1 ? 1 : 2;
-                }
-                const s = el.style;
-                s.visibility = show > 0.004 ? 'visible' : 'hidden';
-                s.opacity = show;
-                s.zIndex = up;
-                s.transform = `translate(${box[0].toFixed(2)}px, ${(box[1] + rise).toFixed(2)}px)`;
-                s.width = `${box[2].toFixed(2)}px`;
-                s.height = `${box[3].toFixed(2)}px`;
-            });
-            const next = Math.round(t);
-            if (next !== stop) { stop = next; setNow(next); }
+            track.style.transform = `translate3d(0, ${(-t * travel).toFixed(1)}px, 0)`;
+            const grid = track.lastElementChild;
+            const seen = (t * travel + view.clientHeight - grid.offsetTop) / grid.offsetHeight;
+            count.textContent = Math.round(clamp(seen, 1 / POSTS.length) * POSTS.length);
         };
-
         const tick = (time) => {
-            frame = 0;
+            raf = 0;
             const dt = Math.min(0.05, last ? (time - last) / 1000 : 0.016);
             last = time;
-            t += (goal - t) * (1 - Math.exp(-dt * 12));
-            if (Math.abs(goal - t) < 0.0006) t = goal;
+            t += (goal - t) * (1 - Math.exp(-dt * 14));
+            if (Math.abs(goal - t) * travel < 0.3) t = goal;
             draw();
-            if (t !== goal) frame = requestAnimationFrame(tick);
+            if (t !== goal) raf = requestAnimationFrame(tick);
             else last = 0;
         };
-        const onScroll = () => {
-            read();
-            if (rise !== risen) draw();
-            if (!frame && t !== goal) frame = requestAnimationFrame(tick);
-        };
-        const onResize = () => { measure(); read(); draw(); };
+        const onScroll = () => { read(); if (!raf && t !== goal) raf = requestAnimationFrame(tick); };
+        const onResize = () => { measure(); read(); t = goal; draw(); };
 
-        measure();
-        read();
-        t = goal;
-        draw();
-        section.dataset.ready = '';
+        /* Bring a post reached by keyboard into the window. */
+        run.current = (tile) => {
+            view.scrollTop = 0;
+            const y = track.lastElementChild.offsetTop + tile.offsetTop - (view.clientHeight - tile.offsetHeight) / 2;
+            window.scrollTo({ top: section.getBoundingClientRect().top + window.scrollY + clamp(y / (travel || 1)) * length, behavior: 'instant' });
+        };
+
+        onResize();
         window.addEventListener('scroll', onScroll, { passive: true });
-        window.addEventListener('resize', onResize);
+        const watch = new ResizeObserver(onResize);
+        watch.observe(view);
+        watch.observe(track);
         return () => {
-            cancelAnimationFrame(frame);
+            cancelAnimationFrame(raf);
+            watch.disconnect();
             window.removeEventListener('scroll', onScroll);
-            window.removeEventListener('resize', onResize);
+            run.current = null;
         };
     }, []);
 
-    const goTo = (i) => {
-        const el = root.current;
-        window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY + (el.offsetHeight - window.innerHeight) * (i / LAST), behavior: 'smooth' });
+    /* One stop for the Tab key, then the arrows. */
+    const onKeyDown = (e) => {
+        const tiles = [...e.currentTarget.querySelectorAll('button')];
+        const wide = getComputedStyle(e.currentTarget).gridTemplateColumns.split(' ').length;
+        const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -wide, ArrowDown: wide, Home: -Infinity, End: Infinity }[e.key];
+        if (!step) return;
+        e.preventDefault();
+        const next = clamp(focus + step, 0, tiles.length - 1);
+        setFocus(next);
+        tiles[next].focus({ preventScroll: Boolean(run.current) });
+        if (run.current) run.current(tiles[next]);
     };
 
     return (
-        <section className="desk" aria-label="Five pieces of work for VOEPL, by one designer" ref={root}>
-            <div className="desk__stage">
-                <ol className="desk__pieces">
-                    {PIECES.map((p, i) => (
-                        <li key={p.file}>
-                            <div className="desk__piece">
-                                <img
-                                    {...pic(p, p.w > p.h ? '(min-width: 48rem) 55vw, 88vw' : '(min-width: 48rem) 36vw, 70vw')}
-                                    alt={p.alt}
-                                    width={p.w}
-                                    height={p.h}
-                                    loading={i ? 'lazy' : 'eager'}
-                                    fetchPriority={i ? undefined : 'high'}
-                                    decoding="async"
-                                />
-                            </div>
-                            <div className="desk__note" data-at={i === now ? '' : undefined}>
-                                <h2>{p.name}</h2>
-                                <p>{p.text}</p>
-                            </div>
-                        </li>
-                    ))}
-                </ol>
-                <div className="desk__words">
-                    <div className="desk__note desk__note--end" data-at={now === LAST ? '' : undefined}>
-                        <h2>One designer.</h2>
-                        <p>Social, slides, print and events for a listed company, all from the same desk.</p>
+        <section className="feed" aria-labelledby="feed-title" ref={root}>
+            <div className="feed__stage">
+                <h2 className="feed__title case-block__label" id="feed-title">Social Media</h2>
+                <div className="feed__window">
+                    <div className="feed__bar">
+                        <span className="feed__handle">voepl_india</span>
+                        <span className="feed__count num" aria-hidden="true"><b>{POSTS.length}</b> / {POSTS.length}</span>
+                        <a href={INSTAGRAM} target="_blank" rel="noopener noreferrer">Open Instagram</a>
                     </div>
-                    <div className="desk__stops" role="group" aria-label="Pieces of work">
-                        {[...PIECES.map((p) => p.name), 'All of them'].map((name, i) => (
-                            <button type="button" key={name} aria-label={name} aria-pressed={i === now} onClick={() => goTo(i)}><i /></button>
-                        ))}
+                    <div className="feed__view">
+                        <div className="feed__track">
+                            <div className="feed__head">
+                                <img src={MARK} alt="" width="176" height="176" />
+                                <div>
+                                    <p className="feed__name">Virtuoso Optoelectronics Limited</p>
+                                    <p>{POSTS.length} posts, designed by me.</p>
+                                </div>
+                            </div>
+                            <ul className="feed__grid" onKeyDown={onKeyDown}>
+                                {POSTS.map((name, i) => (
+                                    <li key={post(i, 400)}>
+                                        <button
+                                            type="button"
+                                            tabIndex={i === focus ? 0 : -1}
+                                            onClick={(e) => { setFocus(i); onZoom({ list: BIG_POSTS, at: i, opener: e.currentTarget }); }}
+                                        >
+                                            <img src={post(i, 400)} alt={name} width="400" height="500" loading={i < 12 || all ? 'eager' : 'lazy'} decoding="async" />
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -195,171 +146,138 @@ export function Opening() {
     );
 }
 
-/* ---------- The same day, two years apart ---------- */
+/* ---------- The catalogues ---------- */
 
-/* Three pictures and one position between them. Each has its own slider over it,
-   so it works by pull, by finger and by arrow key. */
-function Years() {
-    const [cut, setCut] = useState(50);
+const leavesOf = (book) => book.pages / 2;
 
-    return (
-        <div className="years" style={{ '--cut': `${cut}%` }}>
-            {YEARS.map((y) => (
-                <figure key={y.name}>
-                    <div className="years__pair">
-                        <img src={at(y.now, 540)} srcSet={`${at(y.now, 540)} 540w, ${at(y.now, 1080)} 1080w`} sizes={THIRD} alt={`The ${y.name} post for 2026.`} width="1080" height="1350" loading="lazy" decoding="async" />
-                        <img className="years__then" src={at(y.then, 540)} srcSet={`${at(y.then, 540)} 540w, ${at(y.then, 1080)} 1080w`} sizes={THIRD} alt={`The ${y.name} post for 2024.`} width="1080" height="1350" loading="lazy" decoding="async" />
-                        <span className="years__line" aria-hidden="true"><i /></span>
-                        <span className="years__tag years__tag--then" aria-hidden="true">2024</span>
-                        <span className="years__tag" aria-hidden="true">2026</span>
-                        <input type="range" min="0" max="100" value={cut} aria-label={`${y.name}: 2026 to 2024`} aria-valuetext={`${cut}% of 2024 showing`} onChange={(e) => setCut(Number(e.target.value))} />
-                    </div>
-                    <figcaption>{y.name}</figcaption>
-                </figure>
-            ))}
-        </div>
+/* A catalogue that turns its pages. Each leaf is a sheet with a page on both
+   sides; choosing a catalogue leafs through it once and leaves it open. */
+function Catalogues({ onZoom }) {
+    const root = useRef(null);
+    const timers = useRef([]);
+    const swipe = useRef(null);
+    const chosen = useRef(false);
+    const [n, setN] = useState(0);
+    const [turned, setTurned] = useState(0);
+    const book = BOOKS[n];
+    const leaves = leavesOf(book);
+
+    const stop = () => { timers.current.forEach(clearTimeout); timers.current = []; };
+
+    const open = (i) => {
+        stop();
+        chosen.current = true;
+        setN(i);
+        const end = Math.max(1, leavesOf(BOOKS[i]) - 1);
+        if (still()) { setTurned(end); return; }
+        setTurned(0);
+        for (let k = 1; k <= end; k += 1) timers.current.push(setTimeout(() => setTurned(k), 350 + (k - 1) * 260));
+    };
+
+    useEffect(() => {
+        const watch = new IntersectionObserver(([entry]) => {
+            if (!entry.isIntersecting) return;
+            watch.disconnect();
+            /* The other catalogues, so that they open without a wait. */
+            BOOKS.slice(1).forEach((b) => { for (let p = 1; p <= b.pages; p += 1) new Image().src = page(b, p, 700); });
+            /* Unless someone has already picked one. */
+            if (!chosen.current) open(0);
+        }, { threshold: 0.45 });
+        watch.observe(root.current);
+        return () => { watch.disconnect(); stop(); };
+    }, []);
+
+    /* Past the last page is the next catalogue. */
+    const go = (d) => {
+        stop();
+        chosen.current = true;
+        const to = turned + d;
+        if (to >= 0 && to <= leaves) setTurned(to);
+        else open((n + d + BOOKS.length) % BOOKS.length);
+    };
+
+    const left = turned * 2;
+    /* A leaflet of two pages is laid out with both sides in view. */
+    const flat = book.pages === 2 && turned === 1;
+    const showing = flat ? [1, 2] : [left, left + 1].filter((p) => p >= 1 && p <= book.pages);
+    const read = (p, opener) => onZoom({
+        list: Array.from({ length: book.pages }, (_, i) => ({ src: page(book, i + 1, 1400), alt: `${book.name}, page ${i + 1}` })),
+        at: p - 1,
+        opener,
+    });
+
+    const face = (p, side, seen = showing.includes(p)) => (
+        <button type="button" className={`book__face book__face--${side}`} tabIndex={seen ? 0 : -1} aria-hidden={seen ? undefined : true} onClick={(e) => read(p, e.currentTarget)}>
+            <img src={page(book, p, 700)} srcSet={`${page(book, p, 700)} 700w, ${page(book, p, 1400)} 1400w`} sizes="(min-width: 64rem) 30rem, 46vw" alt={`${book.name} catalogue, page ${p}`} width="700" height={Math.round(700 / book.ratio)} loading="lazy" decoding="async" />
+        </button>
     );
-}
-
-/* ---------- Eleven versions of one cover ---------- */
-
-function Covers() {
-    const [n, setN] = useState(COVERS.length - 1);
-    const final = n === COVERS.length - 1;
 
     return (
-        <div className="tries">
-            <div className="tries__big">
-                {COVERS.map((c, i) => (
-                    <img key={c} src={at(c, 816)} data-at={i === n ? '' : undefined} alt={i === n ? `Version ${i + 1} of the commercial refrigeration cover${final ? ', the final one' : ''}.` : ''} width="816" height="1056" loading="lazy" decoding="async" />
-                ))}
-            </div>
-            <div className="tries__side">
-                <p className="tries__no num" aria-live="polite">{final ? 'The final one' : `Version ${n + 1} of 11`}</p>
-                <div className="tries__strip" role="group" aria-label="Versions of the cover">
-                    {COVERS.map((c, i) => (
-                        <button type="button" key={c} aria-pressed={i === n} aria-label={i === COVERS.length - 1 ? 'The final version' : `Version ${i + 1}`} onClick={() => setN(i)} onPointerEnter={(e) => { if (e.pointerType === 'mouse') setN(i); }}>
-                            <img src={at(c, 160)} alt="" width="160" height="207" loading="lazy" decoding="async" />
-                        </button>
+        <div className="books" ref={root}>
+            <div
+                className="book"
+                style={{ '--ratio': book.ratio }}
+                data-at={turned === 0 ? 'front' : turned === leaves && !flat ? 'back' : 'open'}
+                onPointerDown={(e) => { swipe.current = [e.clientX, e.clientY]; }}
+                onPointerUp={(e) => {
+                    const [x, y] = swipe.current || [e.clientX, e.clientY];
+                    const dx = e.clientX - x;
+                    swipe.current = Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(e.clientY - y) ? 'done' : null;
+                    if (swipe.current) go(dx < 0 ? 1 : -1);
+                }}
+                onClickCapture={(e) => { if (swipe.current === 'done') { e.stopPropagation(); swipe.current = null; } }}
+            >
+                <div className="book__body" key={book.file}>
+                    {book.pages === 2 ? <div className="book__leaf" style={{ '--z': 0 }}>{face(1, 'front', flat)}</div> : null}
+                    {Array.from({ length: leaves }, (_, i) => (
+                        <div className="book__leaf" data-turned={i < turned ? '' : undefined} style={{ '--z': i < turned ? i : leaves - i }} key={i}>
+                            {face(i * 2 + 1, 'front', i >= turned && showing.includes(i * 2 + 1))}
+                            {face(i * 2 + 2, 'back')}
+                        </div>
                     ))}
                 </div>
             </div>
+
+            <div className="books__bar">
+                <button type="button" aria-label="Turn back" onClick={() => go(-1)}><i className="books__arrow books__arrow--back" /></button>
+                <p aria-live="polite"><b>{book.name}</b> <span className="num">{showing.join('–')} / {book.pages}</span></p>
+                <button type="button" aria-label="Turn the page" onClick={() => go(1)}><i className="books__arrow" /></button>
+            </div>
+
+            <div className="books__shelf" role="group" aria-label="Catalogues">
+                {BOOKS.map((b, i) => (
+                    <button type="button" key={b.file} aria-pressed={i === n} onClick={() => open(i)}>
+                        <img src={page(b, 1, 700)} alt="" width="700" height={Math.round(700 / b.ratio)} loading="lazy" decoding="async" />
+                        <span>{b.name}</span>
+                    </button>
+                ))}
+            </div>
         </div>
-    );
-}
-
-/* ---------- Pictures ---------- */
-
-function Piece({ p, sizes, caption, onZoom }) {
-    return (
-        <figure>
-            <Zoomable {...pic(p, sizes)} zoom={at(p.file, p.widths[1])} alt={p.alt} width={String(p.w)} height={String(p.h)} loading="lazy" onZoom={onZoom} />
-            {caption ? <figcaption>{caption}</figcaption> : null}
-        </figure>
     );
 }
 
 export default function blocks(project, onZoom) {
     return [
         {
-            key: 'growth',
-            label: 'From 300 to 5,300',
+            key: 'branding',
+            label: 'VOEPL Branding',
             wide: true,
             body: (
                 <>
-                    <p className="desk-lead">
-                        VOEPL had about 300 followers on LinkedIn when I took over its page. It now has more
-                        than 5,300, and still climbs.
-                    </p>
-                    <p className="case-block__note">
-                        The posts have come a long way with it. These are the same three festivals, two
-                        years apart. Pull the line across.
-                    </p>
-                    <Years />
+                    <p className="case-block__note">Four catalogues. Pick one and it opens.</p>
+                    <Catalogues onZoom={onZoom} />
                 </>
             ),
         },
         {
-            key: 'ideas',
-            label: 'An Idea in Every Post',
+            key: 'banner',
+            label: 'Banner Design',
             wide: true,
             body: (
                 <>
-                    <p className="case-block__note">
-                        A greeting is easy to scroll past, so each one gets an idea of its own. I use AI to
-                        make some of the images. The idea, the direction and the layout are mine.
-                    </p>
-                    <div className="desk-grid desk-grid--three">
-                        {POSTS.map(([file, caption, alt]) => (
-                            <Piece key={file} p={{ file, widths: [540, 1080], w: 1080, h: 1350, alt }} sizes={THIRD} caption={caption} onZoom={onZoom} />
-                        ))}
-                    </div>
-                </>
-            ),
-        },
-        {
-            key: 'cover',
-            label: 'One Cover, Eleven Times',
-            wide: true,
-            body: (
-                <>
-                    <p className="case-block__note">
-                        The headline never changes. The light, the ground and the line-up do, until the
-                        freezers look cold.
-                    </p>
-                    <Covers />
-                </>
-            ),
-        },
-        {
-            key: 'print',
-            label: 'The Catalogues',
-            wide: true,
-            body: (
-                <>
-                    <p className="case-block__note">
-                        Three catalogues for ACREX 2026, on one grid, so that a page of specifications is as
-                        easy to look at as a cover.
-                    </p>
-                    <div className="desk-grid desk-grid--four">
-                        {BOOKS.map((b) => <Piece key={b.file} p={b} sizes={THIRD} caption={b.name} onZoom={onZoom} />)}
-                    </div>
-                </>
-            ),
-        },
-        {
-            key: 'night',
-            label: 'Together Towards Tomorrow',
-            wide: true,
-            body: (
-                <>
-                    <p className="case-block__note">
-                        In 2026 VOEPL moved to the main boards of the BSE and NSE. I designed the artwork
-                        for the evening, from the six-foot banners to the posts that followed.
-                    </p>
-                    <div className="desk-night">
-                        {EVENT.map((p) => <Piece key={p.file} p={p} sizes={BODY} onZoom={onZoom} />)}
-                    </div>
-                </>
-            ),
-        },
-        {
-            key: 'rules',
-            label: 'The Rules Behind It',
-            wide: true,
-            body: (
-                <>
-                    <p className="case-block__note">
-                        I wrote the brand guidelines too, for VOEPL and two of its subsidiaries, so that
-                        anyone who uses the logo gets it right.
-                    </p>
-                    <div className="desk-rules">
-                        <dl>
-                            <div><dt>Indigo Dye</dt><dd>#283D65</dd></div>
-                            <div><dt>Sky Blue</dt><dd>#1F8DC7</dd></div>
-                            <div><dt>White</dt><dd>#FFFFFF</dd></div>
-                        </dl>
-                        <Piece p={RULES} sizes={BODY} onZoom={onZoom} />
+                    <p className="case-block__note">The whole product range in one picture.</p>
+                    <div className="hoarding">
+                        <Zoomable {...BANNER} sizes="(min-width: 92rem) 1344px, 94vw" width="1600" height="1006" loading="lazy" onZoom={onZoom} />
                     </div>
                 </>
             ),
