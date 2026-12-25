@@ -3288,332 +3288,16 @@ reading-footnotes:not(:defined) { min-height: 20rem; padding-block: var(--books-
     color: var(--mark);
 }
 
-.gem-glance {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-auto-rows: clamp(8rem, 26vw, 11rem);
-    gap: var(--gap);
-}
-
-.gem-glance__tile { min-width: 0; min-height: 0; }
-.gem-glance__tile--ring { grid-column: 1 / -1; grid-row: span 2; }
-.gem-glance__tile--logo,
-.gem-glance__tile--pack { grid-row: span 2; }
-.gem-glance__tile--phone,
-.gem-glance__tile--palette { grid-row: span 2; }
-
-.gem-glance__tile > a {
-    position: relative;
-    display: block;
-    height: 100%;
-    overflow: hidden;
-    background: var(--paper-2);
-    border: 1px solid var(--rule);
-}
-
-.gem-glance__tile img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform 0.9s var(--ease);
-}
-
 /* The logo sits on white in the document and is shown on white here, so
    it is contained and centred, not cropped. */
-.gem-glance__tile--logo > a { background: #fff; }
-.gem-glance__tile--logo img { object-fit: contain; padding: 8%; }
-
-.gem-glance__label {
-    position: absolute;
-    left: 0.75rem;
-    bottom: 0.75rem;
-    padding: 0.375rem 0.625rem;
-    background: var(--paper);
-    color: var(--ink);
-    font-size: var(--t-micro);
-    font-weight: 500;
-    letter-spacing: 0.01em;
-    text-transform: none;
-}
-
-.gem-glance__stripes {
-    position: absolute;
-    inset: 0;
-    display: flex;
-}
-
-.gem-glance__stripes span {
-    flex: 1 1 0;
-    background: var(--swatch);
-    transition: flex-grow 0.6s var(--ease);
-}
-
-@media (hover: hover) {
-    .gem-glance__tile > a:hover img { transform: scale(1.04); }
-    .gem-glance__stripes span:hover { flex-grow: 2.4; }
-}
-
-.gem-glance__tile > a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-
-@media (min-width: 62rem) {
-    .gem-glance {
-        grid-template-columns: repeat(12, minmax(0, 1fr));
-        grid-auto-rows: clamp(8.5rem, 13vw, 11.5rem);
-    }
-
-    .gem-glance__tile--ring { grid-column: 1 / span 3; grid-row: 1 / span 3; }
-    .gem-glance__tile--logo { grid-column: 4 / span 3; grid-row: 1 / span 2; }
-    .gem-glance__tile--pack { grid-column: 7 / span 3; grid-row: 1 / span 2; }
-    .gem-glance__tile--phone { grid-column: 10 / span 3; grid-row: 1 / span 3; }
-    .gem-glance__tile--palette { grid-column: 4 / span 6; grid-row: 3; }
-}
 
 /* The explorer. */
-.gem-explore {
-    margin-top: clamp(3rem, 7vw, 5.5rem);
-    scroll-margin-top: calc(var(--bar, 5rem) + 0.5rem);
-}
-
-.gem-explore__head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.75rem 2rem;
-}
-
-.gem-explore__title {
-    font-family: var(--font-display);
-    font-size: var(--t-title);
-    line-height: 1.1;
-    letter-spacing: -0.03em;
-    font-weight: 400;
-    color: var(--ink);
-}
-
-.gem-explore__pdf {
-    font-size: var(--t-small);
-    font-weight: 500;
-    color: var(--ink);
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.25em;
-}
-
-.gem-tabs {
-    display: flex;
-    gap: clamp(1rem, 2.5vw, 2rem);
-    margin-top: clamp(1.25rem, 3vw, 2rem);
-    overflow-x: auto;
-    scrollbar-width: none;
-    border-bottom: 1px solid var(--rule);
-}
-
-.gem-tabs::-webkit-scrollbar { display: none; }
-
-.gem-tabs button {
-    flex: none;
-    display: inline-flex;
-    align-items: baseline;
-    gap: 0.5rem;
-    padding: 0.875rem 0;
-    margin-bottom: -1px;
-    font-size: var(--t-small);
-    font-weight: 500;
-    color: var(--ink-3);
-    background: none;
-    border-bottom: 2px solid transparent;
-    transition: color var(--t-fast) var(--ease-io), border-color var(--t-fast) var(--ease-io);
-}
-
-.gem-tabs button .num {
-    font-size: var(--t-micro);
-    letter-spacing: 0.1em;
-    color: var(--mark);
-}
-
-.gem-tabs button:hover { color: var(--ink); }
-.gem-tabs button[aria-selected='true'] { color: var(--ink); border-bottom-color: var(--ink); }
-.gem-tabs button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-
-.gem-panel { padding-top: clamp(1.5rem, 3.5vw, 2.5rem); }
-
-.gem-panel__intro { display: grid; gap: 0.75rem 3rem; margin-bottom: clamp(1.25rem, 3vw, 2rem); }
-
-.gem-panel__title {
-    font-family: var(--font-display);
-    font-size: var(--t-statement);
-    line-height: 1.12;
-    letter-spacing: -0.02em;
-    font-weight: 400;
-    color: var(--ink);
-}
-
-.gem-panel__text { font-size: var(--t-body); line-height: 1.7; color: var(--ink-2); max-width: 52ch; }
-
-@media (min-width: 62rem) {
-    .gem-panel__intro { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: end; }
-}
 
 /* Chapters that set something natively sit it between the words and
    the pages. */
-.gem-panel .case-gem__traits,
-.gem-panel .case-gem__palette { margin-bottom: clamp(1.5rem, 3.5vw, 2.5rem); }
-
-.gem-reel__track {
-    list-style: none;
-    margin: 0;
-    padding: 0 0 0.25rem;
-    display: flex;
-    gap: var(--gap);
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-}
-
-.gem-reel__track::-webkit-scrollbar { display: none; }
-.gem-reel__track:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
-
-.gem-reel__slide {
-    flex: 0 0 min(88%, calc((100svh - 12rem) * 1.4151));
-    min-width: 0;
-    scroll-snap-align: start;
-}
-
-.gem-reel__slide .frame__media { display: block; }
-.gem-reel__slide img { display: block; width: 100%; height: auto; }
-
-.gem-reel__bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-top: 0.875rem;
-}
-
-.gem-reel__caption {
-    display: flex;
-    align-items: baseline;
-    gap: 0.875rem;
-    font-size: var(--t-meta);
-    letter-spacing: 0.04em;
-    line-height: 1.5;
-    color: var(--ink-3);
-    margin: 0;
-}
-
-.gem-reel__ctl { display: flex; align-items: center; gap: 0.5rem; flex: none; }
-
-.gem-reel__count {
-    margin-right: 0.5rem;
-    font-size: var(--t-micro);
-    letter-spacing: 0.1em;
-    color: var(--mark);
-}
-
-.gem-reel__ctl button {
-    display: inline-grid;
-    place-items: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    color: var(--ink);
-    background: none;
-    border: 1px solid var(--rule-2);
-    transition: background-color var(--t-fast) var(--ease-io), color var(--t-fast) var(--ease-io);
-}
-
-.gem-reel__ctl button:hover:not(:disabled) { background: var(--ink); color: var(--paper); }
-.gem-reel__ctl button:disabled { opacity: 0.3; cursor: default; }
-.gem-reel__ctl button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.gem-reel__ctl svg { width: 1rem; height: 1rem; }
 
 /* Without script there is nothing to switch between, so the chapters are
    all shown one after another and the row of pages scrolls on its own. */
-html:not(.js) .gem-tabs { display: none; }
-html:not(.js) .gem-panel[hidden] { display: block; }
-html:not(.js) .gem-reel__ctl { display: none; }
-
-.case-gem__no {
-    flex: none;
-    font-size: var(--t-micro);
-    font-weight: 500;
-    letter-spacing: 0.1em;
-    color: var(--mark);
-}
-
-.case-gem__traits {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    border-top: 1px solid var(--rule);
-}
-
-.case-gem__traits li {
-    display: grid;
-    align-content: start;
-    gap: 0.5rem;
-    padding: 1.25rem 0;
-    border-bottom: 1px solid var(--rule);
-}
-
-.case-gem__traits h3 { margin: 0; }
-.case-gem__traits p { margin: 0; font-size: var(--t-small); line-height: 1.6; }
-
-@media (min-width: 48rem) {
-    .case-gem__traits { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(1.25rem, 3vw, 2.5rem); }
-}
-
-@media (min-width: 62rem) {
-    .case-gem__traits { grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid var(--rule); }
-    .case-gem__traits li { border-bottom: 0; }
-}
-
-.case-gem__palette {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: clamp(1rem, 2vw, 1.5rem);
-}
-
-@media (min-width: 48rem) {
-    .case-gem__palette { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
-
-.case-gem__swatch {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-content: start;
-    gap: 0.25rem;
-}
-
-.case-gem__chip {
-    display: block;
-    aspect-ratio: 5 / 2;
-    margin-bottom: 0.5rem;
-    background: var(--swatch);
-    border: 1px solid var(--rule);
-}
-
-.case-gem__swatch-name { font-size: var(--t-small); font-weight: 500; color: var(--ink); }
-.case-gem__swatch-hex { font-size: var(--t-meta); letter-spacing: 0.08em; color: var(--ink-2); }
-.case-gem__swatch-note { font-size: var(--t-meta); line-height: 1.45; color: var(--ink-3); }
-
-.case-gem__download {
-    display: inline-block;
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.25em;
-    color: var(--ink);
-    font-weight: 500;
-}
 
 /* --- Next project --------------------------------------------------- */
 
@@ -4021,7 +3705,7 @@ html:not(.js) .gem-reel__ctl { display: none; }
 .sub__title { letter-spacing: -0.028em; line-height: 1.22; }
 
 .lead { line-height: 1.55; letter-spacing: -0.014em; }
-.prose, .gem-panel__text, .case-block__note { line-height: 1.78; }
+.prose, .case-block__note { line-height: 1.78; }
 
 /* Small tracked interface text stays open so it reads at 12-13px. */
 .eyebrow, .tag, .metalist { letter-spacing: 0.02em; }
@@ -4029,7 +3713,6 @@ html:not(.js) .gem-reel__ctl { display: none; }
 /* Long-form paragraphs: justified, hyphenated, no orphans. */
 @media (min-width: 48em) {
     .prose p,
-    .gem-panel__text,
     .case-block__note,
     .notfound__body p {
         text-align: justify;
@@ -4043,16 +3726,12 @@ html:not(.js) .gem-reel__ctl { display: none; }
 /* ====== TRIAL: CENTRE-ALIGNED LAYOUT ================================ */
 /* Experiment. To revert, delete this whole block. */
 
-body, main, section, header, footer, article, figure, p, h1, h2, h3, h4, li,
-.prose p, .gem-panel__text, .case-block__note, .notfound__body p {
+body, main, section, header, footer, article, figure, p, h1, h2, h3, h4, li, .prose p, .case-block__note, .notfound__body p {
     text-align: center;
     text-justify: auto;
 }
 
-.tag, .eyebrow, .metalist, .sub, .sub__title, .statement, .lead, .prose,
-.quests__lead, .case-hero__lead, .gem-panel__text, .case-block__note,
-.notfound__body p, [class*="__lead"], [class*="__title"], [class*="__text"],
-[class*="__note"], [class*="__meta"], [class*="__head"] {
+.tag, .eyebrow, .metalist, .sub, .sub__title, .statement, .lead, .prose, .quests__lead, .case-hero__lead, .case-block__note, .notfound__body p, [class*="__lead"], [class*="__title"], [class*="__text"], [class*="__note"], [class*="__meta"], [class*="__head"] {
     margin-inline: auto;
     justify-content: center;
     align-items: center;
@@ -4087,9 +3766,6 @@ img, video { margin-inline: auto; }
 .cap, .chart .cap { flex-wrap: wrap; justify-content: center; text-align: center; }
 
 /* Case-study "explore" header and tabs, centred. */
-.gem-explore__head { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 0.75rem; }
-.gem-tabs { justify-content: center; }
-@media (max-width: 47.99rem) { .gem-tabs { justify-content: flex-start; } }
 
 /* Case-study blocks: label above, content centred, at every width. */
 .case-block { grid-template-columns: minmax(0, 1fr) !important; justify-items: center; text-align: center; }
@@ -4328,10 +4004,6 @@ img, video { margin-inline: auto; }
 .case-figure figcaption { justify-content: center; text-align: center; }
 
 /* Gem Opalus chapters: title over text, both centred, no hyphen breaks. */
-.gem-panel__intro { grid-template-columns: minmax(0, 1fr) !important; justify-items: center; text-align: center; }
-.gem-panel__title { max-width: 24ch; margin-inline: auto; }
-.gem-panel__text { max-width: 60ch; margin-inline: auto; text-align: center !important; hyphens: manual !important; -webkit-hyphens: manual !important; text-wrap: balance; }
-.case-gem__traits > * { padding-inline: 0.75rem; }
 
 /* Behance rail: counter, progress line and "View all" link removed */
 .beh__foot { display: none !important; }
@@ -4433,7 +4105,6 @@ img, video { margin-inline: auto; }
     .practice__copy { max-width: 52rem; }
     .grid > .quests__lead { max-width: 52rem; }
     .prose, .about__prose, .about__body > .prose { max-width: 50rem; }
-    .gem-panel__text { max-width: 56rem; }
     .case-block__note { max-width: 50rem; margin-inline: auto; }
 }
 @media (min-width: 62em) {
@@ -5929,3 +5600,53 @@ body:lang(ja) {
 .japan-how li { max-width: 30ch; margin-inline: auto; line-height: 1.5; text-wrap: balance; }
 .japan-how strong { display: block; margin-bottom: 0.375rem; font-size: var(--t-title); font-weight: 500; line-height: 1.3; letter-spacing: -0.02em; }
 @media (min-width: 48rem) { .japan-how { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* ==========================================================================
+   GEM OPALUS — work/gem-opalus-identity.html (case-studies/gem-opalus-identity.jsx)
+   A card under gold leaf, to be brushed (opalus/gild.js), and a desk under a
+   loupe (opalus/loupe.js).
+   ========================================================================== */
+
+.opal-gild { position: relative; display: grid; place-items: center; height: clamp(32rem, 84svh, 54rem); overflow: hidden; background: #F6F4EF; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.opal-gild img { width: auto; height: 62%; mix-blend-mode: multiply; }
+.opal-gild canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .7s; }
+.opal-gild.is-laid canvas { opacity: 1; }
+.opal-say { margin-top: clamp(1.75rem, 4vw, 3rem); text-align: center; }
+.opal-say__line { font-size: clamp(2rem, 5.2vw, 4.25rem); font-weight: 500; line-height: 1.05; letter-spacing: -0.045em; text-wrap: balance; }
+.opal-say p + p { max-width: 48ch; margin: 1.25rem auto 0; line-height: 1.55; text-wrap: balance; }
+.opal-say button { min-height: 2.75rem; margin-top: 1.5rem; padding: 0 1.375rem; border-radius: 2rem; background: #1C1A18; color: #fff; font-size: var(--t-small); font-weight: 500; cursor: pointer; transition: background-color var(--t-fast) var(--ease-io); }
+.opal-say button:focus-visible { outline: 3px solid #B6915E; outline-offset: 3px; }
+@media (hover: hover) { .opal-say button:hover { background: #45342B; } }
+
+.opal-words { max-width: 44ch; margin: 0 auto clamp(1.5rem, 3vw, 2.5rem); text-align: center; line-height: 1.55; text-wrap: balance; }
+.opal-words--last { margin-bottom: 0; }
+.opal-words a { text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+.opal-desk { position: relative; overflow: hidden; aspect-ratio: 4096 / 2560; border-radius: 1.25rem; background: #CCB397; }
+.opal-desk img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.opal-desk canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .5s; }
+.opal-desk.is-on canvas { opacity: 1; }
+.opal-desk.is-on { cursor: none; }
+.opal-desk__knob { display: none; position: absolute; top: 0; left: 0; width: calc(var(--r, 6rem) * 2.14); height: calc(var(--r, 6rem) * 2.14); margin: calc(var(--r, 6rem) * -1.07) 0 0 calc(var(--r, 6rem) * -1.07); border-radius: 50%; touch-action: none; cursor: none; -webkit-tap-highlight-color: transparent; }
+.opal-desk.is-on .opal-desk__knob { display: block; }
+.opal-desk__knob:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.opal-desk__tag { position: absolute; top: 0; left: 0; padding: 0.3125rem 0.875rem; border-radius: 1rem; background: rgba(28, 26, 24, .92); color: #fff; font-size: var(--t-small); font-weight: 500; line-height: 1.4; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .2s; }
+@media (max-width: 47.99rem) { .opal-desk { aspect-ratio: 2048 / 3500; } }
+
+.opal-uses { display: grid; gap: clamp(0.5rem, 1.2vw, 1rem); margin: 0; padding: 0; list-style: none; }
+.opal-uses li { overflow: hidden; border-radius: clamp(0.75rem, 1.4vw, 1.25rem); }
+.opal-uses .zoom-btn, .opal-uses img { display: block; width: 100%; height: 100%; }
+.opal-uses img { object-fit: cover; }
+.opal-uses { grid-template-columns: 1fr 1fr; }
+.opal-uses__sign, .opal-uses__box { grid-column: 1 / -1; aspect-ratio: 3 / 2; }
+.opal-uses__bag, .opal-uses__hand { aspect-ratio: 3 / 4; }
+@media (min-width: 48rem) {
+    .opal-uses { grid-template-columns: 1.52fr 1fr; grid-template-rows: auto auto; }
+    .opal-uses__sign, .opal-uses__box { grid-column: auto; aspect-ratio: 3 / 2; }
+    .opal-uses__sign { grid-area: 1 / 1; }
+    .opal-uses__bag { grid-area: 1 / 2; aspect-ratio: auto; }
+    .opal-uses__hand { grid-area: 2 / 2; aspect-ratio: auto; }
+    .opal-uses__box { grid-area: 2 / 1; }
+    .opal-uses__bag .zoom-btn, .opal-uses__hand .zoom-btn { position: relative; }
+    .opal-uses__bag, .opal-uses__hand { position: relative; }
+    .opal-uses__bag img, .opal-uses__hand img { position: absolute; inset: 0; }
+}

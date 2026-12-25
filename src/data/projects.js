@@ -65,9 +65,7 @@ export const projects = [
         caseCategory: 'Logo Design & Brand Identity',
         caseCover: false,
         lead:
-            'The logo and the whole brand identity for a gemstone trader and analyst: a ' +
-            'gold-leaf symbol, a quiet palette and typography, and the rules that carry ' +
-            'them from Instagram posts to stationery, packaging and signage.',
+            'A gold-leaf G, and the whole identity round it, for a gemstone trader and analyst.',
         facts: [
             ['Client', 'Gem Opalus'],
             ['Role', 'Logo design and brand identity'],
