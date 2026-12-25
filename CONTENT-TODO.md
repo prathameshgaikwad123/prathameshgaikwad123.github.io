@@ -55,11 +55,12 @@ desktop, so nothing on them is soft any more and the Japan case study has a
 Kuwahara Lab block. If a client redesigns its site, re-capture; the plates live in
 `public/assets/images/projects/wordpress-japan/` and `voepl-website/`.
 
-**The NFT project's cover is a stand-in.** `nft-projects/cover.webp` is the
-Dino The Diamond artwork, the original on its flat grey. It was the artwork centred on flat grey (800px square in a
-1600×1000 frame, so the card can crop it to either shape). The page text is
-the owner's own wording, lightly punctuated. Replace the cover with a real
-1600×1000 upload and `cover` on the record with its Cloudinary path.
+**The Dino The Diamond page is built from the collection's own public page on
+OpenSea**: the pictures, the names of the parts, how many Dinos have each, the
+launch and the team's names. "Project lead, from idea to execution" is the owner's
+own wording; OpenSea's team list calls the same person Project Manager. Most
+pictures there are 500 px, so only the ten that come at 2400 px are on the stage. If
+the original layers turn up, `src/data/dino.js` is the one list to change.
 
 **The AI-assisted video page is hidden until the videos are ready.** It is not built, not in the sitemap, and not in the home carousel (`carousel: false` on its record). To bring it back, add 'ai-video' to `slugs` in `src/data/pages.js` and its `<url>` entry to `public/sitemap.xml`; delete `carousel: false` as well to put it in the carousel. The page, its facts
 and its layout are done; the three video slots are labelled placeholders
