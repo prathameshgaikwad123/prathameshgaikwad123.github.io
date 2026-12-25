@@ -159,8 +159,6 @@ export const projects = [
         coverAlt: 'The FLOWID exhibition banner artwork.',
         href: 'work/flowid-collateral',
 
-        /* Its opening scene carries the title, so the page starts in the hall. */
-        titleInOpening: true,
         caseTitle: 'FLOWID',
         caseCategory: 'Brochure & Banner Design',
         caseCover: false,

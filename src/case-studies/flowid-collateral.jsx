@@ -152,17 +152,15 @@ function useScene(ref, load, options) {
 
 /* ---------- From across the hall to the hand ---------- */
 
-const NOTES = STOPS.slice(1);
-const HAND = NOTES.length;
+const HAND = STOPS.length - 1;
 
 /* The section is taller than the screen and its stage is held still, so the
    page's own scroll is the walk. With reduced motion, or without scripts, it is
-   the title, the banner and the notes, one under another. */
-export function Opening({ project, breadcrumb }) {
+   the banner and the notes, one under another. */
+export function Opening({ project }) {
     const root = useRef(null);
     const metres = useRef(null);
     const line = useRef(null);
-    /* 0 is the title, then one for each note. */
     const [at, setAt] = useState(0);
     const [view, setView] = useState(0);
     const [orange, setOrange] = useState(false);
@@ -191,8 +189,7 @@ export function Opening({ project, breadcrumb }) {
     return (
         <section
             className="flow-walk"
-            id="top"
-            aria-labelledby="case-title"
+            aria-label="The banner and the brochure, from across the hall to the hand"
             ref={root}
             data-ready={ready ? '' : undefined}
             data-flat={flat ? '' : undefined}
@@ -209,18 +206,7 @@ export function Opening({ project, breadcrumb }) {
                     decoding="async"
                 />
 
-                <div className="flow-walk__open" data-at={at === 0 ? '' : undefined}>
-                    {breadcrumb}
-                    <p className="flow-walk__kind">{project.caseCategory}</p>
-                    <h1 id="case-title">{project.caseTitle}</h1>
-                    <p className="flow-walk__intro">{project.lead}</p>
-                    <button type="button" className="flow-walk__start" onClick={() => walkTo(1)}>
-                        Walk up to it
-                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4" /></svg>
-                    </button>
-                </div>
-
-                <div className="flow-walk__side" data-at={at > 0 ? '' : undefined}>
+                <div className="flow-walk__side">
                     <div className="flow-walk__row">
                         <p className="flow-walk__far num" aria-hidden="true">
                             <span ref={metres}>8.0</span>
@@ -237,17 +223,17 @@ export function Opening({ project, breadcrumb }) {
                         </div>
                     </div>
                     <ol className="flow-walk__says">
-                        {NOTES.map((s, i) => (
-                            <li key={s.far} data-at={i + 1 === at ? '' : undefined}>
+                        {STOPS.map((s, i) => (
+                            <li key={s.far} data-at={i === at ? '' : undefined}>
                                 <h2><span className="flow-walk__mark">{s.far} m </span>{s.name}</h2>
                                 <p>{s.text}</p>
                             </li>
                         ))}
                     </ol>
                     <div className="flow-walk__stops" role="group" aria-label="How far away to stand" ref={line}>
-                        {NOTES.map((s, i) => (
-                            <button type="button" key={s.far} aria-pressed={i + 1 === at} aria-label={i + 1 === HAND ? 'In your hand' : `${s.far} metres`} onClick={() => walkTo(i + 1)}>
-                                {i + 1 === HAND ? 'In hand' : `${s.far} m`}
+                        {STOPS.map((s, i) => (
+                            <button type="button" key={s.far} aria-pressed={i === at} aria-label={i === HAND ? 'In your hand' : `${s.far} metres`} onClick={() => walkTo(i)}>
+                                {i === HAND ? 'In hand' : `${s.far} m`}
                             </button>
                         ))}
                     </div>
