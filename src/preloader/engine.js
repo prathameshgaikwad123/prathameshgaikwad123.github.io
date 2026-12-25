@@ -25,6 +25,7 @@ import gsap from 'gsap';
 import Matter from 'matter-js';
 import { SFX } from './sfx.js';
 import { PILE } from './pile.js';
+import { jarScale } from './size.js';
 
 import jarUrl from './assets/jar.webp';
 import frontUrl from './assets/front.webp';
@@ -121,9 +122,8 @@ function layout() {
   W = host.clientWidth || innerWidth; H = host.clientHeight || innerHeight;
   const portrait = W < H * 0.8;
   S = portrait ? Math.min(0.17 * W / 190, 0.15 * H / 150) : 0.095 * H / 150;       // a small jar in a big black space
-  if (play) S = portrait ? clamp(W / 800, .42, .8) : .27 * H / 150;      // the toy is the page, so its jar is bigger; on a phone, the size Gravity Jar has there
-  if (play && play.box === 'page') S = Math.min(.23 * H, .27 * W) / 166;
-  else if (play && play.box) S = Math.max(Math.min(.2 * H, .19 * W), 36) / 166;                 // small in a black space, as it is in the preloader
+  if (play) S = jarScale(W, H);                                     // Pour and Clock: the size Gravity Jar has
+  if (play && play.box === true) S = Math.max(Math.min(.2 * H, .19 * W), 36) / 166;                 // small in a black space, as it is in the preloader
   OX = W / 2 - CX * S;
   /* the coin and effect canvases only cover a strip around the jar, not the whole screen, and their
      resolution is capped by total pixels — a big monitor must not mean a big per-frame clear */
@@ -132,8 +132,9 @@ function layout() {
   if (play && play.box) { const d = devicePixelRatio || 1; DPR = play.box === 'page' ? Math.min(Math.max(d, 1.5), 2, Math.sqrt(2.8e6 / (CW * H))) : Math.min(d < 2 ? d * 2 : d, 3); }      // small and close: drawn at twice what the screen has, so it is sharp on any of them
   for (const c of [cv, cvfx]) { c.width = Math.round(CW * DPR); c.height = Math.round(H * DPR); c.style.left = CX0 + 'px'; c.style.width = CW + 'px'; c.style.height = H + 'px'; }
   OY = (portrait ? H * 0.72 : H * 0.6) - 335 * S;                                  // lower on a phone, so the coins have a long way to fall
-  if (play) OY = H * (portrait ? .64 : .56) - 335 * S;
-  if (play && play.box) OY = H * (play.box === 'page' ? .72 : W < 230 ? .67 : W < 260 ? .76 : H > 300 ? .81 : .85) - FLOORY * S;                                 // in the menu's box the jar stands low, so its coin has a long way to fall
+  const stand = portrait ? .7 : .72;                                // where it stands, the same on both pages
+  if (play) OY = H * stand - FLOORY * S;
+  if (play && play.box) OY = H * (play.box === 'page' ? stand : W < 230 ? .67 : W < 260 ? .76 : H > 300 ? .81 : .85) - FLOORY * S;                                 // in the menu's box the jar stands low, so its coin has a long way to fall
   fine = play && play.box ? Math.max(1, .5 / S) : 1;
   for (const el of jarParts) Object.assign(el.style, { left: OX + 'px', top: OY + 'px', width: SW * S + 'px', height: SH * S + 'px' });
   Object.assign(rimGlowEl.style, { left: OX + (CX - 98) * S + 'px', top: OY + (RIM - 20) * S + 'px', width: 196 * S + 'px', height: 44 * S + 'px' });

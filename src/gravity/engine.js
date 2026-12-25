@@ -14,6 +14,7 @@
 
 import Matter from 'matter-js';
 import { SFX } from '../preloader/sfx.js';
+import { jarScale } from '../preloader/size.js';
 import { ROOMS } from './rooms.js';
 
 import jarUrl from '../preloader/assets/jar.webp';
@@ -95,8 +96,7 @@ export function createGame(host, on = {}) {
     /* ── the room ── */
     function layout() {
         W = host.clientWidth; H = host.clientHeight;
-        S = clamp(0.3 + Math.sqrt(W * H) / 1900, 0.58, 1.4);              // a small jar in a big black room, as in the preloader
-        if (W < 768 && H > W) S = clamp(W / 800, 0.42, 0.8);                // further back still on a phone held upright
+        S = jarScale(W, H);
         brisk = clamp(0.6 / S, 1, 1.35);                                    // and the longer way to fall is made up in speed
         DPR = Math.max(1, Math.min(devicePixelRatio || 1, 2, Math.sqrt((low ? 1.8e6 : 4.2e6) / (W * H))));
         for (const k of [cv, cvx]) { k.width = Math.round(W * DPR); k.height = Math.round(H * DPR); }
