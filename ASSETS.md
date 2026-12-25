@@ -83,7 +83,7 @@ rest are covers only, and gain a page if and when they gain a case study.
 | `public/assets/images/projects/flowid-collateral/icons-*.webp` | 1300 × 260, five squares | — | Case study. The same five icons cut from the banner and from brochure page 3, in the brochure's order |
 | `public/assets/flowid-og.jpg` | 1200 × 630 | — | The FLOWID page's social card |
 | `public/assets/images/projects/wordpress-japan/cover.webp` | 1600 × 1000 | 16:10 | The three doors at night |
-| `public/assets/images/projects/wordpress-japan/door-*.webp` | 600 wide | — | Case study. Each site on a phone, from the top down, captured from the live site in December 2026; seen behind its noren |
+| `public/assets/images/projects/wordpress-japan/door-*.webp`, `door-*-pc.webp` | 750 and 1440 wide | — | Case study. Each site on a phone and on a desktop, from the top down, captured from the live site in December 2026; seen behind its noren. The clinic's slider is on its first slide |
 | `public/assets/images/projects/wordpress-japan/mark-*.webp` | 640 × 640 | 1:1 | Case study. Each client's own logo as white dye (alpha only), placed on the whole cloth |
 | `public/assets/images/projects/wordpress-japan/drawn-*.webp`, `built-*.webp` | 1440 wide | — | Case study. Four parts of the clinic's home page, in the Figma file and on the live site, cut so that they lie on each other |
 | `public/assets/japan-og.jpg` | 1200 × 630 | — | The Japan page's social card |

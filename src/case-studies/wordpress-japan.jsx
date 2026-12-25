@@ -6,12 +6,15 @@ const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matche
 
 /* ---------- Three doors ---------- */
 
-/* `long`: the picture's height over its width. It is the site on a phone, from the top down. */
+/* Each site twice, from the top down: on a phone (750 px wide) and on a desktop (1440). */
 const DOORS = [
-    { key: 'horita', dye: '#77702B', name: 'HORITA DM Clinic', what: 'A diabetes clinic in Minokamo, Gifu', site: 'h-cl.jp', href: 'https://h-cl.jp/', w: 600, h: 9728 },
-    { key: 'kuwa', dye: '#14276F', name: 'KUWAHARA Lab', what: 'Garment inspection and repair, Ichinomiya, Aichi', site: 'blog.kuwatechno.jp', href: 'https://blog.kuwatechno.jp/', w: 600, h: 6800 },
-    { key: 'foto', dye: '#BF430F', name: 'FotoLib Kyoto', what: 'Photo albums for visitors to Kyoto', site: 'fotolib-kyoto.com', href: 'https://fotolib-kyoto.com/', w: 600, h: 10000 },
+    { key: 'horita', dye: '#77702B', name: 'HORITA DM Clinic', what: 'A diabetes clinic in Minokamo, Gifu', site: 'h-cl.jp', href: 'https://h-cl.jp/', phone: 12160, desk: 7390 },
+    { key: 'kuwa', dye: '#14276F', name: 'KUWAHARA Lab', what: 'Garment inspection and repair, Ichinomiya, Aichi', site: 'blog.kuwatechno.jp', href: 'https://blog.kuwatechno.jp/', phone: 8500, desk: 3240 },
+    { key: 'foto', dye: '#BF430F', name: 'FotoLib Kyoto', what: 'Photo albums for visitors to Kyoto', site: 'fotolib-kyoto.com', href: 'https://fotolib-kyoto.com/', phone: 12500, desk: 7600 },
 ];
+
+/* one row of doors, or one under another; the same width as in the stylesheet */
+const inRow = () => window.matchMedia('(min-width: 52rem)').matches;
 
 /* The hour in Japan, so the street has its light. */
 function useJapan() {
@@ -31,14 +34,21 @@ function useJapan() {
 }
 
 /* A door with its noren. src/japan/noren.js hangs the cloth, and is fetched as the
-   street comes near; until then, and where it cannot run, a plain one is here. */
-function Door({ door, night }) {
+   street comes near; until then, and where it cannot run, a plain one is here.
+   Opened, the door grows to the width there is: on a phone the whole screen, with the
+   site as a phone has it, and in a row all three doors' width, with the site as a
+   desktop has it. Then somebody reads it from the top down. */
+const GROW = 900;           /* ms, as in the stylesheet */
+
+function Door({ door, night, open, onToggle }) {
+    const slot = useRef(null);
+    const way = useRef(null);
     const canvas = useRef(null);
     const cloth = useRef(null);
     const pause = useRef(0);
     const enhanced = useEnhanced();
     const [hung, setHung] = useState(false);
-    const [open, setOpen] = useState(false);
+    const [wide, setWide] = useState(false);        /* the canvas is, from the first moment of opening to the last of closing */
     const dark = useRef(night);
     dark.current = night;
 
@@ -46,11 +56,15 @@ function Door({ door, night }) {
         const el = canvas.current;
         if (!el || typeof IntersectionObserver !== 'function' || still()) return undefined;
         let gone = false;
+        const place = () => {
+            const c = el.getBoundingClientRect(), r = way.current.getBoundingClientRect();
+            return { x: r.left - c.left, w: r.width, cloth: slot.current.offsetWidth };
+        };
         const near = new IntersectionObserver(([entry]) => {
             if (!entry.isIntersecting) return;
             near.disconnect();
             import('../japan/noren.js')
-                .then((m) => m.mountNoren(el, { mark: `${DIR}mark-${door.key}.webp`, dye: door.dye, night: dark.current }))
+                .then((m) => m.mountNoren(el, { mark: `${DIR}mark-${door.key}.webp`, dye: door.dye, night: dark.current, place }))
                 .then((made) => {
                     if (!made) return;
                     if (gone) { made.destroy(); return; }
@@ -71,38 +85,80 @@ function Door({ door, night }) {
 
     useEffect(() => { if (cloth.current) cloth.current.night(night); }, [night, hung]);
 
+    /* open, and close again */
+    const first = useRef(true);
+    useEffect(() => {
+        if (first.current) { first.current = false; return undefined; }
+        if (cloth.current) cloth.current.open(open);
+        const pics = [...way.current.querySelectorAll('img')], quiet = still();
+        if (!open) {
+            pics.forEach((pic) => {
+                const from = getComputedStyle(pic).transform;
+                pic.getAnimations().forEach((a) => a.cancel());
+                if (!quiet && from !== 'none') pic.animate([{ transform: from }, { transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.4,0,.2,1)' });
+            });
+            const id = setTimeout(() => setWide(false), GROW + 60);
+            return () => clearTimeout(id);
+        }
+        if (quiet) return undefined;
+        const read = setTimeout(() => {
+            const pic = pics.find((x) => x.offsetHeight && getComputedStyle(x).opacity !== '0');
+            if (!pic) return;
+            const far = pic.offsetHeight - pic.parentElement.clientHeight;
+            if (far > 0) pic.animate([{ transform: 'none' }, { transform: `translateY(${-far}px)` }], { duration: far * (inRow() ? 9 : 11), delay: 2400, direction: 'alternate', iterations: Infinity, easing: 'linear' });
+        }, GROW);
+        return () => clearTimeout(read);
+    }, [open]);
+
     const touch = (e) => {
-        if (!cloth.current) return;
+        if (!cloth.current || open) return;
         const r = canvas.current.getBoundingClientRect();
-        cloth.current.touch((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, e.timeStamp);
+        cloth.current.touch(e.clientX - r.left, e.clientY - r.top, e.timeStamp);
         clearTimeout(pause.current);
         pause.current = setTimeout(() => { if (cloth.current) cloth.current.still(); }, 60);
     };
     const away = () => { clearTimeout(pause.current); if (cloth.current) cloth.current.away(); };
-    const toggle = () => { away(); if (cloth.current) cloth.current.open(!open); setOpen(!open); };
+
+    const toggle = () => {
+        away();
+        if (!open) {
+            const s = slot.current.getBoundingClientRect(), row = slot.current.closest('ul').getBoundingClientRect(), H = window.innerHeight;
+            const full = document.documentElement.clientWidth, w = inRow() ? row.width : full, x = s.left - (inRow() ? row.left : 0), h = Math.round(inRow() ? Math.min(H * 0.8, w * 0.64) : Math.min(H * 0.82, w * 1.95));
+            onToggle({ '--x': `${x}px`, '--w': `${w}px`, '--h': `${h}px` });
+            setWide(true);
+            /* all of it on the screen */
+            const top = s.top + window.scrollY - Math.max(72, (H - h) / 2);
+            window.scrollTo({ top, behavior: still() ? 'auto' : 'smooth' });
+        } else onToggle(null);
+    };
 
     return (
-        <li className={`noren-door${hung ? ' is-hung' : ''}${open ? ' is-open' : ''}`} style={{ '--dye': door.dye }}>
-            <div className="noren-door__way">
-                <div className="noren-door__room">
-                    <img src={`${DIR}door-${door.key}.webp`} alt={`The ${door.name} website on a phone.`} width={String(door.w)} height={String(door.h)} loading="lazy" decoding="async" />
+        <li className={`noren-door${hung ? ' is-hung' : ''}${open ? ' is-open' : ''}${wide ? ' is-wide' : ''}`} style={{ '--dye': door.dye }}>
+            <div className="noren-door__slot" ref={slot}>
+                <div className="noren-door__way" ref={way}>
+                    <div className="noren-door__room">
+                        <img className="noren-door__phone" src={`${DIR}door-${door.key}.webp`} alt={`The ${door.name} website on a phone.`} width="750" height={String(door.phone)} loading="lazy" decoding="async" />
+                        <img className="noren-door__desk" src={`${DIR}door-${door.key}-pc.webp`} alt={`The ${door.name} website on a desktop.`} width="1440" height={String(door.desk)} loading="lazy" decoding="async" />
+                    </div>
+                    <span className="noren-door__rod" aria-hidden="true" />
+                    <span className="noren-door__plain" aria-hidden="true" style={{ '--mark': `url(${DIR}mark-${door.key}.webp)` }}><i /><i /><i /><i /></span>
+                    {enhanced ? (
+                        <button
+                            type="button"
+                            aria-expanded={open}
+                            aria-label={`${open ? 'Close' : 'Open'} the curtain of ${door.name}`}
+                            onClick={toggle}
+                            onPointerMove={touch}
+                            onPointerDown={touch}
+                            onPointerLeave={away}
+                            onPointerCancel={away}
+                            onPointerUp={(e) => { if (e.pointerType !== 'mouse') away(); }}
+                        >
+                            <span>Close</span>
+                        </button>
+                    ) : null}
                 </div>
-                <span className="noren-door__rod" aria-hidden="true" />
-                <span className="noren-door__plain" aria-hidden="true" style={{ '--mark': `url(${DIR}mark-${door.key}.webp)` }}><i /><i /><i /><i /></span>
                 <canvas ref={canvas} aria-hidden="true" />
-                {enhanced ? (
-                    <button
-                        type="button"
-                        aria-expanded={open}
-                        aria-label={`${open ? 'Close' : 'Open'} the curtain of ${door.name}`}
-                        onClick={toggle}
-                        onPointerMove={touch}
-                        onPointerDown={touch}
-                        onPointerLeave={away}
-                        onPointerCancel={away}
-                        onPointerUp={(e) => { if (e.pointerType !== 'mouse') away(); }}
-                    />
-                ) : null}
             </div>
             <h2>{door.name}</h2>
             <p>{door.what}</p>
@@ -116,6 +172,16 @@ const two = (n) => String(n).padStart(2, '0');
 export function Opening() {
     const now = useJapan();
     const night = Boolean(now) && (now.h < 6 || now.h >= 18);
+    const [open, setOpen] = useState(null);
+    const [size, setSize] = useState({});
+
+    /* turned, or made wider: what was measured is no longer so */
+    useEffect(() => {
+        let w = window.innerWidth;
+        const close = () => { if (window.innerWidth !== w) { w = window.innerWidth; setOpen(null); } };
+        window.addEventListener('resize', close);
+        return () => window.removeEventListener('resize', close);
+    }, []);
 
     return (
         <section className={`noren-street${night ? ' is-night' : ''}`} aria-label="Three websites for businesses in Japan">
@@ -123,8 +189,16 @@ export function Opening() {
                 <p className="noren-street__line">Three doors in Japan, all open.</p>
                 <p>A shop in Japan hangs out its noren when it is open. Push the cloth, or tap to go in.</p>
             </div>
-            <ul className="noren-street__doors">
-                {DOORS.map((door) => <Door door={door} night={night} key={door.key} />)}
+            <ul className={`noren-street__doors${open ? ' has-open' : ''}`} style={size}>
+                {DOORS.map((door) => (
+                    <Door
+                        door={door}
+                        night={night}
+                        key={door.key}
+                        open={open === door.key}
+                        onToggle={(vars) => { if (vars) setSize(vars); setOpen(vars ? door.key : null); }}
+                    />
+                ))}
             </ul>
             <p className="noren-street__time">{now ? `It is ${two(now.h)}:${two(now.m)} in Japan now.` : '\u00A0'}</p>
         </section>

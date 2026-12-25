@@ -2,16 +2,17 @@
 
    The cloth is points joined by threads (Verlet), hung from a rod, in four strips
    that are one piece at the top. The wind moves it, and a hand pushes through it.
-   `open` gathers it to the two sides along the rod, as a curtain is, and the cloth
-   finds its own folds. Lengths are in parts of the cloth's width; the canvas is
-   larger than the cloth, so that it has room to swing. */
+   `open` gathers it along the rod to outside the door, half to each side, and the
+   cloth finds its own folds. Lengths are in parts of the cloth's width. The door may
+   grow wider than the cloth once it is open: each half keeps to its own side of it
+   (`place` says where the door is on the canvas, in CSS px). */
 
 const STRIPS = 4, COLS = 7, ROWS = 17, TALL = 1.02, JOINED = 3;      /* rows from the rod that are not split */
 const W = STRIPS * COLS, N = W * ROWS, DX = 1 / (STRIPS * (COLS - 1)), DY = TALL / (ROWS - 1), GAP = 0.004;
 const STEP = 1 / 90;
 
-const VERT = `attribute vec3 p;attribute vec3 n;attribute vec2 u;uniform vec4 fit;uniform vec2 off;varying vec3 vn;varying vec2 vu;
-void main(){vn=n;vu=u;vec2 q=(p.xy+off)*fit.xy+fit.zw;gl_Position=vec4(q.x*2.-1.,1.-q.y*2.,-p.z*1.5,1.);}`;
+const VERT = `attribute vec3 p;attribute vec3 n;attribute vec2 u;uniform vec4 fit;uniform vec2 off,view;varying vec3 vn;varying vec2 vu;
+void main(){vn=n;vu=u;float x=u.x<.5?p.x*fit.z:fit.y-(1.-p.x)*fit.z;vec2 q=(vec2(fit.x+x,fit.w+p.y*fit.z)+off*fit.z)/view;gl_Position=vec4(q.x*2.-1.,1.-q.y*2.,-p.z*1.5,1.);}`;
 const FRAG = `precision mediump float;varying vec3 vn;varying vec2 vu;uniform sampler2D mark;uniform vec3 dye;uniform float shade,night;
 float hash(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
 void main(){
@@ -30,7 +31,7 @@ void main(){
 
 const load = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 
-export async function mountNoren(canvas, { mark, dye, night }) {
+export async function mountNoren(canvas, { mark, dye, night, place }) {
     const pic = await load(mark);
     const gl = canvas.getContext('webgl', { alpha: true, antialias: true, depth: true, premultipliedAlpha: false });
     if (!gl) return null;
@@ -40,7 +41,7 @@ export async function mountNoren(canvas, { mark, dye, night }) {
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
     gl.useProgram(prog);
     const at = (n) => gl.getUniformLocation(prog, n);
-    const uni = { fit: at('fit'), off: at('off'), dye: at('dye'), shade: at('shade'), night: at('night') };
+    const uni = { view: at('view'), fit: at('fit'), off: at('off'), dye: at('dye'), shade: at('shade'), night: at('night') };
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pic);
     for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     gl.uniform3fv(uni.dye, [1, 3, 5].map((i) => parseInt(dye.slice(i, i + 2), 16) / 255)); gl.uniform1f(uni.night, night ? 1 : 0);
@@ -51,7 +52,8 @@ export async function mountNoren(canvas, { mark, dye, night }) {
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < W; c++) {
         const s = Math.floor(c / COLS), x = s / STRIPS + (c % COLS) * DX + ((c % COLS) / (COLS - 1) - 0.5) * -GAP, i = id(c, r) * 3;
         rest[c] = x; p[i] = o[i] = x; p[i + 1] = o[i + 1] = r * DY; p[i + 2] = o[i + 2] = Math.sin(c * 1.1) * 0.004;
-        uv[id(c, r) * 2] = s / STRIPS + (c % COLS) * DX; uv[id(c, r) * 2 + 1] = r / (ROWS - 1);
+        uv[id(c, r) * 2] = s / STRIPS + (c % COLS) * DX - (c < W / 2 ? 0.001 : 0);      /* under a half: the shader tells the halves apart by it */
+        uv[id(c, r) * 2 + 1] = r / (ROWS - 1);
     }
     /* threads: along, down, across, and every second one so that it will not crease like paper */
     const ta = [], tb = [], tl = [], tk = [], seam = [];
@@ -77,11 +79,11 @@ export async function mountNoren(canvas, { mark, dye, night }) {
     point('u', 2, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, mesh.byteLength, gl.DYNAMIC_DRAW); point('p', 3, 24, 0); point('n', 3, 24, 12);
     gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
-    let fit = { x: 0.14, y: 0.02, w: 0.72 }, hand = null, wide = 0, to = 0, time = Math.random() * 20, gust = 0, raf = 0, last = 0, left = 0, seen = false, dead = false;
+    let hand = null, wide = 0, to = 0, time = Math.random() * 20, gust = 0, raf = 0, last = 0, left = 0, seen = false, dead = false;
 
     /* where the rod holds column c when the curtain is drawn back this far */
     const hold = (c, k) => {
-        const half = c < W / 2, u = half ? rest[c] : 1 - rest[c], x = u * (1 - k) + (0.008 + u * 0.21) * k;
+        const half = c < W / 2, u = half ? rest[c] : 1 - rest[c], x = u * (1 - k) + (u * 0.2 - 0.168) * k;
         return [half ? x : 1 - x, k * 0.036 * (c % 2 ? 1 : -1)];
     };
     const step = () => {
@@ -119,7 +121,7 @@ export async function mountNoren(canvas, { mark, dye, night }) {
         }
         gl.bufferSubData(gl.ARRAY_BUFFER, 0, mesh);
         gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.DEPTH_TEST);
-        const count = wide > 0.02 ? parted : whole, h = (fit.w * canvas.width) / canvas.height; gl.uniform4f(uni.fit, fit.w, h, fit.x, fit.y);
+        const count = wide > 0.02 ? parted : whole, d = place(); gl.uniform4f(uni.fit, d.x, d.w, d.cloth, 4); gl.uniform2f(uni.view, canvas.clientWidth, canvas.clientHeight);
         for (const [x, y] of [[0.012, 0.02], [0.02, 0.032], [0.03, 0.046], [0.006, 0.05]]) { gl.uniform1f(uni.shade, 0.075); gl.uniform2f(uni.off, x, y); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0); }
         gl.enable(gl.DEPTH_TEST); gl.uniform1f(uni.shade, 0); gl.uniform2f(uni.off, 0, 0); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
     };
@@ -139,9 +141,9 @@ export async function mountNoren(canvas, { mark, dye, night }) {
     const eye = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen && !raf) { last = performance.now(); raf = requestAnimationFrame(tick); } }); eye.observe(canvas);
 
     return {
-        /* a hand at x, y in parts of the canvas, or none */
+        /* a hand at x, y on the canvas, in CSS px, or none */
         touch(x, y, t) {
-            const q = { x: (x - fit.x) / fit.w, y: ((y - fit.y) * canvas.height) / canvas.width / fit.w }, d = hand ? Math.max(8, t - hand.t) / 1000 : 0;
+            const at_ = place(), q = { x: (x - at_.x) / at_.cloth, y: (y - 4) / at_.cloth }, d = hand ? Math.max(8, t - hand.t) / 1000 : 0;
             const lim = (v) => Math.max(-3.2, Math.min(3.2, v));
             hand = { ...q, vx: d ? lim((q.x - hand.x) / d) : 0, vy: d ? lim((q.y - hand.y) / d) : 0, t };
         },

@@ -5852,43 +5852,66 @@ body:lang(ja) {
 .noren-street.is-night { --wall: #171B2C; --ink-on: #F4EEE3; --wood: #2B1D15; background: linear-gradient(180deg, #10131F, var(--wall) 60%, #1D2133 calc(100% - 9rem), #0D1019 calc(100% - 9rem)); }
 .noren-street__line { font-size: clamp(2rem, 5.2vw, 4.25rem); font-weight: 500; line-height: 1.05; letter-spacing: -0.045em; text-wrap: balance; }
 .noren-street__say p + p { max-width: 34ch; margin: 1rem auto 0; line-height: 1.5; text-wrap: balance; }
-.noren-street__doors { display: grid; gap: clamp(3rem, 5vw, 5.5rem); justify-content: center; margin: clamp(2.5rem, 5vw, 4rem) 0 0; padding: 0; list-style: none; }
+.noren-street { --gap: clamp(3rem, 5vw, 5.5rem); --door: min(76vw, 21rem); overflow: hidden; }
+.noren-street__doors { display: grid; gap: var(--gap); justify-content: center; width: fit-content; margin: clamp(2.5rem, 5vw, 4rem) auto 0; padding: 0; list-style: none; }
 .noren-street__time { margin: clamp(2.5rem, 5vw, 4rem) 0 0; font-variant-numeric: tabular-nums; }
-@media (min-width: 52rem) { .noren-street__doors { grid-template-columns: repeat(3, minmax(0, 21rem)); } }
+@media (min-width: 52rem) {
+    .noren-street { --door: min(21rem, calc((100vw - 2 * var(--gutter) - 2 * var(--gap)) / 3)); }
+    .noren-street__doors { grid-template-columns: repeat(3, var(--door)); }
+}
 
-.noren-door { width: min(76vw, 21rem); }
-@media (min-width: 52rem) { .noren-door { width: auto; } }
-.noren-door__way { position: relative; aspect-ratio: 10 / 16; margin-bottom: 1.5rem; }
-.noren-door__room { position: absolute; inset: 0; overflow: hidden; container-type: size; border: 0.625rem solid var(--wood); border-bottom-width: 0.375rem; background: #fff; box-shadow: 0 1.5rem 2.5rem -1rem rgba(40, 28, 16, .45), inset 0 0 0 1px rgba(0, 0, 0, .2); }
+.noren-door { position: relative; z-index: 1; width: var(--door); }
+.noren-door.is-wide { z-index: 3; }
+.noren-door__slot { position: relative; height: calc(var(--door) * 1.6); margin-bottom: 1.5rem; }
+.noren-door__way { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.noren-door.is-open .noren-door__slot { height: var(--h); }
+.noren-door.is-open .noren-door__way { left: calc(var(--x) * -1); width: var(--w); }
+.noren-door__room { position: absolute; inset: 0; overflow: hidden; border: 0.625rem solid var(--wood); border-bottom-width: 0.375rem; background: #fff; box-shadow: 0 1.5rem 2.5rem -1rem rgba(40, 28, 16, .45), inset 0 0 0 1px rgba(0, 0, 0, .2); }
 .is-night .noren-door__room { box-shadow: 0 0 4.5rem rgba(255, 214, 150, .26), 0 2.5rem 3rem -0.5rem rgba(255, 214, 150, .2); }
 .noren-door__room img { display: block; width: 100%; height: auto; }
-.noren-door__rod { position: absolute; z-index: 1; left: -4%; right: -4%; top: 1.05rem; height: 0.5rem; border-radius: 0.25rem; background: linear-gradient(180deg, #C9A671, #8A6238 60%, #6A4826); box-shadow: 0 2px 4px rgba(0, 0, 0, .3); }
-/* the cloth is 72 in 100 of its canvas, so that is wider than the door by as much */
-.noren-door canvas { position: absolute; z-index: 2; left: -14.4%; top: 1.0rem; width: 128.8%; height: 92%; pointer-events: none; opacity: 0; }
+.noren-door__desk { display: none; }
+.noren-door__rod { position: absolute; z-index: 1; left: -4%; right: -4%; top: 0.0625rem; height: 0.5rem; border-radius: 0.25rem; background: linear-gradient(180deg, #C9A671, #8A6238 60%, #6A4826); box-shadow: 0 2px 4px rgba(0, 0, 0, .3); }
+.noren-door.is-open .noren-door__rod { left: calc(var(--door) * -.2); right: calc(var(--door) * -.2); }
+/* the canvas is wider than the door, for the cloth to swing in and to be gathered in */
+.noren-door canvas { position: absolute; z-index: 2; top: 0.125rem; left: calc(var(--door) * -.26); width: calc(var(--door) * 1.52); height: calc(var(--door) * 1.22); pointer-events: none; opacity: 0; }
 .noren-door.is-hung canvas { opacity: 1; }
-.noren-door__way button { position: absolute; z-index: 3; inset: 0; cursor: pointer; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
-.noren-door__way button:focus-visible { outline: 3px solid #2F6BFF; outline-offset: 6px; }
-.noren-door__plain { position: absolute; z-index: 2; left: 3.6%; right: 3.6%; top: 1.3rem; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; aspect-ratio: 1; transition: opacity .3s; }
-.noren-door__plain i { background: var(--mark) 0 0 / 400% 100% no-repeat, var(--dye); transition: transform .7s var(--ease); }
+.noren-door.is-wide canvas { left: calc(var(--x) * -1 - var(--door) * .26); width: calc(var(--w) + var(--door) * .52); }
+.noren-door button { position: absolute; z-index: 3; inset: 0; cursor: pointer; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+.noren-door button:focus-visible { outline: 3px solid #2F6BFF; outline-offset: 6px; }
+.noren-door button span { position: absolute; left: 50%; bottom: 1.25rem; transform: translateX(-50%); padding: 0.625rem 1.25rem; border-radius: 2rem; background: rgba(22, 18, 15, .88); color: #fff; font-size: var(--t-small); font-weight: 500; line-height: 1.4; opacity: 0; transition: opacity .3s; }
+.noren-door.is-open button span { opacity: 1; transition-delay: .6s; }
+.noren-door__plain { position: absolute; z-index: 2; inset: 0.375rem 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; aspect-ratio: 1; transition: opacity .3s; }
+.noren-door__plain i { background: var(--mark) 0 0 / 400% 100% no-repeat, var(--dye); }
 .noren-door__plain i:nth-child(2) { background-position: 33.333% 0, 0 0; }
 .noren-door__plain i:nth-child(3) { background-position: 66.666% 0, 0 0; }
 .noren-door__plain i:nth-child(4) { background-position: 100% 0, 0 0; }
-.noren-door.is-hung .noren-door__plain { opacity: 0; }
-.noren-door.is-open .noren-door__plain i { transform: scaleX(.38); transform-origin: 0 0; }
-.noren-door.is-open .noren-door__plain i:nth-child(2) { transform: translateX(-61%) scaleX(.38); }
-.noren-door.is-open .noren-door__plain i:nth-child(n + 3) { transform-origin: 100% 0; }
-.noren-door.is-open .noren-door__plain i:nth-child(3) { transform: translateX(61%) scaleX(.38); }
+.noren-door.is-hung .noren-door__plain, .noren-door.is-open .noren-door__plain { opacity: 0; }
 .noren-door h2 { font-size: var(--t-title); font-weight: 500; line-height: 1.25; letter-spacing: -0.02em; }
-.noren-door p { margin: 0.375rem auto 0; max-width: 26ch; line-height: 1.45; text-wrap: balance; }
+.noren-door > p { margin: 0.375rem auto 0; max-width: 26ch; line-height: 1.45; text-wrap: balance; }
 .noren-door > a { display: inline-flex; align-items: center; min-height: 2.75rem; color: inherit; text-decoration: underline; text-underline-offset: 0.25em; text-decoration-thickness: 1px; }
 .noren-door > a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-/* once open, somebody is reading it */
+
+/* on a phone the open door is the screen, from side to side */
+@media (max-width: 51.99rem) { .noren-door.is-open .noren-door__room { border-inline-width: 0; } }
+/* in a row it goes over the other two, and the site is the one a desktop has */
+@media (min-width: 52rem) {
+    .noren-street__doors.has-open .noren-door__slot { height: var(--h); }
+    .noren-door__desk { display: block; position: absolute; top: 0; left: 0; opacity: 0; }
+    .noren-door.is-open .noren-door__desk { opacity: 1; }
+    .noren-door.is-open .noren-door__phone { opacity: 0; }
+}
 @media (prefers-reduced-motion: no-preference) {
     .noren-street { transition: background-color 1s; }
-    .noren-door__room img { animation: noren-read 46s linear 0.6s infinite alternate paused; }
-    .noren-door.is-open .noren-door__room img { animation-play-state: running; }
+    .noren-door__slot { transition: height .9s cubic-bezier(.6, 0, .15, 1); }
+    .noren-door__way { transition: left .9s cubic-bezier(.6, 0, .15, 1), width .9s cubic-bezier(.6, 0, .15, 1); }
+    .noren-door__rod { transition: left .9s cubic-bezier(.6, 0, .15, 1), right .9s cubic-bezier(.6, 0, .15, 1); }
+    .noren-door__room img { transition: opacity .45s .1s; }
 }
-@keyframes noren-read { 0%, 3% { transform: none; } 97%, 100% { transform: translateY(calc(-100% + 100cqh)); } }
+/* nobody reads it aloud here, so it can be scrolled by hand */
+@media (prefers-reduced-motion: reduce) {
+    .noren-door.is-open .noren-door__room { overflow-y: auto; }
+    .noren-door.is-open button { inset: auto 0 0; height: 4.5rem; }
+}
 
 .japan-words { max-width: 46ch; margin: 0 auto clamp(1.5rem, 3vw, 2.5rem); text-align: center; text-wrap: balance; }
 .japan-pairs { display: grid; gap: clamp(1.25rem, 3vw, 2.5rem); max-width: 60rem; margin: 0 auto; padding: 0; list-style: none; }
