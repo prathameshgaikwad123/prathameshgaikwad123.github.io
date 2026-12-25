@@ -33,7 +33,7 @@ The cake is Fuji-san. It insisted on going first.
 
 ### before you go
 
-poke the cake · point at my face · knock the books<br>
+poke the cake · point at my face · open the books, all four<br>
 pull a coin · [turn gravity upside down](https://prathameshg.vercel.app/play/gravity-jar)
 
 <br>

@@ -42,13 +42,14 @@ The heavy parts load only when they're needed: the wall when you first open the 
 | Path | What's in there |
 |---|---|
 | `index.html`, `work/`, `play/`, `404.html` | One HTML file per page, each with its own title, description and social card |
-| `src/App.jsx` | The home page: hero, Work, Behance, About, Side Quests, Contact |
-| `src/sections/` | Those six, one file each |
+| `src/App.jsx` | The home page: hero, Work, Behance, About, Side Quests, Books, Contact |
+| `src/sections/` | Those seven, one file each |
 | `src/CaseStudy.jsx` | The frame every project page shares |
 | `src/case-studies/` | What each project page says |
 | `src/data/` | Projects, side quests, books, stickers, the page list and what the face in the corner says |
 | `src/components/`, `src/hooks/` | The shared parts, and what makes them move |
 | `src/preloader/` | The loading screen, which is also Coin Jar |
+| `src/books/` | *Books I've read*: a custom element with its own styles, its drawings and the printable bookmark |
 | `src/arch/`, `src/gravity/` | Coin Arch and Gravity Jar |
 | `src/styles/style.css` | The design system: type, colour, grid, everything |
 | `api/presence.js` | The only code that runs on a server |

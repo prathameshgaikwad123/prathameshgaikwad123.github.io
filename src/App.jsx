@@ -9,6 +9,7 @@ import Work from './sections/Work.jsx';
 import Behance from './sections/Behance.jsx';
 import About from './sections/About.jsx';
 import SideQuests from './sections/SideQuests.jsx';
+import Books from './sections/Books.jsx';
 import Contact from './sections/Contact.jsx';
 
 import usePreloader from './hooks/usePreloader.js';
@@ -54,6 +55,7 @@ export default function App() {
                     <Behance />
                     <About />
                     <SideQuests />
+                    <Books />
                     <Contact />
                 </main>
             </div>

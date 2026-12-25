@@ -1,12 +1,22 @@
-
-
 const cover = (file) => `https://res.cloudinary.com/duhuxaukd/image/upload/${file}`;
 
+/* The four books in Books I've read (src/sections/Books.jsx).
+
+   phrase  the words for it in the sentence
+   short   the title beside the book; lines is the same, broken for the cover
+   note    one line from the review, shown when the book is open
+   hint    what to do with the big type under the note
+
+   There are four on purpose: each has its own drawing in src/books/art.js and
+   its own piece of moving type in src/books/reading-footnotes.js. */
 export const BOOKS = [
     {
         title: 'The Immortals of Meluha',
-        spine: 'Immortals of Meluha',
-        tall: 1,
+        short: 'The Immortals of Meluha',
+        phrase: 'A god',
+        lines: ['The Immortals', 'of Meluha'],
+        note: 'A god might begin as a man who simply chose to act.',
+        hint: 'Pull the word apart',
         cover: cover('v1790162147/IM_icierl.png'),
         author: 'Amish',
         review: [
@@ -17,7 +27,11 @@ export const BOOKS = [
     },
     {
         title: 'Metamorphosis',
-        tall: 0.93,
+        short: 'Metamorphosis',
+        phrase: 'a bug',
+        lines: ['Meta-', 'morphosis'],
+        note: 'His first worry isn’t his body; it’s being late for work.',
+        hint: 'Turn the name over',
         cover: cover('v1790162147/Kafka_fljx2q.png'),
         author: 'Franz Kafka',
         review: [
@@ -28,7 +42,11 @@ export const BOOKS = [
     },
     {
         title: 'Ghachar Ghochar',
-        tall: 0.97,
+        short: 'Ghachar Ghochar',
+        phrase: 'a family',
+        lines: ['Ghachar', 'Ghochar'],
+        note: 'The tension builds in the things nobody says out loud.',
+        hint: 'Lean on any word',
         cover: cover('v1790162147/Shanbhag_pfom66.png'),
         author: 'Vivek Shanbhag',
         review: [
@@ -39,8 +57,11 @@ export const BOOKS = [
     },
     {
         title: 'How I Braved Anu Aunty & Co-founded a Million Dollar Company',
-        spine: 'How I Braved Anu Aunty',
-        tall: 1.07,
+        short: 'How I Braved Anu Aunty',
+        phrase: 'an aunty',
+        lines: ['How I Braved', 'Anu Aunty'],
+        note: 'The first version of anything is allowed to be rough.',
+        hint: 'Cross out the excuse',
         cover: cover('v1790162147/HIBAACAMDC_adzo4d.png'),
         author: 'Varun Agarwal',
         review: [

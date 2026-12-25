@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { SITE } from '../data/site.js';
 import { BackToTop } from '../components/Chrome.jsx';
 import Presence from '../components/Presence.jsx';
-import Shelf from '../components/Shelf.jsx';
 import { IconDownload, IconExternal, IconGitHub, IconLinkedIn, IconPin } from '../components/Icons.jsx';
 import useScrollEffect from '../hooks/useScrollEffect.js';
 import closePanel from '../animations/closePanel.js';
@@ -89,22 +88,14 @@ export default function Contact() {
 
                     <h2 className="statement contact__statement" data-reveal="">
                         <span className="sw">
-                            <span>Books</span>
-                        </span>{' '}
-                        <span className="sw">
-                            <span>I</span>
-                        </span>{' '}
-                        <span className="sw">
-                            <span>have</span>
+                            <span>Say</span>
                         </span>{' '}
                         <span className="sw">
                             <span>
-                                <em>read</em>.
+                                <em>hi</em>.
                             </span>
                         </span>
                     </h2>
-
-                    <Shelf />
 
                     <MailAddress />
 

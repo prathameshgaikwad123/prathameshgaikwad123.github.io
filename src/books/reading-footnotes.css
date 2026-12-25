@@ -1,0 +1,621 @@
+/* Books I've read. Lives in the component's shadow root, so nothing here
+   reaches the page, and the page's tokens (--ink-2, --rule, --ease ...) still
+   reach in. --book-ink and --book-paper change with the chosen book.
+
+   --p runs 0 to 1 as the book opens. Everything that moves with the cover is
+   worked out from it. */
+
+:host {
+    display: block;
+    container-type: inline-size;
+    font-family: var(--font-display);
+    font-size: 1rem;
+    line-height: 1.3;
+    text-align: left;
+    color: var(--ink);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+h2, p { margin: 0; font-weight: 400; }
+[hidden] { display: none !important; }
+
+button {
+    appearance: none;
+    border: 0;
+    padding: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible { outline: 2px solid var(--book-ink); outline-offset: 5px; }
+
+.strip {
+    --w: clamp(4.75rem, 8cqw, 6.75rem);
+    --p: 0;
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 33%);
+    align-items: center;
+    padding-block: var(--books-y, 3rem);
+}
+
+/* ---- Left: the sentence, and the note that replaces it ---- */
+
+.words { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; min-width: 0; }
+.front, .note { grid-area: 1 / 1; }
+
+.front {
+    opacity: var(--front, 1);
+    transform: translateY(calc(-6px * var(--p)));
+}
+
+.eyebrow {
+    margin-bottom: 0.75rem;
+    font-size: var(--t-micro);
+    font-weight: 500;
+    line-height: 1.35;
+    letter-spacing: 0.02em;
+    color: var(--ink-3);
+}
+
+.sentence {
+    position: relative;
+    font-size: clamp(1.75rem, 3.75cqw, 3.125rem);
+    font-weight: 500;
+    letter-spacing: -0.035em;
+    line-height: 1.25;
+    white-space: nowrap;
+}
+
+.group { white-space: nowrap; }
+
+.term {
+    position: relative;
+    display: inline-grid;
+    place-items: center start;
+    min-height: 2.75rem;
+    padding-right: 0.27em;
+    vertical-align: baseline;
+}
+
+/* The upright and the italic share a cell, so choosing a word moves nothing. */
+.term span,
+.term::before,
+.term::after { grid-area: 1 / 1; }
+.term::before,
+.term::after { content: attr(data-word); visibility: hidden; }
+.term::after { font-style: italic; }
+.term[aria-pressed='true'] span { font-style: italic; }
+
+sup {
+    position: absolute;
+    right: 0;
+    top: calc(50% - 0.75rem - 0.32em);
+    font-size: 0.36em;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: 0;
+    color: var(--ink-3);
+    transition: color var(--t-fast);
+}
+
+.term[aria-pressed='true'] sup { color: var(--book-ink); }
+
+.line {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 2px;
+    background: var(--book-ink);
+    pointer-events: none;
+    transform-origin: 0 50%;
+    transition: transform 0.34s var(--ease), background-color 0.2s;
+}
+
+.line.instant { transition: none; }
+
+.note {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    /* Stops short of the page that swings out to the left. */
+    max-width: calc(100% - var(--w) - 1.5rem);
+    min-width: 0;
+    opacity: var(--back, 0);
+    transform: translateY(calc(8px - 8px * var(--p)));
+}
+
+.note[aria-hidden='true'] { user-select: none; -webkit-user-select: none; }
+
+.caption {
+    display: grid;
+    font-size: clamp(0.9375rem, 1.25cqw, 1.0625rem);
+    letter-spacing: -0.012em;
+    line-height: 1.4;
+    color: var(--ink-2);
+}
+
+.caption > span { grid-area: 1 / 1; align-self: end; }
+.measure { visibility: hidden; pointer-events: none; }
+
+.foot {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    column-gap: 1.25rem;
+    font-size: var(--t-meta);
+    font-weight: 500;
+    color: var(--ink-3);
+}
+
+.review {
+    min-height: 2.75rem;
+    margin-block: -0.375rem;
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--rule-2);
+    text-underline-offset: 0.3em;
+    transition: color var(--t-fast), text-decoration-color var(--t-fast);
+}
+
+.review:hover { color: var(--book-ink); text-decoration-color: currentColor; }
+
+/* ---- The four pieces of moving type ---- */
+
+.plate {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    min-height: clamp(3.75rem, 5.4cqw, 4.75rem);
+    font-size: clamp(1.75rem, 3.4cqw, 2.875rem);
+    font-weight: 500;
+    letter-spacing: -0.035em;
+}
+
+.plate > * {
+    grid-area: 1 / 1;
+    justify-self: start;
+    min-width: 0;
+    min-height: 2.75rem;
+    white-space: nowrap;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.plate > button { text-align: left; touch-action: pan-y pinch-zoom; }
+
+/* 1. nowhere / now here */
+.space { display: flex; align-items: center; font-size: 1.15em; line-height: 1; cursor: grab; }
+.space:active { cursor: grabbing; }
+.gap { position: relative; display: inline-block; height: 1em; }
+.gap svg {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 0.15em;
+    overflow: visible;
+    color: var(--book-ink);
+    pointer-events: none;
+}
+
+/* 2. the departure board */
+.station { display: flex; align-items: center; gap: 0.5em; font-size: 0.78em; }
+.clock { color: var(--book-ink); font-variant-numeric: tabular-nums; }
+.flap { display: flex; align-items: center; gap: 0.06em; }
+
+.cell {
+    position: relative;
+    display: block;
+    width: 0.8em;
+    height: 1.16em;
+    overflow: hidden;
+    border-radius: 2px;
+    background: #000;
+    color: #fff;
+    perspective: 150px;
+}
+
+/* The hinge sits behind the letter: in front, it read as a strikethrough. */
+.cell::before {
+    content: '';
+    position: absolute;
+    inset: 50% 0 auto;
+    height: 1px;
+    background: rgba(255, 255, 255, 0.28);
+}
+
+.cell > span {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: 0.8em;
+    line-height: 1;
+    letter-spacing: 0;
+    backface-visibility: hidden;
+}
+
+/* 3. the stress */
+.speech { display: flex; align-items: center; font-size: 0.88em; }
+
+.speech button {
+    position: relative;
+    display: inline-grid;
+    justify-items: center;
+    align-items: center;
+    min-height: 2.75rem;
+    margin-left: -0.13em;
+    padding-inline: 0.13em;
+}
+
+.speech button + button { margin-left: 0; }
+.speech button::before,
+.speech b { grid-area: 1 / 1; }
+.speech button::before { content: attr(data-label); font-weight: 700; visibility: hidden; }
+.speech b { position: relative; font-weight: 500; transition: color 0.15s, transform 0.18s var(--ease); }
+.speech button:first-child { justify-items: start; }
+/* "I" is too thin to tap, so its target reaches out into the margin. */
+.speech button:first-child::after { content: ''; position: absolute; inset: 0 -0.1em 0 -1rem; }
+
+.speech .stress b { font-weight: 700; color: var(--book-ink); transform: translateY(-0.045em); }
+.speech .stress b::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 -0.045em;
+    height: 2px;
+    background: currentColor;
+}
+
+/* 4. the excuse */
+.edit { display: flex; align-items: center; font-size: 0.95em; cursor: ew-resize; }
+.cut { position: relative; display: inline-block; overflow: clip; vertical-align: bottom; }
+.cut svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.cut path {
+    fill: none;
+    stroke: var(--book-ink);
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+}
+.end { flex: none; width: 0; overflow: visible; font-style: italic; color: var(--book-ink); }
+
+@media (hover: hover) {
+    .speech button:hover b {
+        text-decoration: underline;
+        text-decoration-color: var(--book-ink);
+        text-decoration-thickness: 2px;
+        text-underline-offset: 0.14em;
+    }
+    .speech .stress:hover b { text-decoration: none; }
+    .edit:hover[aria-pressed='false']:not(:active) .cut { color: var(--book-ink); }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .here { transition: translate 0.25s var(--ease); }
+    .space:hover:not(:active)[aria-pressed='false'] .here { translate: 0.09em 0; }
+}
+
+/* ---- Right: the book ---- */
+
+.detail {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: clamp(1.25rem, 2.2cqw, 2rem);
+    min-width: 0;
+}
+
+.details { flex: 1; min-width: 0; }
+
+.credit { display: grid; align-items: center; }
+.credit > strong { grid-area: 1 / 1; }
+
+strong {
+    display: block;
+    font-size: var(--t-sub);
+    font-weight: 500;
+    line-height: 1.18;
+    letter-spacing: -0.028em;
+    text-wrap: balance;
+}
+
+small { display: block; margin-top: 0.25rem; font-size: var(--t-small); color: var(--ink-2); }
+
+.actions {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    min-height: 2.75rem;
+    margin: 0.25rem 0 -0.625rem;
+    font-size: var(--t-small);
+    font-weight: 500;
+}
+
+.toggle, .advance {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4375rem;
+    min-height: 2.75rem;
+    color: var(--book-ink);
+    white-space: nowrap;
+}
+
+.toggle svg, .advance svg { width: 1em; height: 1em; transition: transform 0.35s var(--ease), translate 0.35s var(--ease); }
+.toggle[aria-expanded='true'] { color: var(--ink-2); }
+.toggle[aria-expanded='true'] svg { order: -1; transform: rotate(180deg); }
+.toggle[aria-expanded='false']:hover svg, .advance:hover svg { translate: 3px 0; }
+.toggle[aria-expanded='true']:hover { color: var(--ink); }
+
+.book {
+    position: relative;
+    flex: none;
+    display: block;
+    width: var(--w);
+    height: calc(var(--w) * 1.5);
+    perspective: 700px;
+    touch-action: pan-y;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.book:active { cursor: grabbing; }
+.book * { display: block; pointer-events: none; }
+.book:focus-visible { outline-offset: 9px; }
+
+/* The open left page is outside the button's box; this keeps it draggable. */
+.book[aria-expanded='true']::before { content: ''; position: absolute; inset: 0 0 0 -100%; }
+
+.block {
+    position: absolute;
+    inset: 0;
+    transform: rotate(calc(var(--angle) * (1 - var(--p))));
+    transform-style: preserve-3d;
+}
+
+.board, .leaf, .face, .verso, .right, .stock { position: absolute; inset: 0; border-radius: 1px 2px 2px 1px; }
+
+.stock {
+    background: var(--book-paper);
+    box-shadow: -1px 2px #E9E6DF, -2px 3px #CFCAC0, -3px 4px var(--book-ink), -3px 8px 14px rgba(0, 0, 0, 0.16);
+}
+
+.book[aria-expanded='true'] .stock { box-shadow: 0 2px var(--book-ink), 0 8px 16px rgba(0, 0, 0, 0.12); }
+
+.board, .leaf { transform-style: preserve-3d; transform-origin: 0 50%; }
+.board { transform: rotateY(calc(-1deg * var(--degrees, 0))); }
+
+.leaf {
+    background: linear-gradient(90deg, #DEDAD0, #FFFEFB 18%, #FBFAF6 90%, #EAE6DC);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    transform: rotateY(calc(-1deg * var(--page, 0))) translateZ(0.2px);
+}
+
+.face, .verso { overflow: hidden; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.face { background: var(--book-paper); transform: translateZ(0.85px); }
+.face svg { width: 100%; height: 100%; }
+
+.face::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, #0003, transparent 3%, #fff3 5%, #0002 6%, transparent 10%);
+}
+
+.verso, .right { overflow: hidden; color: var(--book-ink); }
+
+.verso {
+    background: linear-gradient(90deg, #FFFEFB, #FAF9F5 82%, #DAD6CC);
+    box-shadow: 0 2px var(--book-ink), 0 8px 16px rgba(0, 0, 0, 0.12);
+    transform: rotateY(180deg) translateZ(0.85px);
+}
+
+.right { background: linear-gradient(90deg, #DAD6CC, #FAF9F5 16%, #FFFEFB 88%, #F1EFE8); }
+
+.right svg, .verso svg { position: absolute; top: 11%; width: 80%; height: 78%; opacity: var(--art, 0); }
+.right svg { left: 0; }
+.verso svg { right: 0; }
+
+/* The ribbon hanging out of the closed book. */
+.book::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    left: 74%;
+    bottom: -9%;
+    width: 12%;
+    height: 14%;
+    background: var(--book-ink);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
+    opacity: calc(1 - var(--p));
+    transform: rotate(var(--angle));
+    transition: translate 0.25s var(--ease);
+}
+
+.book:hover::after { translate: 0 4px; }
+
+/* ---- The ribbons on the section's rule, and the bookmark ---- */
+
+.collect {
+    position: absolute;
+    z-index: 3;
+    right: 0;
+    bottom: -1.375rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    font-size: var(--t-meta);
+    font-weight: 500;
+}
+
+.unlock:not(:empty) { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.125rem 0.25rem 0.125rem 0.75rem; background: var(--paper); }
+
+.unlock:not(:empty)::after {
+    content: '';
+    width: 0.5625rem;
+    height: 0.5625rem;
+    background: currentColor;
+    clip-path: polygon(14% 0, 100% 0, 100% 86%, 86% 86%, 86% 23%, 10% 100%, 0 90%, 76% 14%, 14% 14%);
+}
+
+.ribbons { display: flex; align-items: flex-start; gap: 0.25rem; min-height: 1.3125rem; }
+
+.ribbons i {
+    display: block;
+    width: 0.625rem;
+    height: 1.0625rem;
+    background: var(--rule);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
+    transform-origin: 50% 0;
+    transition: height 0.25s var(--ease);
+}
+
+.collect:hover .ribbons i { height: 1.3125rem; }
+
+dialog {
+    width: min(38rem, 94vw);
+    max-width: none;
+    max-height: 94vh;
+    max-height: 94dvh;
+    margin: auto;
+    padding: 0;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--rule-2);
+    background: var(--paper-2);
+    color: var(--ink);
+}
+
+dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+
+.press {
+    display: grid;
+    grid-template-columns: 34% minmax(0, 1fr);
+    align-items: center;
+    gap: 10%;
+    padding: 2.75rem 2.5rem;
+}
+
+.proof { background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 12px 28px rgba(0, 0, 0, 0.14); transform: rotate(-3deg); }
+.proof svg { display: block; width: 100%; height: auto; }
+
+.dismiss { position: absolute; top: 0.375rem; right: 0.375rem; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; }
+.dismiss:focus-visible { outline-offset: -4px; }
+
+.edition { font-size: var(--t-micro); font-weight: 500; letter-spacing: 0.02em; color: var(--book-ink); }
+
+.title { margin: 0.75rem 0 0.875rem; font-size: clamp(1.625rem, 6cqw, 2.375rem); font-weight: 500; line-height: 1.05; letter-spacing: -0.035em; }
+.title em { display: block; }
+
+.about { font-size: 0.9375rem; line-height: 1.5; color: var(--ink-2); }
+
+label { display: block; margin: 1.5rem 0 0.25rem; font-size: var(--t-meta); font-weight: 500; }
+label span { font-weight: 400; color: var(--ink-3); }
+
+/* The dialog opens on its heading: on the name field, a phone would raise its
+   keyboard over the bookmark. */
+.title:focus { outline: none; }
+
+/* 16px, so a phone does not zoom the page to it. */
+input {
+    width: 100%;
+    padding: 0.5rem 0;
+    border: 0;
+    border-bottom: 1px solid var(--rule-2);
+    border-radius: 0;
+    background: none;
+    color: inherit;
+    font: 1rem / 1.4 var(--font-display);
+}
+
+input:focus-visible { outline: 0; border-bottom-color: var(--book-ink); box-shadow: 0 1px var(--book-ink); }
+input::placeholder { font-size: var(--t-small); color: var(--ink-3); }
+
+.save { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.125rem; margin-top: 1.25rem; font-size: var(--t-small); font-weight: 500; }
+
+.download, .continue {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 2.75rem;
+    padding-inline: 1.125rem;
+    background: var(--ink);
+    color: var(--paper);
+    font-size: var(--t-small);
+    font-weight: 500;
+    transition: background-color var(--t-fast);
+}
+
+.continue { margin-top: 1.5rem; }
+.download:hover, .continue:hover { background: var(--ink-2); }
+.download svg, .continue svg { width: 1em; height: 1em; }
+.download[aria-busy='true'] { opacity: 0.6; }
+.vector { min-height: 2.75rem; text-decoration: underline; text-underline-offset: 0.3em; }
+.status { min-height: 1.25rem; margin-top: 0.5rem; font-size: var(--t-meta); color: var(--ink-2); }
+
+/* ---- Narrower: the book goes under the sentence ---- */
+
+@container (max-width: 850px) {
+    .strip { --w: 5rem; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+    .sentence { font-size: 5.4cqw; }
+    .plate { font-size: 5.2cqw; }
+    .note { max-width: 100%; }
+    .detail { gap: 1.5rem; padding-left: 0.375rem; }
+
+    /* The cover opens to the left, so the whole row makes room for it. */
+    .book, .details { transform: translateX(calc(var(--p) * (var(--w) - 0.375rem))); }
+    .details { margin-right: calc(var(--w) - 0.375rem); }
+}
+
+@container (max-width: 490px) {
+    .strip { --w: clamp(3.25rem, 17cqw, 4.25rem); gap: 1.25rem; }
+    .sentence { font-size: 8.4cqw; line-height: 1.36; white-space: normal; }
+    .group:last-of-type { display: block; }
+    .plate { font-size: 6.7cqw; }
+    .space { font-size: 1.35em; }
+    .station { font-size: 0.92em; gap: 0.4em; }
+    .speech { font-size: 0.93em; }
+    .edit { font-size: 1.05em; }
+    .detail { gap: 1.125rem; }
+    .actions { gap: 1rem; }
+}
+
+@container (max-width: 330px) {
+    .detail { gap: 0.875rem; }
+    .actions { gap: 0.75rem; font-size: 0.8125rem; }
+    .toggle, .advance { gap: 0.25rem; }
+    .toggle[aria-expanded='true'] svg { display: none; }
+}
+
+@media (max-width: 35rem) {
+    .press { grid-template-columns: 32% minmax(0, 1fr); gap: 9%; padding: 3rem 1.25rem 1.5rem; }
+    .title { font-size: clamp(1.375rem, 7vw, 2rem); }
+    .about { font-size: var(--t-small); }
+}
+
+/* A short window: a smaller print, so the form is not pushed out of sight. */
+@media (min-width: 35.01rem) and (max-height: 43rem) {
+    dialog { width: min(34rem, 94vw); }
+    .press { grid-template-columns: min(34%, 26vh) minmax(0, 1fr); gap: 8%; padding: 1.75rem 2rem; }
+    label { margin-top: 1rem; }
+}
+
+@media (forced-colors: active) {
+    .line { background: ButtonText; }
+    .cell { border: 1px solid; }
+    .book, .ribbons { forced-color-adjust: none; }
+    input:focus-visible { outline: 2px solid; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; }
+}
