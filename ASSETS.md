@@ -154,12 +154,12 @@ possible orders). Swapping a book means changing those as well.
 | `public/assets/icon-512.png` | 512 × 512 | **Done** — the portrait, for an Android home screen |
 | `public/assets/apple-touch-icon.png` | 180 × 180 | **Done** — the portrait, for an iOS home screen |
 | `public/site.webmanifest` | — | **Done** — name, colours and the two icons above |
-| `public/assets/og-card.jpg` | 1200 × 630 | **Done** — the portrait under an arc of coins, with *Just a designer.* |
+| `public/assets/og-card-arch.jpg` | 1200 × 630 | **Done** — the portrait under an arc of coins, with *Just a designer.* |
 | `public/assets/images/avatar.png` | 128 × 128 (1:1) | **Done** — the mark at the left of the header |
 | `public/assets/images/avatar.webp` | 128 × 128 (1:1) | **Done** — the same square as WebP (q85), which the header serves first; re-export it whenever `avatar.png` changes |
 | `public/assets/images/portrait.webp` | 1000 × 1250 (4:5) | **Done** — the header's identity-chip artwork, cut from its ground and given room, rather than a second portrait |
 
-`og-card.jpg` is what appears when the site is shared on LinkedIn, Slack or
+`og-card-arch.jpg` is what appears when the site is shared on LinkedIn, Slack or
 WhatsApp, for the home page and every project without a card of its own. It must
 stay a **PNG or JPEG**, as most link previewers will not render an SVG. They also
 keep what they fetched: give a new card a new file name, change it in each page's
