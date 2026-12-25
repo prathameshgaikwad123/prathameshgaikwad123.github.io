@@ -4667,6 +4667,22 @@ html:has(> .coinjar-page) { overflow: hidden; scrollbar-gutter: auto; }     /* o
 .coinclock .jarclock small { font-size: 0.24em; }
 @media (max-width: 47.99rem) { .coinclock .coinjar__note { max-width: 24ch; } }
 
+/* The score, in the preloader's figures, where the line above the jar was. */
+.coinclock__score {
+    position: absolute; left: 0; right: 0; top: 17%; display: grid; justify-items: center; gap: 0.75rem;
+    pointer-events: none; opacity: 0; transition: opacity .45s;
+}
+.coinclock__score.is-on { opacity: 1; }
+.coinclock__score b {
+    min-height: 1em; padding: 0.08em 0.1em; font-size: clamp(3.5rem, 7vw, 6rem); font-weight: 300; line-height: .9; letter-spacing: -0.05em; font-variant-numeric: tabular-nums;
+    background: linear-gradient(180deg, #fff, #a9c7ff 70%, #ffd15a 130%); -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: score-in .28s var(--ease);
+}
+.coinclock__score span { min-height: 1.4em; font-size: 0.9375rem; line-height: 1.4; color: rgba(255, 255, 255, .66); }
+.coinclock__score.is-best b { background-image: linear-gradient(180deg, #fff6d8, #ffd15a 60%, #f0a62a); }
+.coinclock__score.is-best span { color: #ffd98a; }
+@keyframes score-in { from { transform: scale(1.18); } }
+
 /* The games side by side (src/Play.jsx). The bar stays; the games slide under it. */
 .play__top { z-index: 10; }
 .play__panel { position: fixed; inset: 0; overflow: hidden; contain: layout paint; }
