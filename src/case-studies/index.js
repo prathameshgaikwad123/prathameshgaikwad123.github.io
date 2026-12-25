@@ -2,7 +2,7 @@ import voeplWebsite, { Opening as voeplOpening } from './voepl-website.jsx';
 import gemOpalus, { Opening as gemOpalusOpening } from './gem-opalus-identity.jsx';
 import amanoya, { Opening as amanoyaOpening } from './amanoya-mascot.jsx';
 import flowid, { Opening as flowidOpening } from './flowid-collateral.jsx';
-import wordpressJapan from './wordpress-japan.jsx';
+import wordpressJapan, { Opening as japanOpening } from './wordpress-japan.jsx';
 import nft, { Opening as nftOpening } from './nft-projects.jsx';
 import aiVideo from './ai-video.jsx';
 
@@ -22,4 +22,5 @@ export const caseOpenings = {
     'amanoya-mascot': amanoyaOpening,
     'flowid-collateral': flowidOpening,
     'nft-projects': nftOpening,
+    'wordpress-japan': japanOpening,
 };

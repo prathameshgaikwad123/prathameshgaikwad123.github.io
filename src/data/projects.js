@@ -219,7 +219,7 @@ export const projects = [
         short: 'WordPress Development',
         title: 'WordPress Website Development — Japan',
         summary:
-            'Delivered four WordPress websites for businesses in Japan, including Horita DM ' +
+            'Delivered three WordPress websites for businesses in Japan, Horita DM ' +
             'Clinic, Kuwahara Lab and FotoLib Kyoto, building supplied Figma designs into ' +
             'responsive sites and owning scope, timelines and QA through handover.',
         go: 'View the project',
@@ -227,66 +227,22 @@ export const projects = [
         cover: img('wordpress-japan', 'cover.webp'),
         tile: img('wordpress-japan', 'tile.webp'),
         coverAlt:
-            'Three websites for clients in Japan: the Horita DM Clinic home page at desktop ' +
-            'width and on a phone, beside the top of the FotoLib Kyoto page.',
+            'Three doors at night, each with a split curtain in the colour of a business in ' +
+            'Japan: HORITA DM Clinic, KUWAHARA Lab and FotoLib Kyoto.',
         href: 'work/wordpress-japan',
 
         caseTitle: 'WordPress Websites \u2014 Japan',
         caseCategory: 'WordPress Development',
         caseCover: false,
         lead:
-            'Four WordPress websites for businesses in Japan, won through LinkedIn ' +
-            'outreach and delivered between December 2025 and March 2026: a diabetes ' +
-            'clinic in Gifu, built from supplied Figma designs for desktop and phone, ' +
-            'and the Kuwahara Lab and FotoLib Kyoto sites.',
+            'Three WordPress websites for businesses in Japan, made between December 2025 ' +
+            'and March 2026.',
         facts: [
             ['Clients', 'Horita DM Clinic (\u5800\u7530DM\u30af\u30ea\u30cb\u30c3\u30af) \u00b7 Kuwahara Lab \u00b7 FotoLib Kyoto'],
-            ['Location', 'Japan'],
-            ['Role', 'Freelance web developer \u2014 Figma to WordPress'],
+            ['Places', 'Gifu \u00b7 Aichi \u00b7 Kyoto'],
+            ['Role', 'Web developer and the client\u2019s contact'],
             ['Period', 'December 2025 \u2013 March 2026'],
-            [
-                'Live sites',
-                {
-                    links: [
-                        { text: 'h-cl.jp', href: 'https://h-cl.jp/' },
-                        { text: 'blog.kuwatechno.jp', href: 'https://blog.kuwatechno.jp/' },
-                        { text: 'fotolib-kyoto.com', href: 'https://fotolib-kyoto.com/' },
-                    ],
-                },
-            ],
         ],
-
-        fotolib: [
-            ['fotolib-hero', 780, 1189, 'The top of the FotoLib Kyoto page: an orange header, a photograph of a woman in a kimono on a Kyoto street, two album plans with their prices, and three photographs of Arashiyama.'],
-            ['fotolib-pages', 780, 1133, 'The FotoLib Kyoto page\u2019s list of what each album page includes, set as speech bubbles beside small illustrations of people.'],
-            ['fotolib-plans', 780, 1283, 'The FotoLib Kyoto page\u2019s two plans side by side, a \u201cCreate My Kyoto Album\u201d button, and the first of the six ordering steps.'],
-        ],
-
-        kuwahara: [
-            ['kuwahara-pc', 1440, 1080, 'The Kuwahara Lab blog at desktop width: the Kuwahara Lab logo and search, a row of navigation links, a carousel of featured articles and the start of the recommended-topics section.'],
-            ['kuwahara-sp', 780, 1688, 'The Kuwahara Lab blog on a phone: the logo, search box and menu button above the featured-article carousel and the first recommended topic.'],
-        ],
-        screens: {
-            top: [
-                ['pc-top-hero', 1440, 950, 'The Horita DM Clinic home page at desktop width: the header with the clinic’s phone number, online booking and LINE buttons, the hero with its consultation-hours table, and a notice banner.'],
-                ['pc-top-features', 1440, 830, 'The home page’s “Features” section: three numbered reasons to choose the clinic, each with a photograph and a short paragraph.'],
-                ['pc-top-service', 1440, 1350, 'The home page’s “Service” section: the diabetes and metabolic medicine departments as offset cards beside photographs.'],
-                ['pc-top-diabetes', 1440, 1020, 'The home page’s “About diabetes” section: four headed columns — types, treatment, tests and medicines — each with an outline icon and a list of links.'],
-            ],
-            phone: [
-                ['sp-top-1', 375, 1540, 'The home page on a phone, top: the hero with booking and LINE buttons, the notice, and the news list.'],
-                ['sp-top-2', 375, 1577, 'The home page on a phone, middle: the clinic’s three features stacked, one under another, each with its photograph.'],
-                ['sp-top-3', 375, 1402, 'The home page on a phone: the service section, with the two departments set as photograph and card.'],
-                ['sp-top-4', 375, 1681, 'The home page on a phone: the diabetes section as four stacked, headed lists of links.'],
-                ['sp-top-5', 375, 2157, 'The home page on a phone, foot: the director’s message, a map, and the footer navigation.'],
-                ['sp-menu', 375, 645, 'The phone navigation panel: the page list, with a sub-list under “About the clinic”.'],
-            ],
-            inner: [
-                ['pc-diabetes-page', 1440, 1330, 'The diabetes medicine page at desktop width: a banner, anchor links to its three sections, and a list of symptoms to see a doctor about.'],
-                ['pc-diabetes-treatments', 1440, 1160, 'The diabetes page’s treatment section, with medication, exercise and diet each given a tile.'],
-                ['pc-news-list', 1440, 1620, 'The news archive page at desktop width: each notice a row with its date, its title and an arrow, under a photographic banner.'],
-            ],
-        },
         /* The way out is the way in: back to the strip this came from. */
         next: {
             href: '/#work',

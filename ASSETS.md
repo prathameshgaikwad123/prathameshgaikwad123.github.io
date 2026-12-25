@@ -82,8 +82,11 @@ rest are covers only, and gain a page if and when they gain a case study.
 | `public/assets/images/projects/flowid-collateral/banner-close.webp` | 1588 × 1667 | — | Case study. The banner's lower right corner (from 60% across and 65% down) at higher resolution, for the last metre of the walk |
 | `public/assets/images/projects/flowid-collateral/icons-*.webp` | 1300 × 260, five squares | — | Case study. The same five icons cut from the banner and from brochure page 3, in the brochure's order |
 | `public/assets/flowid-og.jpg` | 1200 × 630 | — | The FLOWID page's social card |
-| `public/assets/images/projects/wordpress-japan/cover.webp` | 1600 × 1000 | 16:10 | Home. A collage of the Horita DM Clinic and FotoLib Kyoto screens |
-| `public/assets/images/projects/wordpress-japan/*.webp` | 1440 or 375 wide (clinic), 510 wide (FotoLib, enlarged from a thumbnail) | — | Case study: frames of the clinic's Figma file, cut at section edges, and crops of FotoLib's |
+| `public/assets/images/projects/wordpress-japan/cover.webp` | 1600 × 1000 | 16:10 | The three doors at night |
+| `public/assets/images/projects/wordpress-japan/door-*.webp`, `door-*-pc.webp` | 750 and 1440 wide | — | Case study. Each site on a phone and on a desktop, from the top down, captured from the live site in December 2026; seen behind its noren. The clinic's slider is on its first slide |
+| `public/assets/images/projects/wordpress-japan/mark-*.webp` | 640 × 640 | 1:1 | Case study. Each client's own logo as white dye (alpha only), placed on the whole cloth |
+| `public/assets/images/projects/wordpress-japan/drawn-*.webp`, `built-*.webp` | 1440 wide | — | Case study. Four parts of the clinic's home page, in the Figma file and on the live site, cut so that they lie on each other |
+| `public/assets/japan-og.jpg` | 1200 × 630 | — | The Japan page's social card |
 | `public/assets/images/projects/nft-projects/cover.webp` | 1600 × 1000 | 16:10 | The page's opening, two Dinos either side of the cut |
 | `public/assets/images/projects/nft-projects/inspiration.webp` | 1024 × 1024 | 1:1 | The first picture as it was made. Not shown itself: `first.webp` is cut from it |
 | `public/assets/images/projects/nft-projects/first.webp`, `drawing.webp` | 1200 × 1200 | 1:1 | Case study. The first picture and the drawing, cropped so that the eyes of one lie on the eyes of the other |
