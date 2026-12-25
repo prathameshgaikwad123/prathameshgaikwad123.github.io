@@ -74,6 +74,10 @@ rest are covers only, and gain a page if and when they gain a case study.
 | `public/assets/images/projects/amanoya-mascot/emoji/*.webp` | 180 × 180, transparent | 1:1 | Case study. Sixteen emoji for the chat |
 | `public/assets/amanoya-mascot-og.jpg` | 1200 × 630 | — | The Amanoya page's social card |
 | `public/assets/images/projects/flowid-collateral/cover.*` | 1600 × 1000 | 16:10 | Home |
+| `public/assets/images/projects/flowid-collateral/banner-*.webp`, `brochure-N-*.webp` | 800, 1280 and 2133 or 1810 wide | 5:6, A4 | Case study. The banner and the four brochure pages. The two scenes on the page draw from the same files. The text differs from the first printing: four typing slips are put right |
+| `public/assets/images/projects/flowid-collateral/banner-close.webp` | 1588 × 1667 | — | Case study. The banner's lower right corner (from 60% across and 65% down) at higher resolution, for the last metre of the walk |
+| `public/assets/images/projects/flowid-collateral/icons-*.webp` | 1300 × 260, five squares | — | Case study. The same five icons cut from the banner and from brochure page 3, in the brochure's order |
+| `public/assets/flowid-og.jpg` | 1200 × 630 | — | The FLOWID page's social card |
 | `public/assets/images/projects/wordpress-japan/cover.webp` | 1600 × 1000 | 16:10 | Home. A collage of the Horita DM Clinic and FotoLib Kyoto screens |
 | `public/assets/images/projects/wordpress-japan/*.webp` | 1440 or 375 wide (clinic), 510 wide (FotoLib, enlarged from a thumbnail) | — | Case study: frames of the clinic's Figma file, cut at section edges, and crops of FotoLib's |
 | `public/assets/images/projects/nft-projects/cover.webp` | 1600 × 1000 | 16:10 | Home + case study. **Placeholder**: the Dino The Diamond artwork on its own flat grey. Replace with the real cover |

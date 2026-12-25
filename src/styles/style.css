@@ -5272,3 +5272,315 @@ body:lang(ja) {
     letter-spacing: 0.12em;
     line-height: 1;
 }
+
+/* ====== CASE STUDY: FLOWID =========================================== */
+/* A dark hall, a lit banner, and FLOWID's own orange for the paper. */
+
+.flow-walk {
+    --hall: #14110F;
+    --lamp: #FF6B27;
+    position: relative;
+    background: var(--hall);
+    color: #fff;
+}
+
+.flow-walk canvas { display: none; }
+
+.flow-walk__stage {
+    display: grid;
+    gap: 2.5rem;
+    align-items: center;
+    padding: clamp(2.5rem, 6vw, 5rem) var(--gutter);
+}
+
+.flow-walk__still { width: min(26rem, 100%); height: auto; margin-inline: auto; }
+
+.flow-walk .flow-walk__head {
+    margin: 0;
+    text-align: left;
+    font-size: var(--t-small);
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: 0;
+    color: rgba(255, 255, 255, 0.72);
+}
+
+.flow-walk__far,
+.flow-walk__stops { display: none; }
+
+.flow-walk__side, .flow-walk .flow-walk__side :is(h3, p) { text-align: left; }
+.flow-walk .flow-walk__side :is(h3, p) { margin-inline: 0; }
+.flow-walk__says { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; margin-top: 1.5rem; }
+
+.flow-walk__says h3 {
+    font-size: var(--t-title);
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+}
+
+.flow-walk__says p {
+    max-width: 34ch;
+    margin-top: 0.75rem;
+    line-height: 1.55;
+    color: rgba(255, 255, 255, 0.78);
+}
+
+@media (min-width: 48rem) {
+    .flow-walk__stage { grid-template-columns: 1fr 1.2fr; }
+    .flow-walk__side { order: -1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .js .flow-walk { height: 420vh; height: 420svh; }
+
+    .js .flow-walk__stage {
+        position: sticky;
+        top: 0;
+        display: block;
+        height: 100vh;
+        height: 100svh;
+        padding: 0;
+        overflow: hidden;
+    }
+
+    .js .flow-walk canvas {
+        position: absolute;
+        inset: 0;
+        display: block;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        transition: opacity 0.5s var(--ease-io);
+    }
+
+    .js .flow-walk[data-ready] canvas { opacity: 1; }
+
+    /* Where the scene first puts the banner, so one takes over from the other. */
+    .js .flow-walk__still {
+        position: absolute;
+        left: 50%;
+        top: 43.1%;
+        width: auto;
+        max-width: none;
+        height: 26.7%;
+        transform: translate(-50%, -50%);
+        transition: opacity 0.3s 0.3s;
+    }
+
+    .js .flow-walk[data-ready] .flow-walk__still { opacity: 0; }
+
+    /* No scene to be had: the banner, as large as the room allows. */
+    .js .flow-walk[data-flat] .flow-walk__still { top: 33%; height: 46%; }
+
+    .js .flow-walk__side {
+        position: absolute;
+        inset: auto var(--gutter) clamp(1.25rem, 4svh, 2.5rem);
+        z-index: 1;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .js .flow-walk__far {
+        display: flex;
+        align-items: baseline;
+        gap: 0.5rem;
+        margin-top: 0.25rem;
+        font-size: clamp(3.25rem, 8.6vw, 8rem);
+        font-weight: 400;
+        line-height: 1;
+        letter-spacing: -0.055em;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .js .flow-walk__far small { font-size: var(--t-small); letter-spacing: 0; color: rgba(255, 255, 255, 0.72); }
+    .js .flow-walk__mark { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+
+    /* The four notes share one place, and take turns in it. */
+    .js .flow-walk__says { gap: 0; margin-top: clamp(0.75rem, 2.4svh, 1.75rem); }
+
+    .js .flow-walk__says li {
+        grid-area: 1 / 1;
+        opacity: 0;
+        transform: translateY(0.75rem);
+        transition: opacity 0.22s var(--ease-io), transform 0.5s var(--ease);
+    }
+
+    .js .flow-walk__says li[data-at] {
+        opacity: 1;
+        transform: none;
+        transition-delay: 0.16s;
+    }
+
+    .js .flow-walk__stops {
+        position: relative;
+        display: flex;
+        justify-content: space-between;
+        width: min(100%, 22rem);
+        margin-top: clamp(0.75rem, 2.4svh, 1.75rem);
+        padding-top: 0.25rem;
+    }
+
+    .js .flow-walk__stops::before,
+    .js .flow-walk__stops::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 2px;
+        background: rgba(255, 255, 255, 0.22);
+    }
+
+    .js .flow-walk__stops::after { background: var(--lamp); transform: scaleX(var(--along, 0)); transform-origin: 0 50%; }
+
+    .js .flow-walk__stops button {
+        min-width: 2.75rem;
+        min-height: 2.75rem;
+        font-size: var(--t-small);
+        font-variant-numeric: tabular-nums;
+        text-align: center;
+        color: rgba(255, 255, 255, 0.66);
+        transition: color var(--t-fast) var(--ease-io);
+    }
+
+    .js .flow-walk__stops button:first-child { text-align: left; }
+    .js .flow-walk__stops button:last-child { text-align: right; }
+    .js .flow-walk__stops button:hover,
+    .js .flow-walk__stops button[aria-pressed="true"] { color: #fff; }
+}
+
+.flow-walk button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 0.25rem; }
+
+@media (min-width: 48rem) and (prefers-reduced-motion: no-preference) {
+    .js .flow-walk__still { left: 66%; top: 53.9%; height: 33.3%; }
+    .js .flow-walk[data-flat] .flow-walk__still { top: 52%; height: 78%; }
+
+    .js .flow-walk__side {
+        inset: 0 auto 0 max(var(--gutter), calc((100vw - var(--shell)) / 2 + var(--gutter)));
+        width: min(30vw, 27rem);
+        align-content: center;
+    }
+}
+
+/* Short screens: a small phone, or one on its side. */
+@media (max-height: 40rem) and (prefers-reduced-motion: no-preference) {
+    .js .flow-walk .flow-walk__head { position: absolute; clip-path: inset(50%); }
+    .js .flow-walk__far { font-size: 2.5rem; }
+    .js .flow-walk__says p { margin-top: 0.4rem; font-size: var(--t-small); line-height: 1.45; }
+}
+
+@media (min-width: 48rem) and (max-height: 40rem) and (prefers-reduced-motion: no-preference) {
+    .js .flow-walk__side { padding-top: 3rem; }
+}
+
+/* --- The brochure --- */
+
+.flow-fold { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+
+.flow-fold__stage {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    aspect-ratio: 1.62;
+    border-radius: 1.25rem;
+    background: linear-gradient(165deg, #FF8240, #FB6A1D 48%, #EC5B0E);
+}
+
+.flow-fold__stage canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: grab;
+    touch-action: pan-y;
+    transition: opacity 0.4s var(--ease-io);
+}
+
+.flow-fold__stage[data-held] canvas { cursor: grabbing; }
+.flow-fold[data-ready] .flow-fold__stage canvas { opacity: 1; }
+
+.flow-fold__still {
+    position: absolute;
+    inset: 9% 0;
+    width: auto;
+    height: 82%;
+    margin-inline: auto;
+    box-shadow: 0 1.5rem 2.5rem -1rem rgba(92, 28, 0, 0.5);
+    transition: opacity 0.2s 0.2s;
+}
+
+.flow-fold[data-ready] .flow-fold__still { opacity: 0; }
+
+.flow-fold__bar { display: flex; align-items: center; justify-content: center; gap: 0.75rem; }
+.flow-fold__bar p { min-width: 13rem; text-align: center; font-size: var(--t-small); color: var(--ink); }
+
+.flow-fold__bar button {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid var(--rule-2);
+    border-radius: 50%;
+    color: var(--ink);
+    transition: background-color var(--t-fast) var(--ease-io), color var(--t-fast) var(--ease-io), opacity var(--t-fast) var(--ease-io);
+}
+
+.flow-fold__bar button:disabled { opacity: 0.35; cursor: default; }
+.flow-fold__bar button:active:not(:disabled) { transform: scale(0.95); }
+.flow-fold__bar svg { width: 1rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+@media (hover: hover) {
+    .flow-fold__bar button:hover:not(:disabled) { background: var(--ink); color: var(--paper); }
+}
+
+.flow-pages {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(1rem, 2vw, 1.75rem);
+    margin-top: clamp(1.25rem, 3vw, 2.25rem);
+}
+
+.flow-pages .frame__media { outline: 1px solid var(--rule); }
+.flow-pages figcaption,
+.case-expo figcaption { margin-top: 0.75rem; font-size: var(--t-small); line-height: 1.5; text-align: center; color: var(--ink-2); }
+.flow-pages figcaption .num { margin-right: 0.35em; color: var(--ink-3); }
+
+@media (min-width: 48rem) {
+    .flow-pages { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+@media (max-width: 47.99rem) {
+    .flow-fold__stage { aspect-ratio: 1.12; }
+}
+
+/* --- One idea, two drawings --- */
+
+.flow-twice { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 3rem); }
+.flow-twice__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(1rem, 5vw, 2.5rem); justify-items: center; }
+
+/* On a phone the pairs run down the page, each with its name under it. */
+.flow-twice__row { display: contents; }
+.flow-twice__where { grid-row: 1; margin-bottom: 1.25rem; font-size: var(--t-small); font-weight: 500; color: var(--ink); }
+.flow-twice__row--names > :first-child { display: none; }
+.flow-twice__name { grid-area: calc(var(--i) * 2 + 3) / 1 / auto / -1; margin-block: 0.5rem 1.75rem; font-size: var(--t-small); color: var(--ink-2); }
+
+.flow-twice__icon {
+    grid-row: calc(var(--i) * 2 + 2);
+    width: min(100%, 8.5rem);
+    aspect-ratio: 1;
+    background-position: calc(var(--i) * 25%) 0;
+    background-size: 500% 100%;
+}
+
+.flow-twice__icon--banner { background-image: url('/assets/images/projects/flowid-collateral/icons-banner.webp'); }
+.flow-twice__icon--brochure { background-image: url('/assets/images/projects/flowid-collateral/icons-brochure.webp'); background-size: 500% 100%; }
+
+@media (min-width: 48rem) {
+    .flow-twice__grid { grid-template-columns: 6.5rem repeat(5, minmax(0, 1fr)); gap: clamp(1rem, 2.5vw, 2rem) clamp(0.75rem, 2vw, 1.75rem); align-items: center; }
+    .flow-twice__where, .flow-twice__icon, .flow-twice__name { grid-area: auto; margin: 0; }
+    .flow-twice__where { justify-self: start; text-align: left; }
+    .flow-twice__row--names > :first-child { display: block; }
+}

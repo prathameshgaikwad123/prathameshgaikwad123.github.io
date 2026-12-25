@@ -163,17 +163,18 @@ export const projects = [
         caseCategory: 'Brochure & Banner Design',
         caseCover: false,
         lead:
-            'Created brochures and banners aligned with the company\u2019s branding and ' +
-            'communication requirements.',
+            'A two-metre exhibition banner and a four-page brochure for FLOWID, a Dutch ' +
+            'maker of flow reactors. One has to work from across a hall, the other in the hand.',
         facts: [
             ['Client', 'FLOWID'],
             ['Location', 'Netherlands'],
-            ['Deliverables', 'Exhibition banner \u00b7 Four-page brochure'],
-            ['Banner size', '2 m \u00d7 2.5 m'],
+            ['Deliverables', 'Exhibition banner, 2 m \u00d7 2.5 m \u00b7 Four-page A4 brochure'],
+            ['Shown at', 'Flow Chemistry India 2026, Hyderabad'],
+            ['Published on', { links: [{ text: 'flowid.nl', href: 'https://www.flowid.nl/' }] }],
         ],
-        /* The banner and pages 2 and 3 are kept here, not on Cloudinary: they are
-           the same artwork with four slips in the text put right. `widths` are the
-           sizes on disk, as <src>-<width>.webp. */
+        /* The artwork is kept here, not on Cloudinary: the banner and pages 2 and 3
+           have four slips in the text put right, and the two scenes draw from these
+           files. `widths` are the sizes on disk, as <src>-<width>.webp. */
         banner: {
             src: img('flowid-collateral', 'banner'),
             widths: [800, 1280, 2133],
@@ -187,27 +188,30 @@ export const projects = [
                 src: cdn('v1790315145/Booth_3_icvngf.jpg'),
                 w: 1363,
                 h: 1200,
-                alt: 'The printed FLOWID banner standing on the stand at the expo.',
+                alt: 'The FLOWID stand: a man in a dark jacket beside the lit banner, with a small SpinPro reactor and its control cabinet on the table.',
+                caption: 'The banner behind a SpinPro reactor and its drive cabinet.',
             },
             {
                 src: cdn('v1790315145/Booth_1_y6hnrz.jpg'),
                 w: 1143,
                 h: 1191,
-                alt: 'The FLOWID stand at the expo, with the banner in place.',
+                alt: 'Two men standing either side of the lit FLOWID banner, with brochures, pens and the G3 sign on the table in front.',
+                caption: 'Stand G3, with the brochure on the table.',
             },
             {
                 src: cdn('v1790315145/Booth_2_mapxic.jpg'),
                 w: 780,
                 h: 909,
-                alt: 'Another view of the FLOWID banner on the expo floor.',
+                alt: 'A man setting up the reactor on the FLOWID table before the show, with the banner already lit behind him.',
+                caption: 'Setting up, with the banner already lit.',
             },
         ],
         /* Four A4 pages of one brochure, first to last. */
         brochure: [
-            { src: cdn('v1790315381/flowfn_conv_0_a5k3ew.png'), w: 2480, h: 3508 },
+            { src: img('flowid-collateral', 'brochure-1'), widths: [800, 1280, 1810], w: 2480, h: 3508 },
             { src: img('flowid-collateral', 'brochure-2'), widths: [800, 1280, 1810], w: 2480, h: 3508 },
             { src: img('flowid-collateral', 'brochure-3'), widths: [800, 1280, 1810], w: 2480, h: 3508 },
-            { src: cdn('v1790315398/flowfn_conv_3_rmqhko.png'), w: 2480, h: 3508 },
+            { src: img('flowid-collateral', 'brochure-4'), widths: [800, 1280, 1810], w: 2480, h: 3508 },
         ],
 
         next: {

@@ -22,7 +22,7 @@ No keys or accounts needed. The visitor counter in the footer simply stays hidde
 | **React + Vite** | The pages. Each one is its own HTML document, not a single-page app |
 | **One stylesheet** | Plain CSS, about 5,000 lines. No UI kit |
 | **GSAP** | Scroll animation, the menu and the loading screen |
-| **WebGL, no library** | The glass carousel (`src/carousel/`), the brick wall (`src/wall/`) and the cake (`src/amanoya/`) |
+| **WebGL, no library** | The glass carousel (`src/carousel/`), the brick wall (`src/wall/`), the cake (`src/amanoya/`), and the banner and brochure (`src/flowid/`) |
 | **Matter.js** | Coins behaving like coins |
 | **Three.js** | Coin Arch, and only Coin Arch |
 | **Upstash Redis** | Two numbers in the footer |
@@ -34,7 +34,7 @@ The heavy parts load only when they're needed: the wall when you first open the 
 1. **The page works without the show.** Every page is written to real HTML at build time (`scripts/prerender.js`), so it reads fine with JavaScript off.
 2. **CSS owns the resting state.** An animation may only move something away from where the stylesheet put it, and back again.
 3. **Less motion means less motion.** Ask your device for reduced motion and there's no loading screen and no scroll animation.
-4. **Scroll animation is for wide screens.** Below 62rem it isn't even downloaded. The one condition lives in `src/animations/core.js`.
+4. **Scroll animation is for wide screens.** Below 62rem it isn't even downloaded. The one condition lives in `src/animations/core.js`. The exception is the walk on the FLOWID page, which is the content rather than an effect.
 5. **One effect, one file.** They're all in `src/animations/`, and each cleans up after itself.
 
 ## Where things live
@@ -51,6 +51,7 @@ The heavy parts load only when they're needed: the wall when you first open the 
 | `src/preloader/` | The loading screen, which is also Coin Jar |
 | `src/books/` | *Books I've read*: a custom element with its own styles, its drawings and the printable bookmark |
 | `src/amanoya/` | The cake you can bake, on the Amanoya page. Its layers come from `scripts/cake-layers.py` |
+| `src/flowid/` | The FLOWID page's two scenes: a lit banner you walk up to by scrolling (`walk.js`) and a brochure you open by hand (`fold.js`). What each distance says is in `src/data/flowid.js` |
 | `src/arch/`, `src/gravity/` | Coin Arch and Gravity Jar |
 | `src/styles/style.css` | The design system: type, colour, grid, everything |
 | `api/presence.js` | The only code that runs on a server |

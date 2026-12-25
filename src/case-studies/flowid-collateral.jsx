@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Zoomable } from '../components/Lightbox.jsx';
 import { cld, responsive } from '../data/cloudinary.js';
+import { PAGES, REASONS, STOPS, VIEWS } from '../data/flowid.js';
 
 const BODY = '(min-width: 92rem) 1072px, (min-width: 62rem) 74vw, 92vw';
-const HALF = '(min-width: 92rem) 536px, (min-width: 62rem) 37vw, (min-width: 48rem) 46vw, 92vw';
+const QUARTER = '(min-width: 92rem) 250px, (min-width: 62rem) 17vw, (min-width: 48rem) 22vw, 46vw';
 
 const onDisk = (plate, w) => `${plate.src}-${w}.webp`;
 
@@ -14,8 +15,6 @@ const zoomOf = (plate) => (plate.widths
 const picture = (plate, sizes) => (plate.widths
     ? { src: onDisk(plate, plate.widths[0]), srcSet: plate.widths.map((w) => `${onDisk(plate, w)} ${w}w`).join(', '), sizes }
     : responsive(plate.src, sizes));
-
-const pad = (n) => String(n).padStart(2, '0');
 
 function Plate({ plate, sizes, alt, eager, onZoom }) {
     return (
@@ -100,6 +99,7 @@ function Expo({ photos, onZoom }) {
             items.push(
                 <figure className="frame" style={{ '--ar': ratios[i].toFixed(4) }} key={photo.src}>
                     <Plate plate={photo} sizes={BODY} alt={photo.alt} onZoom={onZoom} />
+                    {photo.caption ? <figcaption>{photo.caption}</figcaption> : null}
                 </figure>,
             );
         });
@@ -112,53 +112,225 @@ function Expo({ photos, onZoom }) {
     );
 }
 
+/* Mounts a scene as its element comes near, and takes it down again. */
+function useScene(ref, load, options) {
+    const scene = useRef(null);
+    const [ready, setReady] = useState(false);
+    const [flat, setFlat] = useState(false);
+
+    useEffect(() => {
+        const el = ref.current;
+        if (!el || typeof IntersectionObserver !== 'function') return undefined;
+        let gone = false;
+
+        const near = new IntersectionObserver(([entry]) => {
+            if (!entry.isIntersecting) return;
+            near.disconnect();
+            load()
+                .then((mount) => mount(el, { ...options, onLost: () => { scene.current = null; setReady(false); setFlat(true); } }))
+                .then((made) => {
+                    if (!made) { setFlat(true); return; }
+                    if (gone) { made.destroy(); return; }
+                    scene.current = made;
+                    setReady(true);
+                })
+                .catch(() => setFlat(true));
+        }, { rootMargin: '600px 0px' });
+        near.observe(el);
+
+        return () => {
+            gone = true;
+            near.disconnect();
+            if (scene.current) scene.current.destroy();
+            scene.current = null;
+        };
+        /* The options are setters and refs, so they never change. */
+    }, []);
+
+    return [ready, scene, flat];
+}
+
+/* ---------- The banner, walked up to ---------- */
+
+/* The section is taller than the screen and its stage is held still, so the
+   page's own scroll is the walk. With reduced motion, or without scripts, it is
+   the banner and the four notes, one under another. */
+export function Opening({ project }) {
+    const root = useRef(null);
+    const metres = useRef(null);
+    const line = useRef(null);
+    const [at, setAt] = useState(0);
+    const [ready, , flat] = useScene(root, () => (
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+            ? Promise.reject(new Error('still'))
+            : import('../flowid/walk.js').then((m) => m.mountWalk)
+    ), {
+        onAt: setAt,
+        onFar: (far, along) => {
+            if (metres.current) metres.current.textContent = far.toFixed(1);
+            if (line.current) line.current.style.setProperty('--along', along.toFixed(4));
+        },
+    });
+    const { banner } = project;
+
+    const walkTo = (i) => {
+        const el = root.current;
+        const room = el.offsetHeight - window.innerHeight;
+        window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY + room * (i / (STOPS.length - 1)), behavior: 'smooth' });
+    };
+
+    return (
+        <section className="flow-walk" aria-labelledby="flow-walk" ref={root} data-ready={ready ? '' : undefined} data-flat={flat ? '' : undefined}>
+            <div className="flow-walk__stage">
+                <canvas aria-hidden="true" />
+                <img
+                    className="flow-walk__still"
+                    {...picture(banner, '(min-width: 48rem) 30vw, 60vw')}
+                    alt={banner.alt}
+                    width={String(banner.w)}
+                    height={String(banner.h)}
+                    decoding="async"
+                />
+
+                <div className="flow-walk__side">
+                    <h2 className="flow-walk__head" id="flow-walk">Walk up to the banner</h2>
+                    <p className="flow-walk__far num" aria-hidden="true">
+                        <span ref={metres}>9.0</span>
+                        <small>metres away</small>
+                    </p>
+                    <ol className="flow-walk__says">
+                        {STOPS.map((s, i) => (
+                            <li key={s.far} data-at={i === at ? '' : undefined}>
+                                <h3><span className="flow-walk__mark">{s.far} m </span>{s.name}</h3>
+                                <p>{s.text}</p>
+                            </li>
+                        ))}
+                    </ol>
+                    <div className="flow-walk__stops" role="group" aria-label="Distance from the banner" ref={line}>
+                        {STOPS.map((s, i) => (
+                            <button type="button" key={s.far} aria-pressed={i === at} aria-label={`${s.far} metres`} onClick={() => walkTo(i)}>
+                                {s.far} m
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            </div>
+        </section>
+    );
+}
+
+/* ---------- The brochure, opened by hand ---------- */
+
+function Brochure({ pages, onZoom }) {
+    const stage = useRef(null);
+    const [at, setAt] = useState(0);
+    const [ready, scene] = useScene(stage, () => import('../flowid/fold.js').then((m) => m.mountFold), { onAt: setAt });
+    const go = (n) => scene.current && scene.current.go(n);
+
+    return (
+        <div className="flow-fold" data-ready={ready ? '' : undefined}>
+            <div className="flow-fold__stage" ref={stage}>
+                <img
+                    className="flow-fold__still"
+                    src={onDisk(pages[0], 800)}
+                    alt=""
+                    width="800"
+                    height="1132"
+                    loading="lazy"
+                    decoding="async"
+                />
+                <canvas aria-hidden="true" />
+            </div>
+
+            <div className="flow-fold__bar">
+                <button type="button" disabled={!ready || at === 0} onClick={() => go(at - 1)} aria-label="Turn back">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H3M7 4L3 8l4 4" /></svg>
+                </button>
+                <p aria-live="polite">{ready ? VIEWS[at] : '\u00A0'}</p>
+                <button type="button" disabled={!ready || at === 2} onClick={() => go(at + 1)} aria-label="Turn the page">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
+                </button>
+            </div>
+
+            <ol className="flow-pages">
+                {pages.map((page, i) => (
+                    <li key={page.src}>
+                        <figure className="frame">
+                            <Plate plate={page} sizes={QUARTER} alt={PAGES[i].alt} onZoom={onZoom} />
+                            <figcaption>
+                                <span className="num">{i + 1}</span> {PAGES[i].name}
+                            </figcaption>
+                        </figure>
+                    </li>
+                ))}
+            </ol>
+        </div>
+    );
+}
+
+/* ---------- One idea, two drawings ---------- */
+
+function Reasons() {
+    return (
+        <div className="flow-twice">
+            <p className="case-block__note">
+                The banner and the brochure give the same five reasons to choose SpinPro, but they are
+                read from different distances. The banner has solid, coloured icons that hold up from
+                across a table. In the brochure, held in the hand, the same ideas become thin lines in
+                one colour.
+            </p>
+            <div className="flow-twice__grid" role="table" aria-label="The five icons on the banner and in the brochure">
+                {[['On the banner', 'banner'], ['In the brochure', 'brochure']].map(([name, file]) => (
+                    <div className="flow-twice__row" role="row" key={file}>
+                        <span className="flow-twice__where" role="rowheader">{name}</span>
+                        {REASONS.map((r, i) => (
+                            <span
+                                className={`flow-twice__icon flow-twice__icon--${file}`}
+                                style={{ '--i': i }}
+                                role="cell"
+                                aria-label={r}
+                                key={r}
+                            />
+                        ))}
+                    </div>
+                ))}
+                <div className="flow-twice__row flow-twice__row--names" aria-hidden="true">
+                    <span />
+                    {REASONS.map((r, i) => <span className="flow-twice__name" style={{ '--i': i }} key={r}>{r}</span>)}
+                </div>
+            </div>
+        </div>
+    );
+}
+
 export default function blocks(project, onZoom) {
     const { banner, expo, brochure } = project;
 
     return [
         {
-            key: 'banner',
-            label: 'Banner Design',
-            wide: true,
-            body: (
-                /* The first picture on the page, so it is not lazy. */
-                <figure className="frame case-plate">
-                    <Plate plate={banner} sizes={BODY} alt={banner.alt} eager onZoom={onZoom} />
-                </figure>
-            ),
-        },
-        {
             key: 'expo',
             label: 'At the Expo',
             wide: true,
-            body: <Expo photos={expo} onZoom={onZoom} />,
-        },
-        {
-            key: 'brochure',
-            label: 'The Brochure',
-            wide: true,
             body: (
                 <>
-                    <p className="case-block__note">{`${brochure.length} pages`}</p>
-
-                    <ol className="case-pages">
-                        {brochure.map((page, i) => (
-                            <li key={page.src}>
-                                <figure className="frame">
-                                    <Plate
-                                        plate={page}
-                                        sizes={HALF}
-                                        alt={`FLOWID brochure, page ${i + 1} of ${brochure.length}.`}
-                                        onZoom={onZoom}
-                                    />
-                                    <figcaption className="case-pages__no num" aria-hidden="true">
-                                        {pad(i + 1)}
-                                    </figcaption>
-                                </figure>
-                            </li>
-                        ))}
-                    </ol>
+                    <p className="case-block__note">
+                        FLOWID was a Gold Sponsor of Flow Chemistry India 2026, held in Hyderabad on
+                        10 and 11 September. This is its stand, G3, with the banner lit from behind.
+                    </p>
+                    <Expo photos={expo} onZoom={onZoom} />
                 </>
+            ),
+        },
+        { key: 'brochure', label: 'The Brochure', wide: true, body: <Brochure pages={brochure} onZoom={onZoom} /> },
+        { key: 'reasons', label: 'Five Reasons, Drawn Twice', wide: true, body: <Reasons /> },
+        {
+            key: 'banner',
+            label: 'The Whole Banner',
+            wide: true,
+            body: (
+                <figure className="frame case-plate">
+                    <Plate plate={banner} sizes={BODY} alt={banner.alt} onZoom={onZoom} />
+                </figure>
             ),
         },
     ];
