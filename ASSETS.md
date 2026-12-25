@@ -67,8 +67,11 @@ rest are covers only, and gain a page if and when they gain a case study.
 | `public/assets/images/projects/voepl/banner-*.webp` | 900, 1600 and 2560 wide | — | The product range banner |
 | `public/assets/voepl-og.jpg` | 1200 × 630 | — | The VOEPL page's social card |
 | `public/assets/images/projects/gem-opalus-identity/cover.*` | 1600 × 1000 | 16:10 | Not used while `cover` on the record points at Cloudinary |
-| `public/assets/images/projects/gem-opalus-identity/brand-NN.webp` | 2000 × 1413 | A4 landscape | Case study. Pages of the brand identity PDF, rendered at 2000 px wide (NN is the page number in the PDF; pages 2 and 27 are not used). To update, re-render the PDF's pages to the same names |
-| `public/assets/images/projects/gem-opalus-identity/glance-*.webp` | ~1000 wide | Cropped | Case study. The four photographic tiles in the opening mosaic (ring, logo, packaging, Instagram phone), cropped from PDF pages 1, 5, 18 and 20. The palette tile is built in CSS |
+| `public/assets/images/projects/gem-opalus-identity/lockup.webp` | 1500 × 1251 | — | Case study. The symbol and the wordmark, cut out, with the gold of the leaf on PDF page 23. The stone is set in it by its place in the picture (`FACET` in `src/opalus/scene.js`) |
+| `public/assets/images/projects/gem-opalus-identity/cert-cover.webp`, `cert-inside.webp` | 900 wide | — | Case study. The two sides of the certificate of authenticity, from PDF page 19; the page writes on its lines |
+| `public/assets/images/projects/gem-opalus-identity/signet.webp`, `use-hand.webp`, `use-sign.webp` | 1308, 896 and 1568 wide | — | Case study. The signet ring, the citrine ring on a hand and the shop sign, from PDF pages 25, 16 and 26 |
+| `src/fonts/aboreto-*.woff2`, `cormorant-garamond-*.woff2` | latin | — | The Gem Opalus page only. The brand's own typefaces, SIL OFL 1.1, from Fontsource |
+| `public/assets/gem-opalus-og.jpg` | 1200 × 630 | — | The Gem Opalus page's social card |
 | `public/assets/gem-opalus-brand-identity.pdf` | 27 pages, 12 MB | A4 landscape | Case study. The full guidelines, offered as a download in the facts and at the foot of the page |
 | `public/assets/images/projects/amanoya-mascot/cover.webp` | 1600 × 1000 | 16:10 | The project's cover, when `tile` is not set |
 | `public/assets/images/projects/amanoya-mascot/stickers/*.webp` | about 600 wide, transparent | — | Case study. Cut from the pose sheets (four poses to a sheet) with a white die-cut edge, so they need a coloured ground |
