@@ -4855,10 +4855,10 @@ html:has(> .coinjar-page) { overflow: hidden; scrollbar-gutter: auto; }     /* o
 }
 
 /* --- Cake to mountain --- */
-.fuji-parts { display: grid; gap: clamp(2rem, 4vw, 4rem); align-items: center; }
+.fuji-parts { --plum: #6B2C91; display: grid; gap: clamp(1.75rem, 4vw, 4rem); align-items: center; }
 
 .fuji-parts__figure { position: relative; width: min(100%, 35rem); margin-inline: auto; }
-.fuji-parts__figure img { width: 100%; }
+.fuji-parts__figure img { width: 100%; transform-origin: 50% 92%; }
 
 .fuji-parts__pin,
 .fuji-parts__no {
@@ -4867,7 +4867,7 @@ html:has(> .coinjar-page) { overflow: hidden; scrollbar-gutter: auto; }     /* o
     width: 1.75rem;
     height: 1.75rem;
     border-radius: 50%;
-    background: #6B2C91;
+    background: var(--plum);
     color: #fff;
     font-size: var(--t-meta);
     font-weight: 600;
@@ -4875,12 +4875,119 @@ html:has(> .coinjar-page) { overflow: hidden; scrollbar-gutter: auto; }     /* o
 }
 
 .fuji-parts__pin { position: absolute; transform: translate(-50%, -50%); box-shadow: 0 0 0 3px #fff; }
-.fuji-parts__no { grid-row: span 2; }
 
-.fuji-parts__list { display: grid; gap: 1.5rem; width: min(100%, 26rem); margin-inline: auto; }
-.fuji-parts__list li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 1rem; row-gap: 0.25rem; text-align: left; }
+/* The pin as a button: a plus that turns into a cross. */
+button.fuji-parts__pin {
+    width: 2.25rem;
+    height: 2.25rem;
+    cursor: pointer;
+    transition: scale 0.3s var(--ease), background-color var(--t-fast), color var(--t-fast);
+}
+/* A thumb-sized target round it. */
+button.fuji-parts__pin::before { content: ''; position: absolute; inset: -0.375rem; border-radius: 50%; }
+.fuji-parts__pin svg {
+    width: 0.8125rem;
+    height: 0.8125rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    transition: rotate 0.45s var(--ease);
+}
+.fuji-parts__pin[data-hot] { scale: 1.14; }
+.fuji-parts__pin[aria-expanded="true"] { scale: 1.14; background: #FFCF66; color: #3B1452; }
+.fuji-parts__pin[aria-expanded="true"] svg { rotate: 135deg; }
+
+/* The list and the card share a cell, so opening one moves nothing. The card
+   waits outside the right-hand edge, and is clipped there. */
+.fuji-parts__side { display: grid; align-items: center; overflow: clip; width: min(100%, 27rem); margin-inline: auto; scroll-margin-bottom: 1rem; }
+.fuji-parts__side > * { grid-area: 1 / 1; min-width: 0; }
+
+.fuji-parts__list { display: grid; gap: 1.5rem; transition: opacity 0.3s var(--ease-io), transform 0.6s var(--ease); }
+.fuji-parts__list li { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 1rem; row-gap: 0.25rem; text-align: left; }
 .fuji-parts__list :is(h3, p) { text-align: left; }
 .fuji-parts__list p { font-size: var(--t-small); line-height: 1.55; }
+.fuji-parts__no { grid-row: span 2; transition: scale 0.3s var(--ease); }
+.fuji-parts__list li[data-hot] .fuji-parts__no { scale: 1.14; }
+.fuji-parts__list h3 button { color: inherit; font: inherit; letter-spacing: inherit; text-align: left; cursor: pointer; transition: color var(--t-fast); }
+.fuji-parts__list h3 button::after { content: ''; position: absolute; inset: -0.625rem 0; }
+.fuji-parts__list h3 button:focus-visible { outline: none; }
+.fuji-parts__list h3 button:focus-visible::after { outline: 2px solid var(--plum); }
+.fuji-parts__list li[data-hot] h3 button { color: var(--plum); }
+
+.fuji-parts__side[data-open] .fuji-parts__list { opacity: 0; transform: translateX(-1.5rem); }
+
+.fuji-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 1.5rem;
+    border-radius: 1.25rem;
+    background: var(--ground);
+    color: #2A1038;
+    visibility: hidden;
+    transform: translateX(102%);
+    touch-action: pan-y;
+    transition: transform 0.6s var(--ease), background-color 0.5s var(--ease-io), visibility 0s 0.6s;
+}
+.fuji-card:focus { outline: none; }
+.fuji-parts__side[data-open] .fuji-card { visibility: visible; transform: none; transition-delay: 0s; }
+
+.fuji-card__pages { display: grid; }
+
+.fuji-card__page { grid-area: 1 / 1; min-width: 0; transition: opacity 0.35s var(--ease-io), transform 0.6s var(--ease), visibility 0s; }
+.fuji-card__page:not([data-at="here"]) { opacity: 0; visibility: hidden; transition-delay: 0s, 0s, 0.35s; }
+.fuji-card__page[data-at="before"] { transform: translateX(-2.5rem); }
+.fuji-card__page[data-at="after"] { transform: translateX(2.5rem); }
+
+.fuji-card__page :is(h3, p) { text-align: left; }
+.fuji-card__page h3 { color: inherit; }
+.fuji-card__page p { margin-top: 0.25rem; font-size: var(--t-small); line-height: 1.55; color: inherit; }
+
+.fuji-card__art { display: grid; place-items: center; height: clamp(11rem, 24vw, 13.5rem); margin-bottom: 1rem; }
+.fuji-card__art img { width: auto; height: 100%; max-width: 100%; min-height: 0; object-fit: contain; }
+.fuji-card__art--faces { grid-template-columns: repeat(3, auto); grid-template-rows: repeat(2, minmax(0, 1fr)); justify-content: center; gap: 0.5rem 1rem; padding-block: 0.5rem; }
+
+/* Clear of the close button, where the card is narrow. */
+@media (max-width: 26rem) { .fuji-card__art--faces { column-gap: 0.625rem; padding-right: 2.25rem; } }
+
+.fuji-card__bar { display: flex; align-items: center; gap: 0.5rem; margin-top: 1rem; }
+.fuji-card__dots { display: flex; margin-right: auto; margin-left: -0.5rem; }
+.fuji-card__dots button { display: grid; place-items: center; width: 1.5rem; height: 2.75rem; cursor: pointer; }
+.fuji-card__dots button::before { content: ''; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: currentColor; opacity: 0.28; transition: opacity var(--t-fast), scale 0.3s var(--ease); }
+.fuji-card__dots button:hover::before { opacity: 0.6; }
+.fuji-card__dots button[aria-current]::before { opacity: 1; scale: 1.25; }
+
+.fuji-card__btn { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: rgba(255, 255, 255, 0.6); color: inherit; cursor: pointer; transition: background-color var(--t-fast); }
+.fuji-card__btn:hover { background: #fff; }
+.fuji-card__btn svg { width: 1.0625rem; height: 1.0625rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.fuji-card__close { position: absolute; top: 0.75rem; right: 0.75rem; }
+.fuji-card button:focus-visible { outline: 2px solid #2A1038; outline-offset: 2px; }
+
+@media (prefers-reduced-motion: no-preference) {
+    .fuji-parts__side[data-open] .fuji-card__page[data-at="here"] .fuji-card__art img { animation: fuji-pop 0.55s calc(var(--n, 0) * 45ms) var(--ease) backwards; }
+
+    /* A ring now and then, one pin after another, until a card is open. */
+    .fuji-parts:not(:has([data-open])) button.fuji-parts__pin::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        border: 2px solid var(--plum);
+        opacity: 0;
+        pointer-events: none;
+        animation: fuji-ring 4s calc(var(--i) * 0.5s) ease-out infinite;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fuji-parts__list, .fuji-card, .fuji-card__page, .fuji-parts__pin svg { transition: none !important; }
+}
+
+@keyframes fuji-ring {
+    0%        { opacity: 0.7; transform: scale(1); }
+    30%, 100% { opacity: 0; transform: scale(1.9); }
+}
 
 @media (min-width: 62rem) {
     .fuji-parts { grid-template-columns: 1.3fr 1fr; }
@@ -5120,7 +5227,7 @@ body:lang(ja) {
 :lang(ja) :is(.breadcrumb, .case-hero__cat, .case-facts__key, .case-block__label) { font-size: var(--t-meta); letter-spacing: 0.04em; }
 
 :lang(ja) .fuji-stage__say { font-size: clamp(1.25rem, 2.2vw, 2rem); line-height: 1.5; }
-:lang(ja) .fuji-parts__list p { line-height: 1.8; }
+:lang(ja) :is(.fuji-parts__list, .fuji-card__page) p { line-height: 1.8; }
 :lang(ja) .fuji-chat__line p { line-height: 1.6; }
 
 /* The occasion runs down the right of each season, opposite its kanji. */

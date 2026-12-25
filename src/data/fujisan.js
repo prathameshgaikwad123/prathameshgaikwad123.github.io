@@ -18,12 +18,14 @@ export const MOODS = [
     { file: 'asleep', name: 'Asleep', say: 'Five more minutes.', w: 554, h: 409 },
 ];
 
-/* `x` and `y` place the numbered pin on the picture. */
+/* `x` and `y` place the pin on the picture. `ground` is the colour of the part's
+   card, and `art` the sticker on it: file, width, height. The face shows several
+   moods instead, from the emoji set. */
 export const PARTS = [
-    { name: 'Icing sugar', text: 'Dusted over the top, where the snow sits.', x: '49%', y: '11%' },
-    { name: 'Baked crust', text: 'Dark brown at the peak, fading down the slopes.', x: '64%', y: '31%' },
-    { name: 'Soft sponge', text: 'The body of the mountain, crumb and all.', x: '78%', y: '72%' },
-    { name: 'A small face', text: 'Kept low and simple, so one change reads as a new mood.', x: '30%', y: '60%' },
+    { name: 'Icing sugar', text: 'Dusted over the top, where the snow sits.', x: '49%', y: '11%', ground: '#CFE4F4', art: ['icing-sugar', 502, 489] },
+    { name: 'Baked crust', text: 'Dark brown at the peak, fading down the slopes.', x: '64%', y: '31%', ground: '#F6D2B0', art: ['baker', 417, 418] },
+    { name: 'Soft sponge', text: 'The body of the mountain, crumb and all.', x: '78%', y: '72%', ground: '#FFE59A', art: ['cake', 496, 381] },
+    { name: 'A small face', text: 'Kept low and simple, so one change reads as a new mood.', x: '45%', y: '45%', ground: '#D9C6EA', faces: ['happy', 'angry', 'shocked', 'love', 'sleepy', 'crying'] },
 ];
 
 export const SEASONS = [
