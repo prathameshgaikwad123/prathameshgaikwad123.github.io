@@ -70,6 +70,7 @@ export default function MenuJar({ open }) {
         let off = false;
         let mine = null;
         let timer = 0;
+        let eye = null;
 
         const tell = (n, struck, total) => {
             if (struck) sawCoins(total);
@@ -96,11 +97,21 @@ export default function MenuJar({ open }) {
                 tell(Math.floor(spentHere() / 60000) % 60);
             });
         };
-        timer = setTimeout(start, OPENING);
+        /* on a phone held sideways the box is below the fold: the coin waits until it can be seen */
+        timer = setTimeout(() => {
+            if (typeof IntersectionObserver !== 'function') { start(); return; }
+            eye = new IntersectionObserver((seen) => {
+                if (!seen[seen.length - 1].isIntersecting) return;
+                eye.disconnect();
+                start();
+            }, { threshold: 0.45 });
+            eye.observe(box.current);
+        }, OPENING);
 
         return () => {
             off = true;
             clearTimeout(timer);
+            eye?.disconnect();
             box.current?.classList.remove('is-struck');
             if (!mine) return;
             mine.setJarSound(false);

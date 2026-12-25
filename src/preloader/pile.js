@@ -1,14 +1,14 @@
-/* Where sixty coins come to rest in the jar, in the order they fell: made once by
+/* Where sixty coins come to rest in the jar, from the floor up, the first ones in the middle: made once by
    running the same physics, so the jar in the menu can open with any number of
    coins already lying there.
    x, y, angle, how open its face is to the eye, row (0 front to 2 back), scale */
 export const PILE = [
+    [324.4, 415.4, 0.014, 0.62, 0, 1.477],
+    [370.3, 420.5, 0.012, 0.35, 2, 1.407],
+    [320.4, 420, 0.032, 0.35, 2, 1.464],
     [381.7, 419.3, 0.008, 0.42, 0, 1.341],
     [377.8, 421.4, 0.015, 0.3, 1, 1.423],
-    [370.3, 420.5, 0.012, 0.35, 2, 1.407],
-    [324.4, 415.4, 0.014, 0.62, 0, 1.477],
     [297.2, 403.3, -2.19, 0.48, 1, 1.471],
-    [320.4, 420, 0.032, 0.35, 2, 1.464],
     [405.6, 401, -0.014, 0.42, 0, 1.401],
     [342.7, 409, -0.469, 0.59, 1, 1.353],
     [321.4, 399.5, 0.059, 0.61, 2, 1.468],

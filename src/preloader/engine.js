@@ -132,7 +132,7 @@ function layout() {
   for (const c of [cv, cvfx]) { c.width = Math.round(CW * DPR); c.height = Math.round(H * DPR); c.style.left = CX0 + 'px'; c.style.width = CW + 'px'; c.style.height = H + 'px'; }
   OY = (portrait ? H * 0.72 : H * 0.6) - 335 * S;                                  // lower on a phone, so the coins have a long way to fall
   if (play) OY = H * (portrait ? .64 : .56) - 335 * S;
-  if (play && play.box) OY = H * .85 - FLOORY * S;                                 // in the menu's box the jar stands low, so its coin has a long way to fall
+  if (play && play.box) OY = H * (W < 260 ? .76 : H > 300 ? .81 : .85) - FLOORY * S;                                 // in the menu's box the jar stands low, so its coin has a long way to fall
   fine = play && play.box ? Math.max(1, .5 / S) : 1;
   for (const el of jarParts) Object.assign(el.style, { left: OX + 'px', top: OY + 'px', width: SW * S + 'px', height: SH * S + 'px' });
   Object.assign(rimGlowEl.style, { left: OX + (CX - 98) * S + 'px', top: OY + (RIM - 20) * S + 'px', width: 196 * S + 'px', height: 44 * S + 'px' });
@@ -292,7 +292,7 @@ const settled = () => spawned >= N && simT - lastEnter > .5 && coins.every(c => 
 function drawFalling(c) {
   const cs = Math.cos(c.ph), ac = Math.abs(cs);
   const img = ac > .74 ? SPR.face : ac > .5 ? SPR.tilt : ac > .26 ? SPR.angle : SPR.edge; if (!img) return;
-  const hh = HC * c.sc, ww = img.width / img.height * hh;
+  const hh = HC * c.sc * (play && play.box ? NARROW : 1), ww = img.width / img.height * hh;      // in the menu it is the same size in the air as in the jar
   ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.rot); if (cs < 0) ctx.scale(-1, 1);
   ctx.drawImage(img, -ww / 2, -hh / 2, ww, hh); ctx.restore();
 }
@@ -399,7 +399,7 @@ function renderFx() {
     fx.beginPath(); fx.arc(0, 0, 1, 0, 6.283); fx.fill(); fx.restore();
   }
   for (const g0 of glints) {                                              // star-shaped glints on the gold; one that belongs to a coin moves with it
-    const at = g0.on && (g0.on.body ? g0.on.body.position : g0.on), gl = at ? { ...g0, x: at.x + g0.x, y: at.y + g0.y } : g0;
+    const at = g0.on && (g0.on.body ? { x: inX(g0.on.body.position.x), y: inY(g0.on.body.position.y) } : g0.on), gl = at ? { ...g0, x: at.x + g0.x, y: at.y + g0.y } : g0;
     const k = gl.t / gl.life, sc = (k < .3 ? k / .3 : 1 - (k - .3) / .7), a = sc, L = gl.size * sc * fine;
     if (L <= .2) continue;
     const rg = fx.createRadialGradient(gl.x, gl.y, 0, gl.x, gl.y, L * .55); rg.addColorStop(0, `rgba(255,250,225,${.85 * a})`); rg.addColorStop(1, 'rgba(255,215,120,0)');
@@ -443,8 +443,8 @@ function render() {
     ctx.beginPath(); ctx.arc(p.x, p.y, p.r * fine, 0, 6.283); ctx.fill();
   }
   if (play && play.wave < 1) {                                       // the landing runs out over the floor
-    const k = 1 - Math.pow(1 - play.wave, 3), a = Math.pow(1 - play.wave, 1.6), rx = lerp(70, 330 * fine, k);
-    for (const [w, col] of [[7, `rgba(80,150,255,${.22 * a})`], [1.6, `rgba(255,224,150,${.85 * a})`]]) { ctx.strokeStyle = col; ctx.lineWidth = w * fine; ctx.beginPath(); ctx.ellipse(CX, FLOORY + 8, rx, rx * .1, 0, 0, 6.283); ctx.stroke(); }
+    const k = 1 - Math.pow(1 - play.wave, 3), a = Math.pow(1 - play.wave, 1.6), rx = lerp(70, 330, k);
+    for (const [w, col] of [[7, `rgba(80,150,255,${.22 * a})`], [1.6, `rgba(255,224,150,${.85 * a})`]]) { ctx.strokeStyle = col; ctx.lineWidth = w * fine; ctx.beginPath(); ctx.ellipse(CX, FLOORY + 4, rx, rx * .075, 0, 0, Math.PI); ctx.stroke(); }      // only the near half: it runs out in front of the jar, not across it
   }
   for (const r of ripples) {                                         // blue ring as a coin enters the jar
     if (r.t < 0) continue;
@@ -675,9 +675,9 @@ const minutes = () => Math.floor(cb.spent() / MINUTE);
 /* ── its coins are the intro's own, and so is the glass: they are drawn between the back of the jar and its front,
    whose bright sides, lip and thick foot pass over them. That is what puts them inside. The pile is drawn a little
    narrower than the glass and standing on the inside of its foot. */
-const NARROW = .9, FOOT = 19;
-const inX = (x) => CX + (x - CX) * NARROW, inY = (y) => FLOORY - FOOT + (y - FLOORY) * NARROW;
-const shade = (y, lane) => clamp(Math.round((.72 + .28 * (FLOORY - y) / 90 - .72) / .28 * 3) + 1 - lane, 0, 3);       // the intro's own: deeper is darker, and so is further back
+const NARROW = .9, FOOT = 27;
+const inX = (x) => CX + (x - CX) * NARROW, inY = (y) => FLOORY - FOOT + (y - FLOORY) * .85;
+const shade = (y, lane) => coins.length < 12 ? 3 : clamp(Math.round((.72 + .28 * (FLOORY - y) / 90 - .72) / .28 * 3) + 1 - lane, 0, 3);       // the intro's own: deeper is darker, and so is further back
 const facing = (rest) => rest * .95 + .22;       // they lie more open to the eye than they are thick to each other, as in the intro: gold faces first, edges second
 function photo(set, open) { return open > .66 ? set.face : open > .32 ? set.tilt : open > .17 ? set.angle : set.edge; }
 function drawBoxCoin(c) {
@@ -790,7 +790,7 @@ function strike() {
   const x = inX(c.body.position.x), y = inY(c.body.position.y);
   c.tip = 1.6;
   play.bloom = 1; rimGlow = 1; pulseV = 1;
-  glints.push({ x, y: y - 6, t: 0, life: .45, size: 30 });
+  glints.push({ on: c, x: 0, y: -5, t: 0, life: .45, size: 30 });
   play.wave = 0; play.plan = null;
   for (let i = 0; i < (lowFx ? 10 : 22); i++) sparks.push({ x: x + rand(-10, 10), y: y - 6, vx: rand(-130, 130), vy: rand(-330, -90), life: 0, max: rand(.35, .8), r: rand(.8, 2), blue: Math.random() < .35 });
   SFX.tink(1, x, true); c.hit = true; c.lastTink = simT;
@@ -836,9 +836,9 @@ export function tossCoin() {
 function drawHero({ coin: c }) {
   if (c.state !== 'hero') return;
   ctx.globalCompositeOperation = 'lighter';
-  const speed = Math.hypot(c.vx || 0, c.vy || 0), fast = clamp(speed / 900, 0, 1), g = 38 * fine, b = 38 * fine;
+  const speed = Math.hypot(c.vx || 0, c.vy || 0), fast = clamp(speed / 900, 0, 1), g = 34 * Math.min(fine, 1.3), b = 36 * Math.min(fine, 1.25);
   ctx.globalAlpha = .75 * (1 - .6 * fast); ctx.drawImage(goldGlow, c.x - g, c.y - g, g * 2, g * 2);
-  ctx.globalAlpha = fast; for (let i = 0; i < 2; i++) ctx.drawImage(coinGlow, c.x - b, c.y - b, b * 2, b * 2);
+  ctx.globalAlpha = fast; ctx.drawImage(coinGlow, c.x - b, c.y - b, b * 2, b * 2);
   if (speed > 120) {                                                // the intro's blue light trail, along the way it came
     const len = clamp(speed * .17, 20, 230) * (c.vy < 0 ? .35 : 1), w = 12 * Math.min(fine, 1.7);
     ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(-Math.atan2(c.vx, c.vy));
