@@ -1301,62 +1301,104 @@ html.nav-live .menu-btn[aria-expanded="true"] .menu-btn__bar:last-child  { top: 
     background: var(--signal);
 }
 
-/* The coin jar of the intro, in the room between the links and the rule. */
+/* The clock made of the intro's coin jar, in the room between the links and the
+   rule. Its digits are the intro's own counter. */
 .menu__jar {
     position: relative;
     flex: 1 1 0;
-    min-height: 9rem;
+    min-height: 10rem;
     max-height: 26rem;
     /* Pulled up through some of the panel's own gap, towards the list. */
     margin-top: calc(1rem - clamp(1.5rem, 4vh, 2.5rem));
     border-radius: 1rem;
     overflow: hidden;
     isolation: isolate;         /* keeps the round corners while the panel slides */
+    container-type: size;
     background: #000;
+    color: #fff;
     -webkit-tap-highlight-color: transparent;
     -webkit-user-select: none;
     user-select: none;
 }
 
 .menu__jar-scene { position: absolute; inset: 0; }
+/* The coin hangs at the very top, where the intro's vignette is darkest: here
+   only the sides fall away. */
+/* and no sweep of light: over so small a jar it is a white flash */
+.menu__jar .pre__sweep { display: none; }
+.menu__jar .pre__vig { background: linear-gradient(90deg, #000, transparent 22%, transparent 78%, #000); }
 
-.menu__jar-still {
+.menu__jar-coins,
+.menu__jar-clock {
     position: absolute;
-    top: 0;
-    left: 50%;
-    width: auto;
-    height: 100%;
-    max-width: none;
-    transform: translateX(-50%);
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent);
-    mask-image: linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent);
-}
-
-.menu__jar-fill {
-    position: absolute;
-    right: 0.875rem;
-    bottom: 0.875rem;
+    bottom: clamp(0.75rem, 6cqh, 1.125rem);
     z-index: 2;
     margin: 0;
-    font-size: 1.75rem;
-    font-weight: 300;
-    line-height: 0.8;
-    letter-spacing: -0.04em;
-    font-variant-numeric: tabular-nums;
-    color: #fff;
     pointer-events: none;
 }
 
-.menu__jar-fill small {
-    margin-left: 0.15em;
-    font-size: 0.45em;
+.menu__jar-coins {
+    left: clamp(0.875rem, 5cqw, 1.25rem);
+    display: grid;
+    gap: 0.3125rem;
+    font-size: var(--t-micro);
+    line-height: 1;
+    text-align: left;
+    color: rgba(255, 255, 255, 0.62);
+    font-variant-numeric: tabular-nums;
+}
+.menu__jar-coins { transition: opacity 0.5s var(--ease); }
+.menu__jar-coins:has(b:empty) { opacity: 0; }
+.menu__jar-count { color: #fff; }
+.menu__jar-count b { font-weight: 500; }
+
+.menu__jar-clock {
+    right: clamp(0.875rem, 5cqw, 1.25rem);
+    display: flex;
+    font-size: clamp(1.625rem, min(17cqh, 12.5cqw), 3.25rem);
+    font-weight: 300;
+    line-height: 0.8;
+    letter-spacing: -0.05em;
+    font-variant-numeric: tabular-nums;
+}
+
+.menu__jar-digit { position: relative; display: inline-grid; }
+.menu__jar-digit i,
+.menu__jar-colon {
+    grid-area: 1 / 1;
+    padding: 0.12em 0.05em 0.12em 0;        /* the gradient is clipped to the box: room for the digit's own edges */
+    margin-block: -0.12em;
+    font-style: normal;
+    background: linear-gradient(180deg, #fff, #a9c7ff 70%, #ffd15a 130%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+.menu__jar-colon { padding-inline: 0.02em 0.07em; }
+
+.menu__jar-clock small {
+    width: 1.35em;
+    margin-left: 0.3em;
+    font-size: 0.32em;
+    font-weight: 400;
+    line-height: 1;
     letter-spacing: 0;
-    vertical-align: top;
+    text-align: left;
     color: rgba(255, 255, 255, 0.6);
 }
 
+/* The moment the coin touches: the count and the clock catch its gold. */
+.menu__jar.is-struck .menu__jar-count { animation: jar-gold 1.8s var(--ease) both; }
+.menu__jar.is-struck .menu__jar-clock { animation: jar-glow 1.8s var(--ease) both; }
+@keyframes jar-gold { 0% { color: #ffd15a; } 100% { color: #fff; } }
+@keyframes jar-glow { 0% { filter: drop-shadow(0 0 0.35em rgba(255, 200, 90, 0.9)); } 100% { filter: drop-shadow(0 0 0.35em rgba(255, 200, 90, 0)); } }
+@media (prefers-reduced-motion: reduce) {
+    .menu__jar.is-struck .menu__jar-count,
+    .menu__jar.is-struck .menu__jar-clock { animation: none; }
+}
+
 /* The whole box is the button. A finger dragged down it still scrolls the panel. */
-.menu__jar-pour {
+.menu__jar-toss {
     position: absolute;
     inset: 0;
     z-index: 3;
@@ -1370,7 +1412,7 @@ html.nav-live .menu-btn[aria-expanded="true"] .menu-btn__bar:last-child  { top: 
     touch-action: pan-y;
 }
 
-.menu__jar-pour:focus-visible { outline: 2px solid #7ab4ff; outline-offset: -5px; }
+.menu__jar-toss:focus-visible { outline: 2px solid #7ab4ff; outline-offset: -5px; }
 
 html:not(.js) .menu__jar { display: none; }
 

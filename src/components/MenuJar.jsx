@@ -1,31 +1,84 @@
 import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from '../hooks/dom.js';
-import still from '../preloader/assets/still.webp';
 
-/* The coin jar of the intro, in a box in the menu. It is the preloader's own
-   engine in its play mode (preloader/engine.js, mountJar): it runs only while
-   the menu is open, and a tap or a held finger pours more coins in. */
-const OPENING = 420;        /* ms: let the panel get most of the way in first */
+/* A clock made of the intro's coin jar: one coin for every minute of the hour,
+   and the next one drops as the minute turns. The jar is the preloader's own
+   engine (preloader/engine.js, "the clock in the menu") and runs only while the
+   menu is open; the digits are kept here, so they are right without it. */
+const OPENING = 380;        /* ms: let the panel get most of the way in first */
 const CLOSING = 650;        /* ms: gone only once the panel is */
-const RINGING = 2600;       /* ms of sound after the last touch */
+
+const two = (n) => String(n).padStart(2, '0');
+
+/* One digit. When it changes the old one leaves upwards and the new one comes
+   in from below, in the same slot. */
+function turn(slot, to, still) {
+    const now = slot.lastElementChild;
+    if (now.textContent === to) return;
+    if (still || !now.textContent || !slot.animate) {
+        slot.replaceChildren(now);
+        now.textContent = to;
+        return;
+    }
+    const next = now.cloneNode();
+    next.textContent = to;
+    slot.replaceChildren(now, next);
+    const ease = { duration: 620, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'backwards' };
+    now.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-70%)', opacity: 0 }], { ...ease, fill: 'both' });
+    next.animate([{ transform: 'translateY(70%)', opacity: 0 }, { transform: 'none', opacity: 1 }], ease)
+        .onfinish = () => { if (now.parentNode === slot) now.remove(); };
+}
+
+const Digit = () => <span className="menu__jar-digit"><i /></span>;
 
 export default function MenuJar({ open }) {
+    const box = useRef(null);
     const host = useRef(null);
-    const fill = useRef(null);
+    const clock = useRef(null);
+    const seconds = useRef(null);
+    const count = useRef(null);
+    const unit = useRef(null);
     const engine = useRef(null);
-    const quiet = useRef(0);
     const leaving = useRef(0);
     const [failed, setFailed] = useState(false);
     const reduced = useReducedMotion();
-    const run = open && !reduced;
 
+    /* the time, on the second */
     useEffect(() => {
-        if (!run) return undefined;
+        if (!open) return undefined;
+        let timer = 0;
+        let first = true;
+        const slots = clock.current.querySelectorAll('.menu__jar-digit');
+        const tick = () => {
+            const d = new Date();
+            const hm = two(d.getHours()) + two(d.getMinutes());
+            slots.forEach((slot, n) => turn(slot, hm[n], first || reduced));
+            seconds.current.textContent = two(d.getSeconds());
+            clock.current.setAttribute('datetime', `${hm.slice(0, 2)}:${hm.slice(2)}`);
+            first = false;
+            timer = setTimeout(tick, 1000 - (Date.now() % 1000) + 4);
+        };
+        tick();
+        return () => clearTimeout(timer);
+    }, [open, reduced]);
+
+    /* the jar */
+    useEffect(() => {
+        if (!open) return undefined;
         clearTimeout(leaving.current);
         let off = false;
         let mine = null;
         let timer = 0;
 
+        const tell = (n, struck) => {
+            if (!count.current) return;
+            count.current.textContent = n;
+            unit.current.textContent = n === 1 ? 'coin' : 'coins';
+            if (!struck) return;
+            box.current.classList.remove('is-struck');
+            void box.current.offsetWidth;
+            box.current.classList.add('is-struck');
+        };
         const start = () => {
             /* one engine, one scene: never while the intro's curtain is still going up */
             if (document.querySelector('#preloader.is-on')) { timer = setTimeout(start, 200); return; }
@@ -34,86 +87,51 @@ export default function MenuJar({ open }) {
                 if (engine.current) engine.current.destroyPreloader();
                 mine = m;
                 engine.current = m;
-                fill.current.textContent = '0';
-                return m.mountJar(host.current, {
-                    onFill: (n) => { if (fill.current) fill.current.textContent = n; },
-                }, true);
-            }).catch(() => { if (!off) setFailed(true); });
+                return m.mountJar(host.current, { onCount: tell }, true);
+            }).catch(() => {
+                if (off) return;
+                setFailed(true);
+                tell(new Date().getMinutes());
+            });
         };
         timer = setTimeout(start, OPENING);
 
         return () => {
             off = true;
             clearTimeout(timer);
-            clearTimeout(quiet.current);
+            box.current?.classList.remove('is-struck');
             if (!mine) return;
-            mine.pourAt(null);
             mine.setJarSound(false);
             clearTimeout(leaving.current);
             leaving.current = setTimeout(() => { mine.destroyPreloader(); engine.current = null; }, CLOSING);
         };
-    }, [run]);
+    }, [open]);
 
-    const ring = () => {
+    /* A touch also lets the jar be heard, until the menu closes. A finger only
+       counts for that once it lifts, so this waits for the click. */
+    const toss = () => {
         const m = engine.current;
         if (!m) return;
-        try { m.setJarSound(true); } catch (e) { return; /* no audio here */ }
-        clearTimeout(quiet.current);
-        quiet.current = setTimeout(() => m.setJarSound(false), RINGING);
-    };
-
-    /* Always over the mouth of the jar, wherever the box was touched. */
-    const aim = (e) => {
-        const r = e.currentTarget.getBoundingClientRect();
-        const { x, w } = engine.current.jarRim();
-        const at = e.clientX === undefined ? x : e.clientX - r.left;
-        return [Math.min(x + w * 0.24, Math.max(x - w * 0.24, at)), 0];
-    };
-
-    const down = (e) => {
-        if (!engine.current || (e.pointerType === 'mouse' && e.button !== 0)) return;
-        ring();
-        const [x, y] = aim(e);
-        engine.current.dropCoins(x, y, 4);
-        engine.current.pourAt(x, y);
-    };
-    const stop = () => {
-        if (!engine.current) return;
-        engine.current.pourAt(null);
-        if (quiet.current) ring();
-    };
-    const key = (e) => {
-        if (!engine.current || (e.key !== ' ' && e.key !== 'Enter')) return;
-        e.preventDefault();
-        if (e.repeat) return;
-        ring();
-        engine.current.dropCoins(engine.current.jarRim().x, 0, 4);
+        try { m.setJarSound(true); } catch (e) { /* no audio here */ }
+        m.tossCoin();
     };
 
     return (
-        <div className="menu__jar" data-menu-reveal="s">
-            {reduced || failed
-                ? <img className="menu__jar-still" src={still} alt="" width="867" height="1059" />
-                : (
-                    <>
-                        <div className="menu__jar-scene" ref={host} aria-hidden="true">
-                            <div className="pre__stage" />
-                        </div>
-                        <p className="menu__jar-fill" aria-hidden="true"><span ref={fill}>0</span><small>%</small></p>
-                        <button
-                            type="button"
-                            className="menu__jar-pour"
-                            aria-label="Drop coins into the jar. Hold to pour."
-                            onPointerDown={down}
-                            onPointerUp={stop}
-                            onPointerCancel={stop}
-                            onPointerLeave={stop}
-                            onBlur={stop}
-                            onKeyDown={key}
-                            onContextMenu={(e) => e.preventDefault()}
-                        />
-                    </>
-                )}
+        <div className="menu__jar" data-menu-reveal="s" ref={box}>
+            <div className="menu__jar-scene" ref={host} aria-hidden="true">
+                <div className="pre__stage" />
+            </div>
+            <p className="menu__jar-coins">
+                <span className="menu__jar-count"><b ref={count} /> <span ref={unit} /></span>
+                <span className="menu__jar-rule">One every minute</span>
+            </p>
+            <time className="menu__jar-clock" ref={clock}>
+                <Digit /><Digit /><span className="menu__jar-colon">:</span><Digit /><Digit />
+                <small ref={seconds} aria-hidden="true" />
+            </time>
+            {failed ? null : (
+                <button type="button" className="menu__jar-toss" aria-label="Toss a coin in the jar" onClick={toss} />
+            )}
         </div>
     );
 }

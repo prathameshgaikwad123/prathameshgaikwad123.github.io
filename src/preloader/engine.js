@@ -24,6 +24,7 @@
 import gsap from 'gsap';
 import Matter from 'matter-js';
 import { SFX } from './sfx.js';
+import { PILE } from './pile.js';
 
 import jarUrl from './assets/jar.webp';
 import frontUrl from './assets/front.webp';
@@ -55,7 +56,7 @@ let DPRCAP = 2;
 let host, ctx, fx, cv, cvfx, layer, cam, glow, glowGold, pulseEl, rimGlowEl, jarParts, numEl, hudEls;
 let W = 0, H = 0, CW = 0, CX0 = 0, DPR = 1, S = 1, OX = 0, OY = 0;
 let spriteH = 0;
-const SRC = {}, SPR = {}, SPRD = {}, SPRB = {};
+const SRC = {}, SPR = {}, SPRD = {}, SPRB = {}, SPRB2 = {};
 let mounted = 0;                     // which mount is the current one: the menu can close and open again before the pictures are in
 let play = null;                     // set only by mountJar(): the playable Coin Jar. Null for the preloader, which it must never change
 
@@ -88,7 +89,7 @@ function stageHTML() {
 
 /* ═════════════ sprites — resampled once to the size they are drawn at ═════════════ */
 function buildSprites() {
-  const th = clamp(Math.round(HC * 1.12 * S * DPR * 1.5), 40, 300);
+  const th = clamp(Math.round(HC * 1.12 * S * DPR * (play && play.box ? 2.6 : 1.5)), 40, 300);      // the menu's coin comes close to the eye
   if (SPR.face && Math.abs(th - spriteH) < 8) return;
   spriteH = th;
   for (const k of KINDS) {
@@ -107,7 +108,7 @@ function buildSprites() {
       const dg = d.getContext('2d'); dg.drawImage(c, 0, 0); dg.globalCompositeOperation = 'source-atop';
       dg.fillStyle = `rgba(0,0,6,${1 - b})`; dg.fillRect(0, 0, w, th); return d;
     });
-    SPRD[k][3] = c;
+    SPRD[k][3] = c; SPRB2[k] = SPRD[k][0];                       // the menu's jar is small, and seldom full: its back row stays gold
     if (play) {                                                 // the row of coins at the back of the jar, where less light reaches
       const d = document.createElement('canvas'); d.width = w; d.height = th; const dg = d.getContext('2d');
       dg.drawImage(c, 0, 0); dg.globalCompositeOperation = 'multiply'; dg.fillStyle = 'rgb(133,112,92)'; dg.fillRect(0, 0, w, th); dg.globalCompositeOperation = 'destination-in'; dg.drawImage(c, 0, 0); SPRB[k] = d;
@@ -121,7 +122,7 @@ function layout() {
   const portrait = W < H * 0.8;
   S = portrait ? Math.min(0.17 * W / 190, 0.15 * H / 150) : 0.095 * H / 150;       // a small jar in a big black space
   if (play) S = portrait ? clamp(W / 800, .42, .8) : .27 * H / 150;      // the toy is the page, so its jar is bigger; on a phone, the size Gravity Jar has there
-  if (play && play.box) S = Math.min(.44 * H / 166, .46 * W / 158);
+  if (play && play.box) S = Math.max(Math.min(.3 * H, .27 * W), 52) / 166;                 // small in a black space, as it is in the preloader
   OX = W / 2 - CX * S;
   /* the coin and effect canvases only cover a strip around the jar, not the whole screen, and their
      resolution is capped by total pixels — a big monitor must not mean a big per-frame clear */
@@ -141,6 +142,7 @@ function layout() {
   const g2 = 330 * S;
   Object.assign(glowGold.style, { width: g2 + 'px', height: g2 * .8 + 'px', left: W / 2 - g2 / 2 + 'px', top: OY + 305 * S - g2 * .4 + 'px' });
   buildSprites();
+  if (play) play.painted = -1;
   { const ty = Math.min(H * .42, OY + RIM * S - 130); tapY = (ty - OY) / S; if (tapEl) tapEl.style.top = ty + 'px'; }   // the ring sits above the jar; thrown coins start there
 }
 
@@ -184,6 +186,7 @@ function resetSim() {
       if (gl && gl.position.y > 440) for (const c of [ca, cb]) if (c && c.spilled && rv > 1.3 && simT - (c.wobStart ?? -9) > .35) {
         c.wobStart = simT; c.wobA = clamp(rv * .05, .14, .5); SFX.rattle(clamp(rv / 9, .2, 1), c.body.position.x);
       }
+      if (play && play.hero) for (const c of [ca, cb]) if (c && c === play.hero.coin) strike();
       for (const c of [ca, cb]) if (c && simT - (c.lastTink || -1) > .07) {
         c.lastTink = simT;
         const e = clamp(rv / 9, .12, 1), pos = (A.coin === c ? A : B).position;
@@ -221,7 +224,11 @@ function toBody(c) {
     chamfer: { radius: Math.min(h * k / 2.4, 5) }, restitution: .15, friction: .5, frictionStatic: .8, frictionAir: .012,
     density: .003, sleepThreshold: 45, angle: c.rot - Math.PI / 2
   });
-  if (play) { c.lane = Math.random() < .46 ? 1 : 0; body.collisionFilter = laneOf(c.lane); }      // two rows deep: front and back pass each other, so the jar has an inside
+  if (play) {
+    c.lane = Math.random() < .46 ? 1 : 0;
+    if (play.box) { let d = 0; for (const k of coins) if (k.body) d += k.lane ? -1 : 1; c.lane = d > 2 ? 1 : 0; }      // the minute's coin lands in the front row, where it can be seen
+    body.collisionFilter = laneOf(c.lane);      // two rows deep: front and back pass each other, so the jar has an inside
+  }
   if (play) { body.friction = .12; body.frictionStatic = .16; body.restitution = .1; }      // polished gold slides over itself until it finds a flat place
   body.coin = c;
   Body.setVelocity(body, { x: rand(-.9, .9), y: Math.min(c.vy, 900) / 60 });
@@ -281,10 +288,10 @@ function update(dt) {
 const settled = () => spawned >= N && simT - lastEnter > .5 && coins.every(c => c.body && (c.body.isSleeping || Math.hypot(c.body.velocity.x, c.body.velocity.y) < .12)) || (spawned >= N && simT - lastEnter > .6);
 
 /* ═════════════ render ═════════════ */
-function drawFalling(c) {
+function drawFalling(c, near = 1) {
   const cs = Math.cos(c.ph), ac = Math.abs(cs);
   const img = ac > .74 ? SPR.face : ac > .5 ? SPR.tilt : ac > .26 ? SPR.angle : SPR.edge; if (!img) return;
-  const hh = HC * c.sc, ww = img.width / img.height * hh;
+  const hh = HC * c.sc * near, ww = img.width / img.height * hh;
   ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.rot); if (cs < 0) ctx.scale(-1, 1);
   ctx.drawImage(img, -ww / 2, -hh / 2, ww, hh); ctx.restore();
 }
@@ -302,7 +309,7 @@ function drawResting(c) {
   if (play) {                                          // the toy: a coin in the air turns; once it has touched, its face closes until it lies flat
     const hh = HC * c.sc, rests = (c.kind === 'face' ? .8 : c.kind === 'tilt' ? .5 : .3) * (c.spilled ? .82 : 1);
     if (c.flying) { const cs = Math.cos(c.ph); c.w = lerp(.225, .83, Math.pow(Math.abs(cs), .9)); c.flip = cs < 0; } else c.w += (rests - c.w) * .16;
-    const wd = c.w, set = c.lane && !c.spilled && c.body.position.y > RIM - 14 ? SPRB : c.flying || c.body.position.y < FLOORY - 60 ? SPR : { face: SPRD.face[2], tilt: SPRD.tilt[2], angle: SPRD.angle[2], edge: SPRD.edge[2] };
+    const wd = c.w, set = c.lane && !c.spilled && c.body.position.y > RIM - 14 ? (play.box ? SPRB2 : SPRB) : c.flying || c.body.position.y < FLOORY - 60 ? SPR : { face: SPRD.face[2], tilt: SPRD.tilt[2], angle: SPRD.angle[2], edge: SPRD.edge[2] };
     const im = set[wd > .69 ? 'face' : wd > .4 ? 'tilt' : wd > .245 ? 'angle' : 'edge'], p = c.body.position; let wb = 0;
     if (c.wobStart !== undefined) { const t = simT - c.wobStart, d = Math.exp(-t * 3.4); if (d > .03) wb = c.wobA * d * Math.sin(12 * t + 46 * t * t); }
     if (!c.flying) drawShadow(c);
@@ -418,12 +425,18 @@ function render() {
   for (const c of coins) if (c.state === 'fall') drawStreaks(c);
   ctx.globalCompositeOperation = 'source-over';
   for (const c of coins) if (c.state === 'fall') drawFalling(c);
+  if (play && play.hero) drawHero(play.hero);
   ctx.globalCompositeOperation = 'lighter';
   for (const p of sparks) {
     const a = 1 - p.life / p.max; ctx.fillStyle = p.blue ? `rgba(120,180,255,${a})` : `rgba(255,214,110,${a})`;
     ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
   }
+  if (play && play.wave < 1) {                                       // the landing runs out over the floor
+    const k = 1 - Math.pow(1 - play.wave, 3), a = Math.pow(1 - play.wave, 1.6), rx = lerp(70, 330, k);
+    for (const [w, col] of [[7, `rgba(80,150,255,${.22 * a})`], [1.6, `rgba(255,224,150,${.85 * a})`]]) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.ellipse(CX, FLOORY + 8, rx, rx * .1, 0, 0, 6.283); ctx.stroke(); }
+  }
   for (const r of ripples) {                                         // blue ring as a coin enters the jar
+    if (r.t < 0) continue;
     const k = r.t / .5, rx = lerp(30, 82, 1 - Math.pow(1 - k, 2));
     ctx.strokeStyle = `rgba(110,170,255,${.55 * (1 - k)})`; ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.ellipse(CX, RIM + 3, rx, rx * .13, 0, 0, 6.283); ctx.stroke();
@@ -570,13 +583,9 @@ export function emptyJar() {
 
 function removeCoin(i) { const c = coins[i]; if (c.body) Composite.remove(engine.world, c.body); coins.splice(i, 1); }
 
-/* In the menu's box the jar looks after itself: it fills at the preloader's kind of pace, stands full for a
-   moment, lets everything float out, and starts again. */
-function keepFilling(dt) {
-  if (play.lifting) { play.rest = 0; return; }
-  if (play.full) { play.rest += dt; if (play.rest > 3.2) { play.rest = 0; emptyJar(); } return; }
-  play.acc += 12 * dt;
-  while (play.acc >= 1) { play.acc -= 1; dropCoins(W / 2 + rand(-34, 34) * S, 0, 1); }
+function celebrate() {
+  SFX.complete(); ripples.push({ t: 0, x: CX }); pulseV = 1;
+  for (let i = 0; i < (lowFx ? 20 : 46); i++) sparks.push({ x: CX + rand(-50, 50), y: RIM + 4, vx: rand(-220, 220), vy: rand(-420, -120), life: 0, max: rand(.5, 1), r: rand(1, 2.6), blue: Math.random() < .45 });
 }
 
 const playTick = () => {
@@ -590,9 +599,10 @@ const playTick = () => {
     po.t += dt;
     if (po.t > .25) { po.acc += (9 + 19 * clamp((po.t - .25) / 1.8, 0, 1)) * dt; const k = Math.floor(po.acc); if (k) { po.acc -= k; dropCoins(po.px, po.py, k); } }
   }
+  if (play.box) clockTick(dt);
+  if (play.box && play.calm) { if (play.painted === play.n) return; play.painted = play.n; dust = []; }     // reduced motion: a new picture once a minute, and nothing between
   update(dt);
   if (play.calm) { shake = 0; sparks.length = 0; }
-  if (play.box) keepFilling(dt);
 
   /* a coin does not stay standing on its edge: a slow one that is nearly upright is tipped the way it already leans */
   if (!play.lifting) for (const c of coins) if (c.spilled && !c.flying && c.body.speed < .6) { const a = Math.sin(c.body.angle), up = Math.abs(a); if (up > .35) { Matter.Sleeping.set(c.body, false); Body.setAngularVelocity(c.body, c.body.angularVelocity - Math.sign(Math.cos(c.body.angle) * a || 1) * .006 * up); } }
@@ -617,17 +627,13 @@ const playTick = () => {
 
   let n = 0, brim = 0;
   if (!play.lifting) for (const c of coins) if (inJar(c)) { n++; if (c.body.position.y < RIM + 16 && c.body.speed < .4) brim++; }
-  if (n !== play.count) { play.count = n; cb.onCount && cb.onCount(n); }
-  if (play.box) { const pc = play.lifting ? Math.min(100, coins.filter(inJar).length) : play.full ? 100 : Math.min(99, Math.round(n * .98)); if (pc !== play.pc) { play.pc = pc; cb.onFill && cb.onFill(pc); } }
-  if (!play.full && n > 88 && brim > 1) {
-    play.full = true; SFX.complete(); ripples.push({ t: 0, x: CX }); pulseV = 1;
-    for (let i = 0; i < (lowFx ? 20 : 46); i++) sparks.push({ x: CX + rand(-50, 50), y: RIM + 4, vx: rand(-220, 220), vy: rand(-420, -120), life: 0, max: rand(.5, 1), r: rand(1, 2.6), blue: Math.random() < .45 });
-    cb.onFull && cb.onFull(n);
-  }
+  if (!play.box && n !== play.count) { play.count = n; cb.onCount && cb.onCount(n); }
+  if (!play.box && !play.full && n > 88 && brim > 1) { play.full = true; celebrate(); cb.onFull && cb.onFull(n); }
 
-  const p = clamp(n / 105, 0, 1);                                     // about what the jar holds, two rows deep, level with its rim
+  const p = play.box ? play.n / 60 : clamp(n / 105, 0, 1);                                     // about what the jar holds, two rows deep, level with its rim
   shown = lerp(shown, p, 1 - Math.exp(-dt * 5));
-  setOp(glow, .42 + .1 * Math.sin(simT * 1.1)); setOp(glowGold, .12 + .6 * shown); setOp(pulseEl, .16 + .2 * shown + .55 * pulseV); setOp(rimGlowEl, .22 + .78 * rimGlow);
+  const lit = 1 - .6 * play.dim;                                      // in the menu, the room goes a little darker while its coin hangs in the light
+  setOp(glow, (.42 + .1 * Math.sin(simT * 1.1)) * lit + .7 * play.bloom); setOp(glowGold, (.12 + .6 * shown) * lit + .8 * play.bloom); setOp(pulseEl, (.16 + .2 * shown) * lit + .55 * pulseV); setOp(rimGlowEl, .22 * lit + .78 * rimGlow);
   if (shake > .02) {
     const sx = (Math.random() - .5) * 1.2 * shake, sy = (Math.random() - .5) * .6 * shake;
     for (const el of jarParts) el.style.transform = `translate3d(${sx.toFixed(2)}px,${sy.toFixed(2)}px,0)`;
@@ -640,9 +646,127 @@ const playTick = () => {
 const GLASS = { x: 265, y: 250, w: 170, h: 190 };      // where it sits, stage px
 let glassImg = null;
 export function mountJar(hostEl, callbacks = {}, box = false) {
-  const mine = play = { box, rest: 0, acc: 0, pc: -1, count: 0, full: false, lifting: 0, pouring: null, max: 0, calm: matchMedia('(prefers-reduced-motion: reduce)').matches };
+  const mine = play = { box, n: 0, hero: null, bloom: 0, dim: 0, zoom: 0, z: 1, next: 0, fullAt: 0, welcomeAt: 0, wave: 1, count: 0, full: false, lifting: 0, pouring: null, max: 0, calm: matchMedia('(prefers-reduced-motion: reduce)').matches };
   return import('./assets/glass.webp').then((m) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = m.default; }))
     .then((i) => { glassImg = i; return play === mine ? mountPreloader(hostEl, callbacks) : null; });
+}
+
+/* ═════════════ the clock in the menu ═════════════
+   The jar holds one coin for every minute of the hour. As the clock turns, the next one drops; the sixtieth
+   fills the jar, everything floats out, and the new hour starts empty.
+   The drop is the moment, so it is directed, not left to gravity alone: the coin comes down into the light,
+   hangs there turning while the room goes dim, is let go, and touches the coins below as the minute turns.
+   The same thing happens with the current minute's coin when the menu opens, so nobody has to wait for it. */
+const MINUTE = 60000;
+const FALL = .5, REACH = .1;                     // seconds let go to the rim, and rim to the pile
+const nextTurn = (now) => now - (now % MINUTE) + MINUTE;      // every time zone is whole minutes from UTC
+const minuteOf = (now) => new Date(now).getMinutes();
+
+/* the jar as it stands with n coins in it */
+function lay(n) {
+  resetSim();
+  for (const [x, y, angle, kind, lane, sc, flip] of PILE.slice(0, n)) {
+    const c = { state: 'body', kind: KINDS[kind], lane, sc, flip: !!flip, x, y, rot: 0, ph: 0, phs: rand(9, 14), st: [-7, 0, 7], flying: false, hit: true };
+    c.w = c.kind === 'face' ? .8 : c.kind === 'tilt' ? .5 : .3;
+    const [w, h] = DIMS[c.kind], k = HC / 44 * sc;
+    c.body = Bodies.rectangle(x, y, w * k, h * k, { chamfer: { radius: Math.min(h * k / 2.4, 5) }, restitution: .1, friction: .12, frictionStatic: .16, frictionAir: .012, density: .003, sleepThreshold: 45, angle });
+    c.body.collisionFilter = laneOf(lane); c.body.coin = c;
+    Composite.add(engine.world, c.body); Matter.Sleeping.set(c.body, true); coins.push(c);
+  }
+  spawned = landed = n;
+  play.hero = null; play.lifting = 0; play.fullAt = 0; engine.gravity.y = 1;
+  tell(n);
+}
+function tell(n, struck) { play.n = n; cb.onCount && cb.onCount(n, !!struck); }
+
+function startClock() {
+  const now = Date.now(), m = minuteOf(now), left = nextTurn(now) - now;
+  play.next = nextTurn(now);
+  if (play.calm) { lay(m); return; }
+  /* this minute's coin is still to come, unless the next one is nearly due. In the first moments of an hour that
+     is the sixtieth of the last one */
+  const greet = left > (m ? 6500 : 14000);
+  lay(greet ? (m || 60) - 1 : m);
+  if (greet) play.welcomeAt = now + 450;
+}
+
+const hangAt = () => Math.max((.075 * H - OY) / S, -OY / S + 46);          // where it hangs: just inside the top of the box
+function send(at, lead, counts, from = null) {
+  const c = from || { sc: 1.2, st: [-7, 0, 7], ph: rand(0, 6), phs: 11, rot: 0, spin: 0 };
+  Object.assign(c, { state: 'hero', body: null, flying: false, wobStart: undefined, rot: 0, hit: false });
+  if (!from) { c.x = CX + rand(-10, 10); c.y = -OY / S - 40; coins.push(c); }
+  play.hero = { coin: c, at, lead, counts, x0: c.x, y0: c.y, x1: CX + rand(-16, 16), glint: 0, near: 1 };
+}
+
+function heroStep(dt, now) {
+  const h = play.hero, c = h.coin, t = (now - h.at) / 1000, go = -(FALL + REACH), end = RIM - 50, top = hangAt();
+  if (c.state !== 'hero') { if (t > .35) strike(); return; }        // it is in the jar; the first touch is the strike, and this only a net under it
+  if (t < go) {
+    const p = clamp((t + h.lead) / (h.lead + go - .3), 0, 1), e = 1 - Math.pow(1 - p, 3);
+    c.y = lerp(h.y0, top, e); c.x = lerp(h.x0, h.x1, smooth(p)); c.vy = 0;
+    h.near = lerp(h.near, 2, 1 - Math.exp(-dt * 3.2));                // it comes towards the eye as it hangs, and away again as it falls
+    c.ph += (1.1 + 9 * Math.pow(1 - Math.abs(Math.cos(c.ph)), .7) + 4 * (1 - e)) * dt;                  // it turns quickly past its edge and lingers on its face
+    c.rot = .16 * Math.sin(c.ph * .7);
+    play.dim = lerp(play.dim, 1, 1 - Math.exp(-dt * 4));
+    const face = Math.abs(Math.cos(c.ph));                          // each time its face comes round it catches the light
+    if (face > .94 && h.glint < face && simT - (h.last || -1) > .5) { h.last = simT; glints.push({ x: c.x + rand(-7, 7), y: c.y + rand(-7, 7), t: 0, life: .5, size: 26 }); SFX.glint(); }
+    return;
+  }
+  const q = clamp((t - go) / FALL, 0, 1);
+  c.x = h.x1; c.y = lerp(top, end, q * q); c.vy = Math.max(500, 2 * (end - top) * q / FALL); c.ph += 13 * dt; c.rot += 1.4 * dt;
+  play.zoom = q * q; h.near = lerp(h.near, 1, q * q);
+  if (q >= 1) { toBody(c); Body.setVelocity(c.body, { x: 0, y: 14 }); }
+}
+
+/* the coin has touched: this is the minute turning */
+function strike() {
+  const h = play.hero, c = h.coin; play.hero = null;
+  const { x, y } = c.body.position;
+  play.bloom = 1; play.zoom = 1; rimGlow = 1; pulseV = 1;
+  glints.push({ x, y: y - 6, t: 0, life: .7, size: 34 });
+  ripples.push({ t: 0, x: CX }, { t: -.12, x: CX }); play.wave = 0;
+  for (let i = 0; i < (lowFx ? 10 : 22); i++) sparks.push({ x: x + rand(-10, 10), y: y - 6, vx: rand(-130, 130), vy: rand(-330, -90), life: 0, max: rand(.35, .8), r: rand(.8, 2), blue: Math.random() < .35 });
+  SFX.tink(1, x, true); c.hit = true; c.lastTink = simT;
+  if (!h.counts) return;
+  tell(play.n + 1, true);
+  if (play.n >= 60) { play.fullAt = simT; celebrate(); }
+}
+
+function clockTick(dt) {
+  const now = Date.now(), left = play.next - now;
+  if (play.calm) { if (left <= 0) { play.next = nextTurn(now); lay(minuteOf(now)); } return; }
+  play.bloom *= Math.exp(-dt * 2.2); if (play.wave < 1) play.wave = Math.min(1, play.wave + dt / 1.1);
+  if (!play.hero) { play.dim *= Math.exp(-dt * 7); play.zoom *= Math.exp(-dt * 1.9); }
+  /* the camera goes down with the coin, and comes back slowly */
+  const z = 1 + .15 * play.zoom; if (Math.abs(z - play.z) > .0004) { play.z = z; cam.style.transform = `scale(${z.toFixed(4)})`; }
+
+  if (play.hero) heroStep(dt, now);
+  if (left < -1500) { play.next = nextTurn(now); if (!play.hero) { lay(minuteOf(now)); return; } }     // the page was asleep: be right first
+  else if (!play.hero && !play.lifting && !play.fullAt && left < 2700) { play.welcomeAt = 0; send(play.next, 2.6, true); play.next += MINUTE; }
+  else if (!play.hero && play.welcomeAt && now >= play.welcomeAt) { play.welcomeAt = 0; send(now + 1900, 1.9, true); }
+  if (play.fullAt && simT - play.fullAt > 2.6) { play.fullAt = 0; emptyJar(); }
+  if (play.lifting) { let k = 0; for (const c of coins) if (inJar(c)) k++; if (k < play.n) tell(k); }
+  else if (!play.hero && !play.welcomeAt && !play.fullAt && play.n !== minuteOf(now)) lay(minuteOf(now));
+}
+
+/* a touch: the top coin leaps out into the light and falls back in. The count is the time, so it stays as it is */
+export function tossCoin() {
+  if (!play || !play.box || play.calm || play.hero || play.lifting || play.fullAt || play.welcomeAt || play.next - Date.now() < 5200) return false;
+  let c = null; for (const k of coins) if (k.body && (!c || k.body.position.y < c.body.position.y)) c = k;
+  if (!c) return false;
+  c.x = c.body.position.x; c.y = c.body.position.y; Composite.remove(engine.world, c.body);
+  for (const k of coins) if (k.body) Matter.Sleeping.set(k.body, false);
+  rimGlow = Math.max(rimGlow, .6);
+  send(Date.now() + 1750, 1.75, false, c);
+  return true;
+}
+
+function drawHero({ coin: c, near }) {
+  if (c.state !== 'hero') return;
+  ctx.globalCompositeOperation = 'lighter';
+  const r = 46 * near; ctx.globalAlpha = .55 + .45 * play.dim; ctx.drawImage(coinGlow, c.x - r, c.y - r, r * 2, r * 2); ctx.globalAlpha = 1;
+  if (c.vy) drawStreaks(c);
+  ctx.globalCompositeOperation = 'source-over'; drawFalling(c, near);
 }
 export function setJarSound(on) { if (on) SFX.init(); SFX.setMuted(!on); if (on) SFX.resume(); }
 export function jarRim() { return { x: W / 2, y: OY + RIM * S, w: (RW - LW) * S }; }
@@ -694,7 +818,7 @@ export function mountPreloader(hostEl, callbacks = {}) {
       host.addEventListener('pointerdown', onTapDown); host.addEventListener('pointerup', onTapUp); host.addEventListener('pointercancel', onTapUp); host.addEventListener('pointerleave', onTapUp);
     }
     if (play) { PH = lowFx ? 90 : 120; play.max = play.box ? 140 : lowFx ? 140 : lite ? 180 : 250; if (play.box) DPRCAP = 2; }
-    layout(); resetSim(); if (!play) trackLoad();
+    layout(); resetSim(); if (!play) trackLoad(); else if (play.box) startClock();
     host.style.clipPath = 'inset(0% 0% 0% 0%)';
 
     /* sound is on from the start. A browser only lets audio make noise after the first touch or key press,
