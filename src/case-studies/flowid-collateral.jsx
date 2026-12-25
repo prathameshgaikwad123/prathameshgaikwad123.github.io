@@ -5,7 +5,15 @@ import { cld, responsive } from '../data/cloudinary.js';
 const BODY = '(min-width: 92rem) 1072px, (min-width: 62rem) 74vw, 92vw';
 const HALF = '(min-width: 92rem) 536px, (min-width: 62rem) 37vw, (min-width: 48rem) 46vw, 92vw';
 
-const zoomOf = (src) => cld(src, { w: 2560, h: 2560 });
+const onDisk = (plate, w) => `${plate.src}-${w}.webp`;
+
+const zoomOf = (plate) => (plate.widths
+    ? onDisk(plate, plate.widths[plate.widths.length - 1])
+    : cld(plate.src, { w: 2560, h: 2560 }));
+
+const picture = (plate, sizes) => (plate.widths
+    ? { src: onDisk(plate, plate.widths[0]), srcSet: plate.widths.map((w) => `${onDisk(plate, w)} ${w}w`).join(', '), sizes }
+    : responsive(plate.src, sizes));
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -13,8 +21,8 @@ function Plate({ plate, sizes, alt, eager, onZoom }) {
     return (
         <span className="frame__media">
             <Zoomable
-                {...responsive(plate.src, sizes)}
-                zoom={zoomOf(plate.src)}
+                {...picture(plate, sizes)}
+                zoom={zoomOf(plate)}
                 alt={alt}
                 width={String(plate.w)}
                 height={String(plate.h)}

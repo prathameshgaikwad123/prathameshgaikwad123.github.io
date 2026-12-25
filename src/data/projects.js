@@ -154,7 +154,7 @@ export const projects = [
             'communication requirements.',
         go: 'View the project',
 
-        cover: cdn('v1790314212/Flowid_banner_csf5vg.jpg'),
+        cover: img('flowid-collateral', 'banner-1280.webp'),
         tile: img('flowid-collateral', 'tile.webp'),
         coverAlt: 'The FLOWID exhibition banner artwork.',
         href: 'work/flowid-collateral',
@@ -171,38 +171,42 @@ export const projects = [
             ['Deliverables', 'Exhibition banner \u00b7 Four-page brochure'],
             ['Banner size', '2 m \u00d7 2.5 m'],
         ],
+        /* The banner and pages 2 and 3 are kept here, not on Cloudinary: they are
+           the same artwork with four slips in the text put right. `widths` are the
+           sizes on disk, as <src>-<width>.webp. */
         banner: {
-            src: cdn('v1790314212/Flowid_banner_csf5vg.jpg'),
-            w: 2000,
-            h: 2500,
+            src: img('flowid-collateral', 'banner'),
+            widths: [800, 1280, 2133],
+            w: 2133,
+            h: 2560,
             alt: 'The FLOWID exhibition banner artwork, designed for a 2 m by 2.5 m print.',
         },
         /* In the order the page shows them. */
         expo: [
             {
                 src: cdn('v1790315145/Booth_3_icvngf.jpg'),
-                w: 3000,
-                h: 4000,
+                w: 1363,
+                h: 1200,
                 alt: 'The printed FLOWID banner standing on the stand at the expo.',
             },
             {
                 src: cdn('v1790315145/Booth_1_y6hnrz.jpg'),
-                w: 3000,
-                h: 4000,
+                w: 1143,
+                h: 1191,
                 alt: 'The FLOWID stand at the expo, with the banner in place.',
             },
             {
                 src: cdn('v1790315145/Booth_2_mapxic.jpg'),
-                w: 3000,
-                h: 4000,
+                w: 780,
+                h: 909,
                 alt: 'Another view of the FLOWID banner on the expo floor.',
             },
         ],
         /* Four A4 pages of one brochure, first to last. */
         brochure: [
             { src: cdn('v1790315381/flowfn_conv_0_a5k3ew.png'), w: 2480, h: 3508 },
-            { src: cdn('v1790315382/flowfn_conv_1_pf1hzy.png'), w: 2480, h: 3508 },
-            { src: cdn('v1790315381/flowfn_conv_2_fo3f9a.png'), w: 2480, h: 3508 },
+            { src: img('flowid-collateral', 'brochure-2'), widths: [800, 1280, 1810], w: 2480, h: 3508 },
+            { src: img('flowid-collateral', 'brochure-3'), widths: [800, 1280, 1810], w: 2480, h: 3508 },
             { src: cdn('v1790315398/flowfn_conv_3_rmqhko.png'), w: 2480, h: 3508 },
         ],
 
