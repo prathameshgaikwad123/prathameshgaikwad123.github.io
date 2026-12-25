@@ -47,6 +47,8 @@ before the set is offered on LINE.
 The Japanese page is in `src/data/amanoya.ja.js` and needs a native read before it
 goes live. Two things to ask Amanoya: how the shop's name is written in Japanese
 (it is left as "Amanoya"), and whether the mascot is ふじさん in hiragana.
+The Japan page's Japanese is in `src/data/japan.ja.js` and needs a native read too. The
+businesses' names are as they write them on their own sites (read 25 December 2026).
 The sheep on the 今年もよろしく sticker is the zodiac animal for 2027 only.
 
 **The three Japanese sites and the VOEPL pages are captured from the live sites**

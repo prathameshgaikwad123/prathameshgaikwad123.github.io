@@ -67,7 +67,7 @@ The heavy parts load only when they're needed: Three.js on Coin Arch, the loadin
 
 **Adding a project?** It needs a record in `src/data/projects.js`, its words in `src/case-studies/`, a slug in `src/data/pages.js`, an HTML file in `work/` and a line in `public/sitemap.xml`. Then see [CONTENT-TODO.md](CONTENT-TODO.md) for what's unfinished and [ASSETS.md](ASSETS.md) for image sizes.
 
-**The Japanese Amanoya page** (`work/amanoya-mascot-ja.html`) is the English page with its words swapped. Every string is in `src/data/amanoya.ja.js`, keyed by the English, and the build warns about any it can't find while writing the page. Its font is cut down to the characters used, so run `scripts/subset-ja-font.py` after adding a new kanji.
+**The Japanese pages** (`work/amanoya-mascot-ja.html` and `work/wordpress-japan-ja.html`) are the English pages with their words swapped. Each one's words are in `src/data/amanoya.ja.js` or `japan.ja.js`, keyed by the English, with what is round every page in `around.ja.js`, and the build warns about any it can't find while writing the page. The slugs are listed in `src/data/pages.js`, and `inJapanese` on a project's record puts the link on the English page. Their font is cut down to the characters used, so run `scripts/subset-ja-font.py` after adding a new kanji.
 
 ## The footer that counts people
 

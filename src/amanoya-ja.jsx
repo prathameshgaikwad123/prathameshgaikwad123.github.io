@@ -1,4 +1,5 @@
 import mount from './mount.jsx';
-import AmanoyaJa from './AmanoyaJa.jsx';
+import CaseStudyJa from './CaseStudyJa.jsx';
+import { AMANOYA } from './data/amanoya.ja.js';
 
-mount(<AmanoyaJa />);
+mount(<CaseStudyJa slug="amanoya-mascot" words={AMANOYA} />);
