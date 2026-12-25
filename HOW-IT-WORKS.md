@@ -22,7 +22,7 @@ No keys or accounts needed. The visitor counter in the footer simply stays hidde
 | **React + Vite** | The pages. Each one is its own HTML document, not a single-page app |
 | **One stylesheet** | Plain CSS, about 5,000 lines. No UI kit |
 | **GSAP** | Scroll animation, the menu and the loading screen |
-| **WebGL2, no library** | The glass carousel (`src/carousel/`) and the brick wall (`src/wall/`) |
+| **WebGL, no library** | The glass carousel (`src/carousel/`), the brick wall (`src/wall/`) and the cake (`src/amanoya/`) |
 | **Matter.js** | Coins behaving like coins |
 | **Three.js** | Coin Arch, and only Coin Arch |
 | **Upstash Redis** | Two numbers in the footer |
@@ -50,6 +50,7 @@ The heavy parts load only when they're needed: the wall when you first open the 
 | `src/components/`, `src/hooks/` | The shared parts, and what makes them move |
 | `src/preloader/` | The loading screen, which is also Coin Jar |
 | `src/books/` | *Books I've read*: a custom element with its own styles, its drawings and the printable bookmark |
+| `src/amanoya/` | The cake you can bake, on the Amanoya page. Its layers come from `scripts/cake-layers.py` |
 | `src/arch/`, `src/gravity/` | Coin Arch and Gravity Jar |
 | `src/styles/style.css` | The design system: type, colour, grid, everything |
 | `api/presence.js` | The only code that runs on a server |

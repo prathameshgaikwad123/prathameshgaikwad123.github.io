@@ -18,15 +18,21 @@ export const MOODS = [
     { file: 'asleep', name: 'Asleep', say: 'Five more minutes.', w: 554, h: 409 },
 ];
 
-/* `x` and `y` place the pin on the picture. `ground` is the colour of the part's
-   card, and `art` the sticker on it: file, width, height. The face shows several
-   moods instead, from the emoji set. */
+/* `x` and `y` place the pin on the picture, in per cent of it. `ground` is the
+   colour the stage turns. What each one does is a scene in src/amanoya/cake.js,
+   in this order. */
 export const PARTS = [
-    { name: 'Icing sugar', text: 'Dusted over the top, where the snow sits.', x: '49%', y: '11%', ground: '#CFE4F4', art: ['icing-sugar', 502, 489] },
-    { name: 'Baked crust', text: 'Dark brown at the peak, fading down the slopes.', x: '64%', y: '31%', ground: '#F6D2B0', art: ['baker', 417, 418] },
-    { name: 'Soft sponge', text: 'The body of the mountain, crumb and all.', x: '78%', y: '72%', ground: '#FFE59A', art: ['cake', 496, 381] },
-    { name: 'A small face', text: 'Kept low and simple, so one change reads as a new mood.', x: '45%', y: '45%', ground: '#D9C6EA', faces: ['happy', 'angry', 'shocked', 'love', 'sleepy', 'crying'] },
+    { name: 'Icing sugar', text: 'Dusted over the top, where the snow sits.', x: 50, y: 11, ground: '#CFE4F4' },
+    { name: 'Baked crust', text: 'Dark brown at the peak, fading down the slopes.', x: 64, y: 30, ground: '#F6D2B0' },
+    { name: 'Soft sponge', text: 'The body of the mountain, crumb and all.', x: 77, y: 72, ground: '#FFE59A' },
+    { name: 'A small face', text: 'Kept low and simple, so one change reads as a new mood.', x: 45, y: 47, ground: '#D9C6EA' },
 ];
+
+/* What the caption says for each face the cake pulls. */
+export const LOOKS = {
+    delighted: 'Delighted', shocked: 'Shocked', cross: 'Cross', overjoyed: 'Overjoyed',
+    wink: 'With love', asleep: 'Asleep', tears: 'In tears', touched: 'Touched',
+};
 
 export const SEASONS = [
     { file: 'spring', kanji: '春', name: 'Spring', text: 'Cherry blossom, and a petal on the nose.', w: 613, h: 461, alt: 'Fuji-san sitting on a blue picnic sheet under cherry blossom, a petal on its nose.' },

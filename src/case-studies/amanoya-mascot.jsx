@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Zoomable } from '../components/Lightbox.jsx';
-import { motionOK, useEnhanced } from '../hooks/dom.js';
+import { useEnhanced } from '../hooks/dom.js';
 import { useLang, useT } from '../i18n.js';
 import { Chat, Moving } from './amanoya-line.jsx';
-import { HOLIDAYS, emoji } from '../data/fujiline.js';
-import { MOODS, PARTS, SEASONS, GROUPS, CLIPS, sticker, clip } from '../data/fujisan.js';
+import { HOLIDAYS } from '../data/fujiline.js';
+import { LOOKS, MOODS, PARTS, SEASONS, GROUPS, CLIPS, sticker, clip } from '../data/fujisan.js';
 
 /* ---------- The stage: one Fuji-san, and it reacts when poked ---------- */
 
@@ -86,190 +86,131 @@ export function Opening() {
 
 /* ---------- Cake to mountain ---------- */
 
-const SWIPE = 40;
+const LOOK_ORDER = ['delighted', 'shocked', 'cross', 'overjoyed', 'wink', 'asleep', 'tears', 'touched'];
 
-/* Each pin opens a card about that part, which slides in over the list. The card
-   can be paged through with its arrows, its dots, the arrow keys or a swipe.
-   Without JavaScript the pins are plain numbers that match the list. */
+/* Choose a part, from the list or on the cake, and the cake acts it out; or
+   take hold of it. src/amanoya/cake.js draws it, and is fetched as the section
+   comes near. Until then, and wherever it cannot run, the still picture with
+   its numbers is what is here. */
 function Anatomy() {
     const t = useT();
-    const enhanced = useEnhanced();
-    const [open, setOpen] = useState(false);
-    const [at, setAt] = useState(0);
-    const [hot, setHot] = useState(-1);
+    const stage = useRef(null);
     const cake = useRef(null);
-    const side = useRef(null);
-    const card = useRef(null);
-    const opener = useRef(null);
-    const swipe = useRef(null);
+    const [ready, setReady] = useState(false);
+    const [at, setAt] = useState(-1);
+    const [busy, setBusy] = useState(false);
+    const [look, setLook] = useState('delighted');
+    const [say, setSay] = useState('Pick a part, or grab the cake.');
+    const [hot, setHot] = useState(-1);
+    const stop = useLang() === 'ja' ? '。' : '. ';
 
-    const go = (i) => setAt((i + PARTS.length) % PARTS.length);
-
-    const show = (i, from) => {
-        opener.current = from;
-        setHot(-1);
-        go(i);
-        setOpen(true);
-        if (motionOK() && cake.current && cake.current.animate) {
-            cake.current.animate(
-                [{ transform: 'none' }, { transform: 'scale(1.04, 0.94)' }, { transform: 'scale(0.985, 1.03)' }, { transform: 'none' }],
-                { duration: 480, easing: 'ease-out' },
-            );
-        }
-    };
-
-    const close = () => setOpen(false);
-
-    /* After the render, not in close(): until then the list is still inert and
-       cannot take the focus back. */
     useEffect(() => {
-        if (!open) {
-            if (opener.current) opener.current.focus({ preventScroll: true });
-            opener.current = null;
-            return;
-        }
-        card.current.focus({ preventScroll: true });
-        /* On a phone the card opens under the picture, perhaps below the fold. */
-        if (side.current.getBoundingClientRect().bottom > window.innerHeight) {
-            side.current.scrollIntoView({ block: 'end', behavior: motionOK() ? 'smooth' : 'auto' });
-        }
-    }, [open]);
+        const el = stage.current;
+        if (!el || typeof IntersectionObserver !== 'function') return undefined;
+        let gone = false;
 
-    const onKeyDown = (e) => {
-        if (!open) return;
-        if (e.key === 'Escape') close();
-        else if (e.key === 'ArrowRight') go(at + 1);
-        else if (e.key === 'ArrowLeft') go(at - 1);
-        else return;
-        e.preventDefault();
-    };
+        const near = new IntersectionObserver(([entry]) => {
+            if (!entry.isIntersecting) return;
+            near.disconnect();
+            import('../amanoya/cake.js')
+                .then((m) => m.mountCake(el, {
+                    onSay: setSay,
+                    onBusy: setBusy,
+                    onLook: setLook,
+                    onLost: () => { cake.current = null; setReady(false); setAt(-1); setBusy(false); },
+                }))
+                .then((made) => {
+                    if (!made) return;
+                    if (gone) { made.destroy(); return; }
+                    cake.current = made;
+                    setReady(true);
+                })
+                .catch(() => {});
+        }, { rootMargin: '700px 0px' });
+        near.observe(el);
 
-    const onPointerUp = (e) => {
-        const from = swipe.current;
-        swipe.current = null;
-        if (from === null) return;
-        const dx = e.clientX - from;
-        if (Math.abs(dx) > SWIPE) go(at + (dx < 0 ? 1 : -1));
+        return () => {
+            gone = true;
+            near.disconnect();
+            if (cake.current) cake.current.destroy();
+            cake.current = null;
+        };
+    }, []);
+
+    const play = (i) => {
+        setAt(i);
+        if (cake.current) cake.current.play(i);
     };
+    const point = (i) => ({ onPointerEnter: () => setHot(i), onPointerLeave: () => setHot(-1) });
 
     return (
-        <div className="fuji-parts" onKeyDown={onKeyDown}>
-            <div className="fuji-parts__figure">
-                <img
-                    ref={cake}
-                    src={sticker('anatomy')}
-                    alt={t('Fuji-san from the front, mouth open in delight: a cone of yellow sponge, brown at the top and dusted with white sugar.')}
-                    width="566"
-                    height="410"
-                    loading="lazy"
-                    decoding="async"
-                />
-                {PARTS.map((part, i) => {
-                    const place = { left: part.x, top: part.y, '--i': i };
-                    if (!enhanced) {
-                        return <span className="fuji-parts__pin num" style={place} aria-hidden="true" key={part.name}>{i + 1}</span>;
-                    }
-                    const on = open && at === i;
-                    return (
+        <div className="fuji-parts" data-ready={ready ? '' : undefined}>
+            <div
+                className="fuji-cake"
+                ref={stage}
+                data-busy={busy ? '' : undefined}
+                style={at < 0 ? undefined : { '--ground': PARTS[at].ground }}
+            >
+                {['left', 'right'].map((side, row) => (
+                    <span
+                        className={`fuji-cake__marks fuji-cake__marks--${side}`}
+                        key={`${side}-${look}`}
+                        style={{ '--col': LOOK_ORDER.indexOf(look), '--row': row }}
+                        aria-hidden="true"
+                    />
+                ))}
+                <canvas data-cake="cake" aria-hidden="true" />
+                <img className="fuji-cake__sieve" data-cake="sieve" src="/assets/images/projects/amanoya-mascot/cake/sieve.webp" alt="" width="340" height="124" loading="lazy" decoding="async" />
+                <canvas data-cake="air" aria-hidden="true" />
+
+                <div className="fuji-cake__still">
+                    <img
+                        src={sticker('anatomy')}
+                        alt={t('Fuji-san from the front, mouth open in delight: a cone of yellow sponge, brown at the top and dusted with white sugar.')}
+                        width="566"
+                        height="410"
+                        loading="lazy"
+                        decoding="async"
+                    />
+                    {PARTS.map((part, i) => (ready ? (
                         <button
                             type="button"
-                            className="fuji-parts__pin"
-                            style={place}
+                            className="fuji-cake__pin"
+                            style={{ left: `${part.x}%`, top: `${part.y}%`, '--i': i }}
                             key={part.name}
                             aria-label={t(part.name)}
-                            aria-expanded={on}
-                            aria-controls="fuji-card"
                             data-hot={hot === i ? '' : undefined}
-                            onPointerEnter={() => setHot(i)}
-                            onPointerLeave={() => setHot(-1)}
-                            onClick={(e) => (on ? close() : show(i, e.currentTarget))}
+                            onClick={() => play(i)}
+                            {...point(i)}
                         >
                             <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v10M1 6h10" /></svg>
                         </button>
-                    );
-                })}
+                    ) : (
+                        <span className="fuji-cake__pin num" style={{ left: `${part.x}%`, top: `${part.y}%` }} aria-hidden="true" key={part.name}>
+                            {i + 1}
+                        </span>
+                    )))}
+                </div>
             </div>
 
-            <div className="fuji-parts__side" ref={side} data-open={open ? '' : undefined}>
-                <ol className="fuji-parts__list" inert={open || undefined}>
+            <div className="fuji-parts__side">
+                <ol className="fuji-parts__list" data-on={at < 0 ? undefined : ''}>
                     {PARTS.map((part, i) => (
-                        <li
-                            key={part.name}
-                            data-hot={hot === i ? '' : undefined}
-                            onPointerEnter={() => setHot(i)}
-                            onPointerLeave={() => setHot(-1)}
-                        >
+                        <li key={part.name} style={{ '--c': part.ground }} data-at={at === i ? '' : undefined} {...point(i)}>
                             <span className="fuji-parts__no num" aria-hidden="true">{i + 1}</span>
                             <h3>
-                                {enhanced ? (
-                                    <button type="button" aria-expanded={false} aria-controls="fuji-card" onClick={(e) => show(i, e.currentTarget)}>
-                                        {t(part.name)}
-                                    </button>
+                                {ready ? (
+                                    <button type="button" aria-pressed={at === i} onClick={() => play(i)}>{t(part.name)}</button>
                                 ) : t(part.name)}
                             </h3>
                             <p>{t(part.text)}</p>
                         </li>
                     ))}
                 </ol>
-
-                {enhanced ? (
-                    <div
-                        className="fuji-card"
-                        id="fuji-card"
-                        role="group"
-                        aria-label={t(PARTS[at].name)}
-                        tabIndex={-1}
-                        ref={card}
-                        inert={!open || undefined}
-                        style={{ '--ground': PARTS[at].ground }}
-                        onPointerDown={(e) => { swipe.current = e.pointerType === 'mouse' ? null : e.clientX; }}
-                        onPointerUp={onPointerUp}
-                        onPointerCancel={() => { swipe.current = null; }}
-                    >
-                        <div className="fuji-card__pages" aria-live="polite">
-                            {PARTS.map((part, i) => (
-                                <div
-                                    className="fuji-card__page"
-                                    key={part.name}
-                                    data-at={i === at ? 'here' : i < at ? 'before' : 'after'}
-                                    aria-hidden={i !== at || undefined}
-                                >
-                                    {part.faces ? (
-                                        <div className="fuji-card__art fuji-card__art--faces">
-                                            {part.faces.map((file, n) => (
-                                                <img key={file} src={emoji(file)} alt="" width="180" height="180" loading="lazy" decoding="async" style={{ '--n': n }} />
-                                            ))}
-                                        </div>
-                                    ) : (
-                                        <div className="fuji-card__art">
-                                            <img src={sticker(part.art[0])} alt="" width={String(part.art[1])} height={String(part.art[2])} loading="lazy" decoding="async" />
-                                        </div>
-                                    )}
-                                    <h3>{t(part.name)}</h3>
-                                    <p>{t(part.text)}</p>
-                                </div>
-                            ))}
-                        </div>
-
-                        <div className="fuji-card__bar">
-                            <div className="fuji-card__dots">
-                                {PARTS.map((part, i) => (
-                                    <button type="button" key={part.name} aria-label={t(part.name)} aria-current={i === at || undefined} onClick={() => go(i)} />
-                                ))}
-                            </div>
-                            <button type="button" className="fuji-card__btn" aria-label={t('Previous')} onClick={() => go(at - 1)}>
-                                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 10H3m6-6-6 6 6 6" /></svg>
-                            </button>
-                            <button type="button" className="fuji-card__btn" aria-label={t('Next')} onClick={() => go(at + 1)}>
-                                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6" /></svg>
-                            </button>
-                        </div>
-
-                        <button type="button" className="fuji-card__btn fuji-card__close" aria-label={t('Close')} onClick={close}>
-                            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4 4 16" /></svg>
-                        </button>
-                    </div>
-                ) : null}
+                <p className="fuji-parts__say" aria-live="polite">
+                    {ready && say ? t(LOOKS[say] || say) + (LOOKS[say] ? stop : '') : '\u00A0'}
+                    {ready && LOOKS[say] && !busy ? t('Press again for another.') : ''}
+                </p>
             </div>
         </div>
     );

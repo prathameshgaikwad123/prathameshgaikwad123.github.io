@@ -68,6 +68,7 @@ rest are covers only, and gain a page if and when they gain a case study.
 | `public/assets/gem-opalus-brand-identity.pdf` | 27 pages, 12 MB | A4 landscape | Case study. The full guidelines, offered as a download in the facts and at the foot of the page |
 | `public/assets/images/projects/amanoya-mascot/cover.webp` | 1600 × 1000 | 16:10 | The project's cover, when `tile` is not set |
 | `public/assets/images/projects/amanoya-mascot/stickers/*.webp` | about 600 wide, transparent | — | Case study. Cut from the pose sheets (four poses to a sheet) with a white die-cut edge, so they need a coloured ground |
+| `public/assets/images/projects/amanoya-mascot/cake/*.webp` | 566 × 410 and sheets, transparent | — | Case study. The cake that bakes, taken apart from `stickers/anatomy.webp` and the other poses by `scripts/cake-layers.py`; run it again rather than editing these. The crust under the sugar and the pale dough are made by the script, not drawn |
 | `public/assets/images/projects/amanoya-mascot/motion/*.mp4`, `*.webp` | 960 × 540 | 16:9 | Case study. Six silent logo loops, each under 400 KB, and a poster for each |
 | `public/assets/images/projects/amanoya-mascot/line/*.webp`, `*-still.webp` | 440 × 371, transparent | — | Case study. The 32 animated chat stickers and a still of each one's first frame. The animated files are 0.3–0.8 MB, so eight load as the section nears and the rest only when sent in the chat |
 | `public/assets/images/projects/amanoya-mascot/emoji/*.webp` | 180 × 180, transparent | 1:1 | Case study. Sixteen emoji for the chat |
