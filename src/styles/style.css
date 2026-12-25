@@ -4670,6 +4670,7 @@ html:has(> .coinjar-page) { overflow: hidden; scrollbar-gutter: auto; }     /* o
 /* The games side by side (src/Play.jsx). The bar stays; the games slide under it. */
 .play__top { z-index: 10; }
 .play__panel { position: fixed; inset: 0; overflow: hidden; contain: layout paint; }
+.play, .play * { touch-action: none; }        /* sideways belongs to the games, and there is nothing to scroll */
 .play__top .coinjar__btn, .playnav a { transition: background-color .3s, border-color .3s, color .3s; }
 .jarstill {
     position: absolute; background-size: 100% 100%; pointer-events: none;

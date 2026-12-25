@@ -39,7 +39,7 @@ export default function CoinJar({ live, paused, sound }) {
     }, [live]);
 
     useEffect(() => { if (ready) engine.current.setJarSound(sound); }, [ready, sound]);
-    useEffect(() => { if (paused && engine.current) engine.current.pauseJar(); }, [paused]);
+    useEffect(() => { if (engine.current) engine.current.pauseJar(paused); }, [paused]);
 
     const stop = useCallback(() => { if (engine.current) engine.current.pourAt(null); }, []);
 
@@ -93,7 +93,7 @@ export default function CoinJar({ live, paused, sound }) {
     };
 
     return (
-        <main className="coinjar" id="main">
+        <main className="coinjar" id="main" data-swipe="quick">
             <JarStill />
             <div className="coinjar__scene" ref={hostRef} aria-hidden="true">
                 <div className="pre__stage" />

@@ -44,7 +44,7 @@ export default function CoinClock({ live, paused, sound }) {
         };
     }, [live]);
 
-    useEffect(() => { if (paused && engine.current) engine.current.pauseJar(); }, [paused]);
+    useEffect(() => { if (engine.current) engine.current.pauseJar(paused); }, [paused]);
 
     /* Sound is on, but a browser lets nothing be heard before the first touch or key. */
     useEffect(() => {

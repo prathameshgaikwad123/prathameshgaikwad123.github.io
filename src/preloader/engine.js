@@ -880,8 +880,8 @@ function drawHero({ coin: c }) {
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; drawFalling(c);
 }
 export function setJarSound(on) { if (on) SFX.init(); SFX.setMuted(!on); if (on) SFX.resume(); }
-/* the picture stays, nothing moves: the game is on its way off the screen */
-export function pauseJar() { if (play && ticking) { gsap.ticker.remove(playTick); play.pouring = null; } }
+/* the picture stays, nothing moves: the game is being slid off the screen */
+export function pauseJar(on) { if (!play || !ticking) return; gsap.ticker.remove(playTick); if (on) play.pouring = null; else gsap.ticker.add(playTick); }
 export function jarRim() { return { x: W / 2, y: OY + RIM * S, w: (RW - LW) * S }; }
 
 /* ═════════════ public: mount / destroy ═════════════ */

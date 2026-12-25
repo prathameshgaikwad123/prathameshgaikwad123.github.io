@@ -58,7 +58,7 @@ export default function GravityJar({ live, paused, sound }) {
     }, [live]);
 
     useEffect(() => { if (ready) game.current.sound(sound); }, [ready, sound]);
-    useEffect(() => { if (paused && game.current) game.current.pause(true); }, [paused]);
+    useEffect(() => { if (game.current) game.current.pause(paused); }, [paused]);
 
     const play = useCallback((n) => {
         if (!game.current) return;
@@ -90,7 +90,7 @@ export default function GravityJar({ live, paused, sound }) {
     const how = touch ? (tilt === 'on' ? 'Hold it how you like, then tilt a little. Or drag.' : 'Drag anywhere to choose which way is down.') : 'Move the mouse, or use the arrow keys.';
 
     return (
-        <main className="coinjar grav" id="main" {...handlers} onContextMenu={(e) => e.preventDefault()}>
+        <main className="coinjar grav" id="main" data-swipe={stage === 'play' ? 'edge' : 'free'} {...handlers} onContextMenu={(e) => e.preventDefault()}>
             {ready ? null : <JarStill />}
             <div className="grav__scene" ref={host} aria-hidden="true" />
 
