@@ -43,18 +43,19 @@ export const BANNER = {
     src: `${DIR}banner-1600.webp`,
     srcSet: [900, 1600, 2560].map((w) => `${DIR}banner-${w}.webp ${w}w`).join(', '),
     zoom: `${DIR}banner-2560.webp`,
-    alt: 'A VOEPL banner: a water dispenser, washing machine, glass-door cooler, air conditioner, compressor, LED lights and chest freezer on glowing blue plinths.',
+    alt: 'A VOEPL banner: a water dispenser, washing machine, visi cooler, indoor and outdoor AC units, compressor, LED lights and deep freezer on glowing blue plinths.',
 };
 
 /* What the banner shows: name, middle and reach of its light, in hundredths. */
 export const LIGHTS = [
     ['Water dispensers', 12.8, 68, 15],
     ['Washing machines', 28.4, 59, 15],
-    ['Compressors', 30.4, 88, 13],
-    ['Coolers', 45, 59, 17],
-    ['LED lights', 56.5, 89, 14],
-    ['Air conditioners', 61.8, 47, 18],
-    ['Freezers', 79, 74, 20],
+    ['Compressors', 30.4, 88, 12],
+    ['Visi coolers', 45, 59, 17],
+    ['LED lights', 56.5, 89, 13],
+    ['AC indoor units', 61.9, 36, 14],
+    ['AC outdoor units', 61.8, 54, 14],
+    ['Deep freezers', 79, 74, 20],
 ];
 
 export const MARK = `${DIR}mark.webp`;

@@ -1,4 +1,4 @@
-/* The banner in a dark room. The whole of it, its lights and the eye that moves
+/* The banner and its lights. The whole of it, the lamps and the eye that moves
    over it are one picture drawn by the graphics card, so nothing on the page is
    painted again while it runs. */
 

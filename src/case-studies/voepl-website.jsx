@@ -342,16 +342,13 @@ function Catalogues({ onZoom }) {
 
 /* ---------- The banner ---------- */
 
-const STEP = 0.3;                   /* seconds between one light and the next */
-
-/* A dark room. When it comes into view the lights go on, one product at a time,
-   and the eye goes with them and then steps back. After that the names are the
-   switches. Drawn by src/voepl/lights.js; without it the banner is simply there. */
+/* The whole banner, lit. The names under it are switches: one of them turns the
+   other lights down and brings its product close. Drawn by src/voepl/lights.js;
+   without it the banner is simply a picture. */
 function Lights({ onZoom }) {
     const root = useRef(null);
     const pick = useRef(() => {});
     const [ready, setReady] = useState(false);
-    const [lit, setLit] = useState(0);
     const [only, setOnly] = useState(-1);
 
     useEffect(() => {
@@ -359,37 +356,30 @@ function Lights({ onZoom }) {
         const frame = root.current.querySelector('.lights__frame');
         const canvas = frame.querySelector('canvas');
         const n = LIGHTS.length;
-        const bright = new Array(n).fill(0);
-        const eye = { x: LIGHTS[0][1] / 100, y: 0.62, width: 0.6, paper: 0 };
+        const bright = new Array(n).fill(1);
+        const eye = { x: 0.5, y: 0.5, width: 0, paper: 1 };
         let room = null;
         let gone = false;
-        let t = -1;
         let one = -1;
-        let on = 0;
         let raf = 0;
         let last = 0;
 
-        /* A tube catches twice before it stays on. */
-        const tube = (x) => (x < 0 ? 0 : x < 0.06 ? 0.7 : x < 0.12 ? 0.1 : x < 0.17 ? 0.8 : x < 0.21 ? 0.3 : 1);
         const tick = (time) => {
             raf = 0;
             if (!room) return;
             const dt = Math.min(0.05, last ? (time - last) / 1000 : 0.016);
             last = time;
-            if (t >= 0) t += dt;
-            const playing = t < n * STEP + 0.35;
-            const tall = room.shape < 1;
             const across = Math.max(1, room.shape);
-            const to = { x: 0.5, y: 0.5, width: across * 1.03, paper: 1 };
-            if (one >= 0 || playing) {
-                const i = one >= 0 ? one : clamp(Math.floor(t / STEP), 0, n - 1);
-                to.x = LIGHTS[i][1] / 100;
-                to.y = 0.3 * 0.66 + 0.7 * (LIGHTS[i][2] / 100);
-                to.width = (one >= 0 ? 0.5 : 0.64) * (tall ? 0.86 : across);
-                to.paper = one >= 0 ? 0.03 : 0;
+            const to = { x: 0.5, y: 0.5, width: across * 1.04, paper: 1 };
+            if (one >= 0) {
+                to.x = LIGHTS[one][1] / 100;
+                to.y = 0.3 * 0.66 + 0.7 * (LIGHTS[one][2] / 100);
+                to.width = 0.5 * across;
+                to.paper = 0.03;
                 /* Never past the side of the banner. */
                 to.x = clamp(to.x, Math.min(0.5, to.width / 2 - 0.02), Math.max(0.5, 1.02 - to.width / 2));
             }
+            if (!eye.width) eye.width = to.width;
             const ease = (rate) => 1 - Math.exp(-dt * rate);
             let still_ = true;
             [['x', 3.6], ['y', 3.6], ['width', 3.2], ['paper', 3.4]].forEach(([k, rate]) => {
@@ -398,25 +388,20 @@ function Lights({ onZoom }) {
                 if (eye[k] !== to[k]) still_ = false;
             });
             for (let i = 0; i < n; i += 1) {
-                if (playing && one < 0) { bright[i] = t < 0 ? 0 : tube(t - i * STEP); still_ = false; continue; }
                 const d = (one < 0 || one === i ? 1 : 0.05) - bright[i];
                 bright[i] = Math.abs(d) < 0.004 ? bright[i] + d : bright[i] + d * ease(8);
                 if (Math.abs(d) >= 0.004) still_ = false;
             }
-            const now = t < 0 ? 0 : Math.min(n, Math.floor(t / STEP) + 1);
-            if (now !== on) { on = now; setLit(now); }
             room.draw({ ...eye, bright });
-            if (!still_ && t >= 0) raf = requestAnimationFrame(tick);
+            if (!still_) raf = requestAnimationFrame(tick);
             else last = 0;
         };
         const wake = () => { if (!raf && room) raf = requestAnimationFrame(tick); };
-        const start = () => { if (t < 0) { t = 0; wake(); } };
-        pick.current = (i) => { one = i; setOnly(i); if (t >= 0) t = Math.max(t, n * STEP + 1); wake(); };
+        pick.current = (i) => { one = i; setOnly(i); wake(); };
 
         const flat = () => { room = null; setReady(false); };
-        const size = () => { if (room) { room.size(frame.clientWidth, frame.clientHeight); wake(); } };
+        const size = () => { if (room) { room.size(frame.clientWidth, frame.clientHeight); if (one < 0) eye.width = 0; wake(); } };
         const watch = new ResizeObserver(size);
-        const seen = new IntersectionObserver(([entry]) => { if (room && entry.intersectionRatio > 0.45) { seen.disconnect(); start(); } }, { threshold: [0, 0.46, 0.7] });
         const near = new IntersectionObserver(([entry]) => {
             if (!entry.isIntersecting) return;
             near.disconnect();
@@ -429,7 +414,6 @@ function Lights({ onZoom }) {
                     setReady(true);
                     size();
                     watch.observe(frame);
-                    seen.observe(frame);
                 })
                 .catch(() => {});
         }, { rootMargin: '900px 0px' });
@@ -438,7 +422,7 @@ function Lights({ onZoom }) {
         return () => {
             gone = true;
             cancelAnimationFrame(raf);
-            [watch, seen, near].forEach((o) => o.disconnect());
+            [watch, near].forEach((o) => o.disconnect());
             if (room) room.destroy();
             room = null;
         };
@@ -456,9 +440,8 @@ function Lights({ onZoom }) {
                         {ready ? (
                             <button
                                 type="button"
-                                data-on={i < lit ? '' : undefined}
                                 aria-pressed={only === i}
-                                onPointerEnter={(e) => { if (e.pointerType === 'mouse' && lit === LIGHTS.length) pick.current(i); }}
+                                onPointerEnter={(e) => { if (e.pointerType === 'mouse') pick.current(i); }}
                                 onClick={(e) => pick.current(only === i && e.nativeEvent.pointerType !== 'mouse' ? -1 : i)}
                             >
                                 {name}
