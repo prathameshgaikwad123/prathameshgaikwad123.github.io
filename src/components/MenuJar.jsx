@@ -67,6 +67,7 @@ export default function MenuJar({ open }) {
     useEffect(() => {
         if (!open) return undefined;
         clearTimeout(leaving.current);
+        setFailed(false);
         let off = false;
         let mine = null;
         let timer = 0;
@@ -113,10 +114,11 @@ export default function MenuJar({ open }) {
             clearTimeout(timer);
             eye?.disconnect();
             box.current?.classList.remove('is-struck');
-            if (!mine) return;
-            mine.setJarSound(false);
+            const m = mine || engine.current;        /* opened and closed again before this one had begun: the last is still there */
+            if (!m) return;
+            m.setJarSound(false);
             clearTimeout(leaving.current);
-            leaving.current = setTimeout(() => { mine.destroyPreloader(); engine.current = null; }, CLOSING);
+            leaving.current = setTimeout(() => { m.destroyPreloader(); engine.current = null; }, CLOSING);
         };
     }, [open]);
 

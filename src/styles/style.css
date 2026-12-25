@@ -2385,6 +2385,7 @@ html:not(.js) .menu__foot { padding-top: clamp(1.25rem, 3vh, 1.75rem); }
 }
 
 .quests {
+    width: 100%;        /* full size from the start: a link to a section further down is not pushed past by pictures arriving */
     grid-column: 1 / -1;
     margin-top: clamp(2.5rem, 5vw, 4rem);
     display: grid;

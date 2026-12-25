@@ -268,7 +268,7 @@ function update(dt) {
     if (c.body && c.body.position.y < FLOORY + 4) { glints.push({ x: c.body.position.x + rand(-9, 9), y: c.body.position.y + rand(-5, 5), t: 0, life: rand(.35, .55), size: rand(9, 17) }); if (Math.random() < .35) SFX.glint(); }
   }
   for (const d of dust) { d.x += d.vx * dt; d.y += d.vy * dt; d.ph += d.sp * dt; if (d.y < 100) { d.y = 450; d.x = rand(140, 560); } }
-  for (const c of coins) if (c.body && !c.spilled && (c.body.position.x < LW - 3 || c.body.position.x > RW + 3) && c.body.position.y > RIM - 40) spill(c);
+  if (!(play && play.box)) for (const c of coins) if (c.body && !c.spilled && (c.body.position.x < LW - 3 || c.body.position.x > RW + 3) && c.body.position.y > RIM - 40) spill(c);
   if (play) for (const c of coins) if (c.flying && c.body) c.ph += c.phs * dt * (play.lifting ? .55 : 1);
   for (const c of coins) if (c.state === 'fall') {
     const ac0 = Math.abs(Math.cos(c.ph)); c.vy += (play && play.lifting ? -G : c.last ? G * .45 : G) * dt; c.y += c.vy * dt; c.ph += c.phs * dt; c.rot += c.spin * dt;
@@ -657,7 +657,7 @@ const playTick = () => {
 const GLASS = { x: 265, y: 250, w: 170, h: 190 };      // where it sits, stage px
 let glassImg = null;
 export function mountJar(hostEl, callbacks = {}, box = false) {
-  const mine = play = { box, n: 0, hero: null, bloom: 0, dim: 0, plan: null, lastWay: '', total: 0, fullAt: 0, welcomeAt: 0, wave: 1, count: 0, full: false, lifting: 0, pouring: null, max: 0, calm: matchMedia('(prefers-reduced-motion: reduce)').matches };
+  const mine = play = { box, n: 0, hero: null, bloom: 0, dim: 0, plan: null, lastWay: '', total: 0, loose: 0, tidy: null, tidyAt: 0, ready: false, fullAt: 0, welcomeAt: 0, wave: 1, count: 0, full: false, lifting: 0, pouring: null, max: 0, calm: matchMedia('(prefers-reduced-motion: reduce)').matches };
   return import('./assets/glass.webp').then((m) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = m.default; }))
     .then((i) => { glassImg = i; return play === mine ? mountPreloader(hostEl, callbacks) : null; });
 }
@@ -704,7 +704,7 @@ function lay(n) {
     solid(c, x, y, angle); Matter.Sleeping.set(c.body, true); coins.push(c);
   }
   spawned = landed = n;
-  play.hero = null; play.plan = null; play.lifting = 0; play.fullAt = 0; engine.gravity.y = 1;
+  play.hero = null; play.plan = null; play.tidy = null; play.loose = 0; play.ready = true; play.lifting = 0; play.fullAt = 0; engine.gravity.y = 1;
   tell(n);
 }
 function tell(n, struck) { play.n = n; cb.onCount && cb.onCount(n, !!struck, play.total); }
@@ -761,6 +761,7 @@ function heroStep(dt, now) {
   while (t >= e.t) {
     const vy = e.vy + e.g * e.t; t -= e.t; h.since += e.t * 1000; h.at++;
     if (h.at === h.steps.length) {                                   // through the mouth: from here it is the jar's own physics
+      c.x = e.x + e.vx * e.t; c.y = e.y + e.vy * e.t + e.g * e.t * e.t / 2;      // where the way ends, however long the last frame was
       c.flying = true; solid(c, c.x, c.y, c.rot);
       Body.setVelocity(c.body, { x: clamp(e.vx, -260, 260) / 60, y: Math.min(vy, 850) / 60 }); Body.setAngularVelocity(c.body, c.spin / 60);
       ripples.push({ t: 0, x: CX }); rimGlow = Math.max(rimGlow, .7); SFX.rim(c.x);
@@ -772,6 +773,33 @@ function heroStep(dt, now) {
   c.ph += c.phs * dt; c.rot += c.spin * dt;
   play.dim = lerp(play.dim, 1, 1 - Math.exp(-dt * 5));
   h.sparkle -= dt; if (h.sparkle <= 0 && Math.abs(Math.cos(c.ph)) > .8) { h.sparkle = .2; glints.push({ on: c, x: rand(-9, 9), y: rand(-9, 9), t: 0, life: .3, size: rand(18, 25) }); if (Math.random() < .5) SFX.glint(); }      // gold catches the light as its face comes round
+}
+
+/* Coins that fall one by one lie looser than the laid pile, and in most of an hour with the menu open they would
+   heap over the rim. So every few coins they settle: each slides the little way to its place in the pile. */
+const astray = (c) => c.body && (c.body.position.x < LW - 3 || c.body.position.x > RW + 3 || c.body.position.y < RIM - 6);
+function tidy() {
+  const free = PILE.slice(0, coins.length), moves = [];
+  for (const c of [...coins].sort((a, b) => b.body.position.y - a.body.position.y)) {
+    const at = c.body.position; let best = 0, least = Infinity;
+    free.forEach(([x, y, , , lane], i) => { const d = Math.hypot(x - at.x, y - at.y) + (lane === c.lane ? 0 : 12); if (d < least) { least = d; best = i; } });
+    const [x, y, angle, rest, lane, sc] = free.splice(best, 1)[0], a0 = c.body.angle;
+    Composite.remove(engine.world, c.body);
+    const m = { c, x0: at.x, y0: at.y, a0, x, y, a: angle + Math.round((a0 - angle) / Math.PI) * Math.PI, s0: c.sc, sc };
+    Object.assign(c, { rest, lane, flying: false, spilled: false, tip: 0 }); solid(c, at.x, at.y, a0); c.body.collisionFilter = { group: 0, category: 2, mask: 0 };
+    moves.push(m);
+  }
+  play.tidy = { t: 0, moves }; play.loose = 0; play.plan = null;
+}
+function slide(dt) {
+  const w = play.tidy; w.t = Math.min(1, w.t + dt / .9); const k = smooth(w.t);
+  for (const { c, x0, y0, a0, x, y, a, s0, sc } of w.moves) {
+    c.sc = lerp(s0, sc, k); Body.setPosition(c.body, { x: lerp(x0, x, k), y: lerp(y0, y, k) }); Body.setAngle(c.body, lerp(a0, a, k));
+    Body.setVelocity(c.body, { x: 0, y: 0 }); Body.setAngularVelocity(c.body, 0);
+  }
+  if (w.t < 1) return;
+  for (const { c, x, y, a, sc } of w.moves) { Composite.remove(engine.world, c.body); c.sc = sc; solid(c, x, y, a); Matter.Sleeping.set(c.body, true); }
+  play.tidy = null;
 }
 
 /* its edge on the glass of the rim */
@@ -791,7 +819,7 @@ function strike() {
   c.tip = 1.6;
   play.bloom = 1; rimGlow = 1; pulseV = 1;
   glints.push({ on: c, x: 0, y: -5, t: 0, life: .45, size: 30 });
-  play.wave = 0; play.plan = null;
+  play.wave = 0; play.plan = null; play.loose++; play.tidyAt = simT + 1.3;
   for (let i = 0; i < (lowFx ? 10 : 22); i++) sparks.push({ x: x + rand(-10, 10), y: y - 6, vx: rand(-130, 130), vy: rand(-330, -90), life: 0, max: rand(.35, .8), r: rand(.8, 2), blue: Math.random() < .35 });
   SFX.tink(1, x, true); c.hit = true; c.lastTink = simT;
   if (!h.counts) return;
@@ -800,29 +828,31 @@ function strike() {
 }
 
 function clockTick(dt) {
-  const now = Date.now(), left = (play.total + 1) * MINUTE - cb.spent();
-  if (play.calm) { if (left <= 0) settle(minutes()); return; }
+  const now = Date.now(), dueIn = () => (play.total + 1) * MINUTE - cb.spent();
+  if (play.calm) { if (dueIn() <= 0) settle(minutes()); return; }
   play.bloom *= Math.exp(-dt * 2.2); if (play.wave < 1) play.wave = Math.min(1, play.wave + dt / 1.1);
   if (!play.hero) play.dim *= Math.exp(-dt * 7);
   if (play.hero) heroStep(dt, now);
-  const idle = !play.hero && !play.lifting && !play.fullAt;
+  if (play.tidy) { slide(dt); return; }
+  const left = dueIn(), idle = !play.hero && !play.lifting && !play.fullAt;      // asked after the coin has moved: it may just have landed
   if (idle && play.welcomeAt) { if (now >= play.welcomeAt) { play.welcomeAt = 0; send(plan(), now, true); } }
   else if (idle && left < -1500) { settle(minutes()); return; }      // it was asleep: be right first
   else if (idle && left < 3000) {
     const way = play.plan || (play.plan = plan());
-    if (left <= way.time * 1000) send(way, now + left - way.time * 1000, true);
+    if (left <= way.time * 1000) send(way, Math.max(now - 34, now + left - way.time * 1000), true);      // opened too late for the whole fall: it still comes from the top
   }
   for (const c of coins) if (c.tip > 0 && c.body) {                  // it does not stay standing on its edge: it goes over the way it leans
     c.tip -= dt; const a = Math.sin(c.body.angle), up = Math.abs(a);
     if (up > .5 && c.body.speed < 1.2) { Matter.Sleeping.set(c.body, false); Body.setAngularVelocity(c.body, c.body.angularVelocity - Math.sign(Math.cos(c.body.angle) * a || 1) * .012 * up); }
   }
+  if (idle && play.loose && simT > play.tidyAt && left > 4000 && (play.loose >= 6 || coins.some(astray))) tidy();
   if (play.fullAt && simT - play.fullAt > 2.6) { play.fullAt = 0; emptyJar(); }
   if (play.lifting) { let k = 0; for (const c of coins) if (inJar(c)) k++; if (k < play.n) tell(k); }
 }
 
 /* a touch: the top coin leaps out into the light and falls back in. The count is the time, so it stays as it is */
 export function tossCoin() {
-  if (!play || !play.box || play.calm || play.hero || play.lifting || play.fullAt || play.welcomeAt || (play.total + 1) * MINUTE - cb.spent() < 5200) return false;
+  if (!play || !play.box || !play.ready || play.calm || play.hero || play.tidy || play.lifting || play.fullAt || play.welcomeAt || (play.total + 1) * MINUTE - cb.spent() < 5200) return false;
   let c = null; for (const k of coins) if (k.body && (!c || k.body.position.y < c.body.position.y)) c = k;
   if (!c) { rimGlow = 1; pulseV = Math.max(pulseV, .5); ripples.push({ t: 0, x: CX }); return false; }      // still empty: the glass answers
   c.x = c.body.position.x; c.y = c.body.position.y; Composite.remove(engine.world, c.body);

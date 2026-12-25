@@ -11,8 +11,13 @@ let kept = 0;
 let since = null;           /* performance.now() when the page last came to the front */
 let started = false;
 
+/* Another page of the visit may have counted on while this one lay in the
+   browser's back/forward cache. */
+const catchUp = () => { kept = Math.max(kept, read(SPENT)); };
+
 const pause = () => {
     if (since === null) return;
+    catchUp();
     kept += performance.now() - since;
     since = null;
     write(SPENT, kept);
@@ -23,11 +28,14 @@ export function startHere() {
     if (started) return;
     started = true;
     kept = read(SPENT);
-    /* the page has been in front of them since it began to load */
-    since = document.hidden ? null : 0;
+    /* The page has been in front of them since it began to arrive; until then
+       the page before it was, and has counted that. */
+    const [nav] = performance.getEntriesByType('navigation');
+    since = document.hidden ? null : (nav && nav.responseStart) || 0;
     document.addEventListener('visibilitychange', () => (document.hidden ? pause() : go()));
     addEventListener('pagehide', pause);
-    addEventListener('pageshow', go);
+    /* the page being left can write its time a moment after this one is shown */
+    addEventListener('pageshow', (e) => { if (e.persisted) { catchUp(); setTimeout(catchUp, 400); } go(); });
 }
 
 export const spentHere = () => kept + (since === null ? 0 : performance.now() - since);

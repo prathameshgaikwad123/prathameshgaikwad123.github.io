@@ -25,7 +25,7 @@ export default function Menu({ base, work, current = null, open, panelRef, onCli
                         <li data-menu-reveal="l" key={section.id}>
                             <a
                                 className="menu__link"
-                                href={`${base}#${section.id}`}
+                                href={`${base}#${section.to || section.id}`}
                                 aria-current={current === section.id ? 'true' : undefined}
                             >
                                 {section.said}
