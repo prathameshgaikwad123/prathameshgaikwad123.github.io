@@ -230,13 +230,14 @@ export const projects = [
         href: 'work/wordpress-japan',
 
         caseTitle: 'WordPress Websites \u2014 Japan',
+        inJapanese: true, /* work/wordpress-japan-ja.html, worded in japan.ja.js */
         caseCategory: 'WordPress Development',
         caseCover: false,
         lead:
             'Three WordPress websites for businesses in Japan, made between December 2025 ' +
             'and March 2026.',
         facts: [
-            ['Clients', 'Horita DM Clinic (\u5800\u7530DM\u30af\u30ea\u30cb\u30c3\u30af) \u00b7 Kuwahara Lab \u00b7 FotoLib Kyoto'],
+            ['Clients', 'Horita DM Clinic (HORITA糖尿病・内科クリニック) \u00b7 Kuwahara Lab \u00b7 FotoLib Kyoto'],
             ['Places', 'Gifu \u00b7 Aichi \u00b7 Kyoto'],
             ['Role', 'Web developer and the client\u2019s contact'],
             ['Period', 'December 2025 \u2013 March 2026'],

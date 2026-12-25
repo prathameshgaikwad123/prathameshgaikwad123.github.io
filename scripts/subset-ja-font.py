@@ -1,5 +1,5 @@
 """Cuts Zen Maru Gothic (SIL OFL 1.1) down to the characters the Japanese
-Amanoya page uses, plus all kana, so the page loads kilobytes, not megabytes.
+pages use, plus all kana, so they load kilobytes, not megabytes.
 
     pip install fonttools brotli
     npm pack @fontsource/zen-maru-gothic && tar xzf fontsource-zen-maru-gothic-*.tgz
@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCES = ['src/data/amanoya.ja.js', 'src/data/fujiline.js', 'src/data/fujisan.js']
+SOURCES = ['src/data/around.ja.js', 'src/data/japan.ja.js', 'src/data/amanoya.ja.js', 'src/data/fujiline.js', 'src/data/fujisan.js']
 
 text = ''.join((ROOT / s).read_text(encoding='utf8') for s in SOURCES)
 kana = ''.join(map(chr, [*range(0x3000, 0x3020), *range(0x3041, 0x3097), *range(0x30A0, 0x3100)]))

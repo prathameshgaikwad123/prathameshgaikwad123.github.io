@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>日本のWordPressサイト — Prathamesh Gaikwad</title>
+<meta name="description" content="岐阜県の糖尿病・内科クリニック、愛知県のKUWAHARA Lab、京都のFotoLib。日本の三つの事業者のために制作したWordPressサイトを、のれんの奥でご覧いただけます。">
+<meta name="author" content="Prathamesh Gaikwad">
+<link rel="canonical" href="https://prathameshg.vercel.app/work/wordpress-japan-ja">
+<link rel="alternate" hreflang="en" href="https://prathameshg.vercel.app/work/wordpress-japan">
+<link rel="alternate" hreflang="ja" href="https://prathameshg.vercel.app/work/wordpress-japan-ja">
+<link rel="alternate" hreflang="x-default" href="https://prathameshg.vercel.app/work/wordpress-japan">
+
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: dark)">
+
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:site_name" content="Prathamesh Gaikwad">
+<meta property="og:title" content="日本のWordPressサイト — Prathamesh Gaikwad">
+<meta property="og:description" content="岐阜のクリニック、愛知の検品・修整の会社、京都のフォトアルバム。三つのWordPressサイトを、のれんの奥からご覧ください。">
+<meta property="og:url" content="https://prathameshg.vercel.app/work/wordpress-japan-ja">
+<meta property="og:image" content="https://prathameshg.vercel.app/assets/japan-og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="日本のWordPressサイト — Prathamesh Gaikwad">
+<meta name="twitter:description" content="岐阜のクリニック、愛知の検品・修整の会社、京都のフォトアルバム。三つのWordPressサイトを、のれんの奥からご覧ください。">
+<meta name="twitter:image" content="https://prathameshg.vercel.app/assets/japan-og.jpg">
+
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/assets/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="apple-mobile-web-app-title" content="PG">
+
+<!-- The type is served from this site (src/fonts, declared at the top of
+     style.css), so the first paint waits on no other origin. The faces the
+     first screen is set in are asked for here, beside the stylesheet,
+     rather than after it has been parsed. -->
+<link rel="preload" href="/src/fonts/google-sans-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/src/fonts/zen-maru-gothic-500-ja.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/src/styles/style.css">
+
+<script>
+(function () {
+    var root = document.documentElement;
+    try {
+        root.setAttribute('data-theme', 'light'); /* light only — no theme switch */
+    } catch (e) {}
+    root.classList.add('js');
+
+    /* A visit that starts here is not stopped by the intro on the way to
+       the home page. */
+    try { sessionStorage.setItem('pg-intro', 'seen'); } catch (e) {}
+})();
+</script>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "CreativeWork",
+      "name": "日本のWordPressサイト",
+      "url": "https://prathameshg.vercel.app/work/wordpress-japan-ja",
+      "author": { "@type": "Person", "name": "Prathamesh Gaikwad", "url": "https://prathameshg.vercel.app/" },
+      "about": "HORITA糖尿病・内科クリニック、KUWAHARA Lab、FotoLib.京都KyotoのWordPressサイト制作。",
+      "inLanguage": "ja"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "ホーム", "item": "https://prathameshg.vercel.app/" },
+        { "@type": "ListItem", "position": 2, "name": "制作実績", "item": "https://prathameshg.vercel.app/#work" },
+        { "@type": "ListItem", "position": 3, "name": "日本のWordPressサイト" }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+
+<body>
+<div id="root" data-project="wordpress-japan"></div>
+<script type="module" src="/src/japan-ja.jsx"></script>
+</body>
+</html>
