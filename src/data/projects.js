@@ -24,28 +24,20 @@ export const projects = [
 
         href: 'work/voepl-website',
         /* The case study page. */
+        caseTitle: 'VOEPL',
+        caseCategory: 'Corporate Website',
         lead:
-            'The corporate website of an Indian OEM/ODM electronics manufacturer, ' +
-            'designed, built and written end to end on Odoo, and maintained since.',
-        coverCaption: 'The VOEPL corporate website.',
+            'The website of an Indian company that makes air conditioners, lighting and the ' +
+            'parts inside them. I designed it, built it, wrote it and look after it.',
         facts: [
-            ['Role', 'Senior Executive, Digital Marketing & Design \u2014 design, build, content and upkeep'],
-            ['Organisation', 'Virtuoso Optoelectronics Limited (VOEPL)'],
+            ['Role', 'Senior Executive, Digital Marketing & Design'],
+            ['Organisation', 'Virtuoso Optoelectronics Limited (VOEPL), Nashik'],
+            ['What I did', 'Structure \u00b7 Design \u00b7 Odoo build \u00b7 All page content \u00b7 Upkeep'],
+            ['Since', 'April 2024'],
             [
                 'Live site',
                 { links: [{ text: 'www.voepl.com', href: 'https://www.voepl.com' }] },
             ],
-            ['Disciplines', 'Web Design · UX · Information Architecture · Odoo · SEO'],
-            [
-                'Areas of work',
-                'Website design, publishing and maintenance; responsive layouts; product and capability presentation',
-            ],
-        ],
-
-        gallery: [
-            [img('voepl-website', '01.webp'), 'The VOEPL home page at desktop width: the navigation, the \u201cDesign, Manufacture, Delight\u201d hero and the opening company statement.'],
-            [img('voepl-website', '02.webp'), 'The VOEPL \u201cOur Products\u201d page: air conditioners, LED lighting, water dispensers, commercial freezers, washing machines and compressors, each given an icon tile.'],
-            [img('voepl-website', '03.webp'), 'The VOEPL website on a phone, three pages side by side: the home page, the products page and the electronics manufacturing services page.'],
         ],
 
         next: {

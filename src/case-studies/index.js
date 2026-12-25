@@ -1,4 +1,4 @@
-import voeplWebsite from './voepl-website.jsx';
+import voeplWebsite, { Opening as voeplOpening } from './voepl-website.jsx';
 import gemOpalus, { Opening as gemOpalusOpening } from './gem-opalus-identity.jsx';
 import amanoya, { Opening as amanoyaOpening } from './amanoya-mascot.jsx';
 import flowid, { Opening as flowidOpening } from './flowid-collateral.jsx';
@@ -17,6 +17,7 @@ export const caseBlocks = {
 };
 
 export const caseOpenings = {
+    'voepl-website': voeplOpening,
     'gem-opalus-identity': gemOpalusOpening,
     'amanoya-mascot': amanoyaOpening,
     'flowid-collateral': flowidOpening,
