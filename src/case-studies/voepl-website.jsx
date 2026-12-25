@@ -96,7 +96,7 @@ export function Opening({ onZoom }) {
             stage.style.setProperty('--say', plain ? 0 : ((1 - clamp(go / 0.16)) * clamp((shows / h - 0.66) / 0.16)).toFixed(3));
             stage.style.setProperty('--up', `${Math.round(shows - h)}px`);
             if (!mark || landed) return;
-            const room = Math.max(shows - 110 - clamp((shows / h - 0.6) / 0.3) * h * 0.11, h * 0.34);
+            const room = Math.max(shows - 110 - clamp((shows / h - 0.6) / 0.3) * h * 0.11, h * 0.235);
             const size = Math.min(w * 0.42, (room / 1.49) * 0.96, 470);
             const s = time / 1000;
             if (!born) born = time;
