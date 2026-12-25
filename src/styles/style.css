@@ -5622,11 +5622,11 @@ body:lang(ja) {
 
 /* --- The catalogues --- */
 
-.books { width: 100%; margin-top: clamp(1rem, 2.5vw, 2rem); }
+.cats { container-type: inline-size; width: 100%; margin-top: clamp(1rem, 2.5vw, 2rem); }
+.cats__room { --page: min(50cqw, 30rem, 62svh * 0.707); }
 
 .book {
     /* As tall as the tallest catalogue, so that choosing another moves nothing. */
-    --page: min(46vw, 30rem, 62svh * 0.707);
     display: grid;
     align-items: center;
     height: calc(var(--page) / 0.7067);
@@ -5660,23 +5660,31 @@ body:lang(ja) {
 .book__face--back::after { transform: scaleX(-1); }
 .book__face:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 
-.books__bar { display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 1.25rem; }
-.books__bar p { min-width: min(17rem, 60vw); margin: 0; line-height: 1.4; text-align: center; color: var(--ink-2); }
-.books__bar b { display: block; font-weight: 500; color: var(--ink); }
-.books__bar .num { font-size: var(--t-small); }
-.books__bar button,
+.cats__bar { display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 1.25rem; }
+.cats__bar p { min-width: min(17rem, 60vw); margin: 0; line-height: 1.4; text-align: center; color: var(--ink-2); }
+.cats__bar b { display: block; font-weight: 500; color: var(--ink); }
+.cats__bar .num { font-size: var(--t-small); }
+.cats__bar button,
 .lightbox__steps button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border-radius: 50%; }
-.books__bar button { background: var(--ink); color: var(--paper); }
-.books__arrow { width: 1.25rem; height: 1.25rem; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat; }
-.books__arrow--back { transform: scaleX(-1); }
+.cats__bar button { background: var(--ink); color: var(--paper); }
+.cats__arrow { width: 1.25rem; height: 1.25rem; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat; }
+.cats__arrow--back { transform: scaleX(-1); }
 
-.books__shelf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; gap: clamp(0.5rem, 2.5vw, 2rem); width: min(100%, 46rem); margin: clamp(1.75rem, 4vw, 3rem) auto 0; }
-.books__shelf button { padding: 0; font-size: var(--t-small); line-height: 1.35; color: var(--ink-2); }
-.books__shelf img { display: block; width: 100%; height: auto; aspect-ratio: 1400 / 1812; object-fit: cover; object-position: 50% 0; box-shadow: 0 0 0 1px var(--rule); transition: transform var(--t-mid) var(--ease); }
-.books__shelf span { display: block; margin-top: 0.75rem; }
-.books__shelf button[aria-pressed="true"] { color: var(--ink); }
-.books__shelf button[aria-pressed="true"] img { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink); }
-@media (hover: hover) { .books__shelf button:hover img { transform: translateY(-0.375rem); } }
+.cats__shelf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; gap: clamp(0.5rem, 2.5vw, 2rem); width: min(100%, 46rem); margin: clamp(1.75rem, 4vw, 3rem) auto 0; }
+.cats__shelf button { padding: 0; font-size: var(--t-small); line-height: 1.35; color: var(--ink-2); }
+.cats__shelf img { display: block; width: 100%; height: auto; aspect-ratio: 1400 / 1812; object-fit: cover; object-position: 50% 0; box-shadow: 0 0 0 1px var(--rule); transition: transform var(--t-mid) var(--ease); }
+.cats__shelf span { display: block; margin-top: 0.75rem; }
+.cats__shelf button[aria-pressed="true"] { color: var(--ink); }
+.cats__shelf button[aria-pressed="true"] img { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink); }
+@media (hover: hover) { .cats__shelf button:hover img { transform: translateY(-0.375rem); } }
+
+/* With the room for it: the four to choose from on the left, the open one beside them. */
+@container (min-width: 54rem) {
+    .cats__room { --page: min((100cqw - 21rem) / 2, 31rem, 66svh * 0.707); display: grid; grid-template-columns: 17rem minmax(0, 1fr); column-gap: 4rem; align-items: center; }
+    .cats__shelf { grid-column: 1; grid-row: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.75rem 1.25rem; width: 100%; margin: 0; }
+    .cats__open { grid-column: 2; grid-row: 1; min-width: 0; }
+    .cats__shelf span { margin-top: 0.625rem; }
+}
 
 /* --- Stepping through a set, in the lightbox --- */
 

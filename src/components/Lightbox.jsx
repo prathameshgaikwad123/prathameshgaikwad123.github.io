@@ -118,9 +118,9 @@ export default function Lightbox({ item, onClose }) {
                 <span className="lightbox__caption">{review ? 'What I thought' : shown ? shown.alt : ''}</span>
                 {list ? (
                     <span className="lightbox__steps">
-                        <button type="button" aria-label="Previous" onClick={() => step(-1)}><i className="books__arrow books__arrow--back" /></button>
+                        <button type="button" aria-label="Previous" onClick={() => step(-1)}><i className="cats__arrow cats__arrow--back" /></button>
                         <span className="num">{list.indexOf(shown) + 1} / {list.length}</span>
-                        <button type="button" aria-label="Next" onClick={() => step(1)}><i className="books__arrow" /></button>
+                        <button type="button" aria-label="Next" onClick={() => step(1)}><i className="cats__arrow" /></button>
                     </span>
                 ) : null}
                 <button

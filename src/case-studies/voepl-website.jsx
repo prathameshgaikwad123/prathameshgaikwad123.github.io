@@ -213,7 +213,9 @@ function Catalogues({ onZoom }) {
     );
 
     return (
-        <div className="books" ref={root}>
+        <div className="cats" ref={root}>
+            <div className="cats__room">
+            <div className="cats__open">
             <div
                 className="book"
                 style={{ '--ratio': book.ratio }}
@@ -238,19 +240,22 @@ function Catalogues({ onZoom }) {
                 </div>
             </div>
 
-            <div className="books__bar">
-                <button type="button" aria-label="Turn back" onClick={() => go(-1)}><i className="books__arrow books__arrow--back" /></button>
+            <div className="cats__bar">
+                <button type="button" aria-label="Turn back" onClick={() => go(-1)}><i className="cats__arrow cats__arrow--back" /></button>
                 <p aria-live="polite"><b>{book.name}</b> <span className="num">{showing.join('–')} / {book.pages}</span></p>
-                <button type="button" aria-label="Turn the page" onClick={() => go(1)}><i className="books__arrow" /></button>
+                <button type="button" aria-label="Turn the page" onClick={() => go(1)}><i className="cats__arrow" /></button>
             </div>
 
-            <div className="books__shelf" role="group" aria-label="Catalogues">
+            </div>
+
+            <div className="cats__shelf" role="group" aria-label="Catalogues">
                 {BOOKS.map((b, i) => (
                     <button type="button" key={b.file} aria-pressed={i === n} onClick={() => open(i)}>
                         <img src={page(b, 1, 700)} alt="" width="700" height={Math.round(700 / b.ratio)} loading="lazy" decoding="async" />
                         <span>{b.name}</span>
                     </button>
                 ))}
+            </div>
             </div>
         </div>
     );
