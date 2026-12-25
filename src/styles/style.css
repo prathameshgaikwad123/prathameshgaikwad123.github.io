@@ -1326,6 +1326,8 @@ html.nav-live .menu-btn[aria-expanded="true"] .menu-btn__bar:last-child  { top: 
    only the sides fall away. */
 /* and no sweep of light: over so small a jar it is a white flash */
 .menu__jar .pre__sweep { display: none; }
+/* nothing in here is scaled, so nothing is held as a blurred copy */
+.menu__jar :is(.pre__cam, .pre__layer) { will-change: auto; }
 .menu__jar .pre__vig { background: linear-gradient(90deg, #000, transparent 22%, transparent 78%, #000); }
 
 .menu__jar-clock {

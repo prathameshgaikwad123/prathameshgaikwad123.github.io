@@ -128,6 +128,7 @@ function layout() {
      resolution is capped by total pixels — a big monitor must not mean a big per-frame clear */
   CW = Math.round(play && play.box ? W : Math.min(W, (play ? 1000 : SW) * S)); CX0 = Math.round((W - CW) / 2);
   DPR = Math.max(1, Math.min(devicePixelRatio || 1, DPRCAP, Math.sqrt((lite ? 1.2e6 : 1.7e6) * (play ? 1.7 : 1) / (CW * H))));
+  if (play && play.box) { const d = devicePixelRatio || 1; DPR = Math.min(d < 2 ? d * 2 : d, 3); }      // small and close: drawn at twice what the screen has, so it is sharp on any of them
   for (const c of [cv, cvfx]) { c.width = Math.round(CW * DPR); c.height = Math.round(H * DPR); c.style.left = CX0 + 'px'; c.style.width = CW + 'px'; c.style.height = H + 'px'; }
   OY = (portrait ? H * 0.72 : H * 0.6) - 335 * S;                                  // lower on a phone, so the coins have a long way to fall
   if (play) OY = H * (portrait ? .64 : .56) - 335 * S;
@@ -144,6 +145,7 @@ function layout() {
   Object.assign(glowGold.style, { width: g2 + 'px', height: g2 * .8 + 'px', left: W / 2 - g2 / 2 + 'px', top: OY + 305 * S - g2 * .4 + 'px' });
   buildSprites();
   if (play) play.painted = -1;
+  if (play && play.box) coinInk();
   { const ty = Math.min(H * .42, OY + RIM * S - 130); tapY = (ty - OY) / S; if (tapEl) tapEl.style.top = ty + 'px'; }   // the ring sits above the jar; thrown coins start there
 }
 
@@ -187,7 +189,7 @@ function resetSim() {
       if (gl && gl.position.y > 440) for (const c of [ca, cb]) if (c && c.spilled && rv > 1.3 && simT - (c.wobStart ?? -9) > .35) {
         c.wobStart = simT; c.wobA = clamp(rv * .05, .14, .5); SFX.rattle(clamp(rv / 9, .2, 1), c.body.position.x);
       }
-      if (play && play.hero) for (const c of [ca, cb]) if (c && c === play.hero.coin) strike();
+      if (play && play.hero && !(gl && gl.label === 'wall')) for (const c of [ca, cb]) if (c && c === play.hero.coin) strike();
       for (const c of [ca, cb]) if (c && simT - (c.lastTink || -1) > .07) {
         c.lastTink = simT;
         const e = clamp(rv / 9, .12, 1), pos = (A.coin === c ? A : B).position;
@@ -216,7 +218,7 @@ function spawn() {
   if (spawned === N - 1) { c.last = true; c.x = CX + rand(-8, 8); c.vy = 650; c.spin *= .3; }   // the last coin: it comes down slower, in the middle, and gets a moment to itself
   coins.push(c); spawned++;
 }
-const laneOf = (n) => ({ group: 0, category: n ? 4 : 2, mask: n ? 5 : 3 });
+const laneOf = (n) => ({ group: 0, category: 2 << n, mask: (2 << n) | 1 });
 function toBody(c) {
   c.kind = viewOf(c);
   if (play) { const r = Math.random(); c.kind = r < .5 ? 'angle' : r < .88 ? 'tilt' : 'face'; }      // the toy's coins come to rest lying down, as real ones do
@@ -227,7 +229,6 @@ function toBody(c) {
   });
   if (play) {
     c.lane = Math.random() < .46 ? 1 : 0;
-    if (play.box) { let d = 0; for (const k of coins) if (k.body) d += k.lane ? -1 : 1; c.lane = d > 2 ? 1 : 0; }      // the minute's coin lands in the front row, where it can be seen
     body.collisionFilter = laneOf(c.lane);      // two rows deep: front and back pass each other, so the jar has an inside
   }
   if (play) { body.friction = .12; body.frictionStatic = .16; body.restitution = .1; }      // polished gold slides over itself until it finds a flat place
@@ -263,7 +264,7 @@ function update(dt) {
   rimGlow *= Math.exp(-dt * 4.5); pulseV *= Math.exp(-dt * 3.2); shake *= Math.exp(-dt * 10);
   for (let i = flares.length - 1; i >= 0; i--) { flares[i].t += dt; if (flares[i].t > .45) flares.splice(i, 1); }
   for (let i = glints.length - 1; i >= 0; i--) { glints[i].t += dt; if (glints[i].t > glints[i].life) glints.splice(i, 1); }
-  if (Math.random() < dt * (lowFx ? 2 : 4) && coins.length) {                         // a glint catches a coin that's resting in the light
+  if (!(play && play.box) && Math.random() < dt * (lowFx ? 2 : 4) && coins.length) {                         // a glint catches a coin that's resting in the light
     const c = coins[Math.floor(Math.random() * coins.length)];
     if (c.body && c.body.position.y < FLOORY + 4) { glints.push({ x: c.body.position.x + rand(-9, 9), y: c.body.position.y + rand(-5, 5), t: 0, life: rand(.35, .55), size: rand(9, 17) }); if (Math.random() < .35) SFX.glint(); }
   }
@@ -364,7 +365,7 @@ function drawDust() {
   if (lowFx) return;
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (const d of dust) {
-    const a = (.25 + .35 * Math.sin(d.ph)) * clamp((450 - d.y) / 120, 0, 1) * clamp((d.y - 100) / 60, 0, 1);
+    const a = (play && play.box ? .5 : 1) * (.25 + .35 * Math.sin(d.ph)) * clamp((450 - d.y) / 120, 0, 1) * clamp((d.y - 100) / 60, 0, 1);
     if (a <= 0) continue;
     ctx.fillStyle = d.blue ? `rgba(140,190,255,${a})` : `rgba(255,222,150,${a})`;
     ctx.beginPath(); ctx.arc(d.x, d.y, d.r * fine, 0, 6.283); ctx.fill();
@@ -417,7 +418,12 @@ function render() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.clearRect(0, 0, CW, H);
   ctx.setTransform(DPR * S, 0, 0, DPR * S, DPR * (OX - CX0), DPR * OY);
-  if (play) {
+  if (play && play.box) {
+    for (let lane = 2; lane >= 0; lane--) for (const c of coins) if (c.body && c.lane === lane && !c.flying) drawBoxCoin(c);
+    for (const c of coins) if (c.body && c.flying) drawBoxCoin(c);
+    glassOver();
+    drawDust(); mirrorCoins();
+  } else if (play) {
     const inside = (c) => c.body && !c.spilled && Math.abs(c.body.position.x - CX) < 96;
     for (const c of coins) if (c.lane && inside(c)) drawResting(c);
     for (const c of coins) if (!c.lane && inside(c)) drawResting(c);
@@ -653,7 +659,7 @@ const playTick = () => {
 const GLASS = { x: 265, y: 250, w: 170, h: 190 };      // where it sits, stage px
 let glassImg = null;
 export function mountJar(hostEl, callbacks = {}, box = false) {
-  const mine = play = { box, n: 0, hero: null, bloom: 0, dim: 0, zoom: 0, z: 1, next: 0, fullAt: 0, welcomeAt: 0, wave: 1, count: 0, full: false, lifting: 0, pouring: null, max: 0, calm: matchMedia('(prefers-reduced-motion: reduce)').matches };
+  const mine = play = { box, n: 0, hero: null, bloom: 0, dim: 0, plan: null, lastWay: '', next: 0, fullAt: 0, welcomeAt: 0, wave: 1, count: 0, full: false, lifting: 0, pouring: null, max: 0, calm: matchMedia('(prefers-reduced-motion: reduce)').matches };
   return import('./assets/glass.webp').then((m) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = m.default; }))
     .then((i) => { glassImg = i; return play === mine ? mountPreloader(hostEl, callbacks) : null; });
 }
@@ -661,27 +667,81 @@ export function mountJar(hostEl, callbacks = {}, box = false) {
 /* ═════════════ the clock in the menu ═════════════
    The jar holds one coin for every minute of the hour. As the clock turns, the next one drops; the sixtieth
    fills the jar, everything floats out, and the new hour starts empty.
-   The drop is the moment, so it is directed, not left to gravity alone: the coin comes down into the light,
-   hangs there turning while the room goes dim, is let go, and touches the coins below as the minute turns.
+   The drop is the moment: it comes in from the top without stopping and lands as the minute turns.
    The same thing happens with the current minute's coin when the menu opens, so nobody has to wait for it. */
 const MINUTE = 60000;
-const FALL = .85, REACH = .08;                     // seconds let go to the rim, and rim to the pile
 const nextTurn = (now) => now - (now % MINUTE) + MINUTE;      // every time zone is whole minutes from UTC
 const minuteOf = (now) => new Date(now).getMinutes();
+
+/* ── its coin. The intro's photographed coin has a ridged edge, which at this size is only noise; this one is
+   drawn: a bright face with a rim, a smooth side, and a dark line round it that keeps it apart from the next. */
+let ink = null;
+function coinInk() {
+  const grad = (x0, y0, x1, y1, stops) => { const g = ctx.createLinearGradient(x0, y0, x1, y1); stops.forEach(([at, c]) => g.addColorStop(at, c)); return g; };
+  const dim = (hex, k) => { const n = parseInt(hex.slice(1), 16), b = 1 - k; return `rgb(${((n >> 16) * k) | 0},${((n >> 8 & 255) * k) | 0},${Math.min(255, ((n & 255) * k + 14 * b)) | 0})`; };
+  ink = [1, .88, .72].map((k) => ({                                   // front row, middle, back: less light and a little more blue
+    face: grad(-1, -.3, 1, .3, [[0, dim('#ffe9a6', k)], [.45, dim('#fbc94f', k)], [1, dim('#d98f1e', k)]]),
+    well: grad(-1, -.3, 1, .3, [[0, dim('#eeb23a', k)], [.55, dim('#f8cb5c', k)], [1, dim('#ffe49a', k)]]),
+    side: grad(-1, 0, 1, 0, [[0, dim('#6b3c08', k)], [.22, dim('#b8741a', k)], [.42, dim('#ffd873', k)], [.6, dim('#c98423', k)], [1, dim('#5c3206', k)]]),
+    rim: dim('#fff3cd', k), line: `rgba(20,9,2,${.5 + .4 * k})`
+  }));
+}
+function paintCoin(x, y, angle, R, open, row = 0) {
+  const r = clamp(open, .05, 1), t = .3 * Math.sqrt(1 - r * r) * (Math.cos(angle) < 0 ? -1 : 1), k = ink[row];      // the side always shows below the face: we look down at it a little
+  ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.scale(R, R); ctx.translate(0, -t / 2);
+  ctx.beginPath(); ctx.ellipse(0, 0, 1, r, 0, Math.PI, 0, t < 0); ctx.lineTo(1, t); ctx.ellipse(0, t, 1, r, 0, 0, Math.PI, t < 0); ctx.closePath();
+  ctx.strokeStyle = k.line; ctx.lineWidth = .13; ctx.stroke(); ctx.fillStyle = k.side; ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0, 0, 1, r, 0, 0, 6.283); ctx.fillStyle = k.face; ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0, 0, .95, r * .95, 0, 0, 6.283); ctx.strokeStyle = k.rim; ctx.lineWidth = .06; ctx.stroke();
+  if (r > .2) { ctx.beginPath(); ctx.ellipse(0, 0, .7, r * .7, 0, 0, 6.283); ctx.fillStyle = k.well; ctx.fill(); ctx.strokeStyle = k.side; ctx.lineWidth = .05; ctx.stroke(); }
+  ctx.restore();
+}
+const radius = (c) => HC * c.sc / 2;
+function drawBoxCoin(c) {
+  const p = c.body.position;
+  if (c.flying) c.w = Math.abs(Math.cos(c.ph)); else c.w += (c.rest - c.w) * .14;                       // it turns until it touches, then settles to how it lies
+  ctx.globalAlpha = .55; const R = radius(c); ctx.drawImage(shadowSpr, p.x - R * 1.15, p.y - R * .5, R * 2.3, R * 1.5); ctx.globalAlpha = 1;
+  paintCoin(p.x, p.y, c.body.angle, R, c.w, c.lane);
+}
+/* what makes them lie inside: the round of the glass takes the light from the sides and the foot, and the glass's own
+   highlights pass in front */
+function glassOver() {
+  ctx.globalCompositeOperation = 'source-atop';
+  if (!ink.round) {
+    const g = ink.round = ctx.createLinearGradient(LW - 4, 0, RW + 4, 0);
+    g.addColorStop(0, 'rgba(24,8,20,.62)'); g.addColorStop(.15, 'rgba(24,8,20,.14)'); g.addColorStop(.32, 'rgba(24,8,20,0)'); g.addColorStop(.72, 'rgba(24,8,20,0)'); g.addColorStop(.87, 'rgba(24,8,20,.16)'); g.addColorStop(1, 'rgba(24,8,20,.66)');
+    const f = ink.foot = ctx.createLinearGradient(0, FLOORY - 46, 0, FLOORY + 6);
+    f.addColorStop(0, 'rgba(0,30,110,0)'); f.addColorStop(1, 'rgba(0,30,110,.3)');
+  }
+  ctx.fillStyle = ink.round; ctx.fillRect(LW - 12, RIM - 20, RW - LW + 24, FLOORY - RIM + 40);
+  ctx.fillStyle = ink.foot; ctx.fillRect(LW - 12, FLOORY - 46, RW - LW + 24, 70);
+  ctx.globalAlpha = .26; ctx.drawImage(glassImg, GLASS.x, GLASS.y, GLASS.w, GLASS.h); ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+}
+function mirrorCoins() {
+  for (const c of coins) {
+    if (!c.body || c.lane || c.flying) continue;
+    const p = c.body.position, d = MIRROR - p.y; if (d < 0 || d > 90) continue;
+    ctx.globalAlpha = .2 * Math.pow(1 - d / 90, 1.3); paintCoin(p.x, 2 * MIRROR - p.y, -c.body.angle, radius(c), c.w, 1);
+  }
+  ctx.globalAlpha = 1;
+}
+function solid(c, x, y, angle) {
+  const k = HC / 44 * c.sc, h = 44 * (c.rest * .7 + .1);
+  c.body = Bodies.rectangle(x, y, 44 * k, h * k, { chamfer: { radius: Math.min(h * k / 2.4, 5) }, restitution: .1, friction: .12, frictionStatic: .16, frictionAir: .012, density: .003, sleepThreshold: 45, angle });
+  c.body.collisionFilter = laneOf(c.lane); c.body.coin = c; c.state = 'body';
+  Composite.add(engine.world, c.body);
+}
 
 /* the jar as it stands with n coins in it */
 function lay(n) {
   resetSim();
-  for (const [x, y, angle, kind, lane, sc, flip] of PILE.slice(0, n)) {
-    const c = { state: 'body', kind: KINDS[kind], lane, sc, flip: !!flip, x, y, rot: 0, ph: 0, phs: rand(9, 14), st: [-7, 0, 7], flying: false, hit: true };
-    c.w = c.kind === 'face' ? .8 : c.kind === 'tilt' ? .5 : .3;
-    const [w, h] = DIMS[c.kind], k = HC / 44 * sc;
-    c.body = Bodies.rectangle(x, y, w * k, h * k, { chamfer: { radius: Math.min(h * k / 2.4, 5) }, restitution: .1, friction: .12, frictionStatic: .16, frictionAir: .012, density: .003, sleepThreshold: 45, angle });
-    c.body.collisionFilter = laneOf(lane); c.body.coin = c;
-    Composite.add(engine.world, c.body); Matter.Sleeping.set(c.body, true); coins.push(c);
+  for (const [x, y, angle, rest, lane, sc] of PILE.slice(0, n)) {
+    const c = { lane, sc, rest, w: rest, x, y, rot: 0, ph: 0, phs: rand(9, 14), st: [-7, 0, 7], flying: false, hit: true };
+    solid(c, x, y, angle); Matter.Sleeping.set(c.body, true); coins.push(c);
   }
   spawned = landed = n;
-  play.hero = null; play.lifting = 0; play.fullAt = 0; engine.gravity.y = 1;
+  play.hero = null; play.plan = null; play.lifting = 0; play.fullAt = 0; engine.gravity.y = 1;
   tell(n);
 }
 function tell(n, struck) { play.n = n; cb.onCount && cb.onCount(n, !!struck); }
@@ -697,43 +757,81 @@ function startClock() {
   if (greet) play.welcomeAt = now + 450;
 }
 
-const hangAt = () => Math.max((.075 * H - OY) / S, -OY / S + 46);          // where it hangs: just inside the top of the box
-function send(at, lead, counts, from = null) {
-  const c = from || { sc: 1.2, st: [-7, 0, 7], ph: rand(0, 6), phs: 11, rot: 0, spin: 0 };
-  Object.assign(c, { state: 'hero', body: null, flying: false, wobStart: undefined, rot: 0, hit: false });
-  if (!from) { c.x = CX + rand(-10, 10); c.y = -OY / S - 40; coins.push(c); }
-  play.hero = { coin: c, at, lead, counts, x0: c.x, y0: c.y, x1: CX + rand(-16, 16), sparkle: 0 };
+/* ── how it falls. Never the same twice: it comes in from its own side at its own angle, and either goes straight
+   in, or knocks on the rim and tips inside, or knocks on one side, hops across to the other, and drops from there.
+   The whole way is worked out beforehand, so that whichever it is, it lands as the minute turns. */
+const RIMX = 70, LIP = RIM - 15;                 // where a coin's middle is when its edge knocks on the rim
+function plan(from = null) {
+  const top = -OY / S - 34, d = LIP - top, side = Math.random() < .5 ? -1 : 1;
+  const ways = ['in', 'in', 'knock', 'knock', 'cross'].filter((w) => w === 'in' || w !== play.lastWay), way = ways[Math.floor(Math.random() * ways.length)];
+  play.lastWay = way;
+  const T = .5 + d * S * .0014, g = 1.6 * d / (T * T), steps = [];
+  const hop = (a, b, h) => {                                         // up by h from a, and down to b
+    const vy = -Math.sqrt(2 * g * Math.max(h, a.y - b.y + 4)), t = (-vy + Math.sqrt(vy * vy + 2 * g * (b.y - a.y))) / g;
+    steps.push({ x: a.x, y: a.y, vx: (b.x - a.x) / t, vy, g, t });
+  };
+  const first = way === 'in' ? { x: CX + rand(-34, 34), y: LIP + 12 } : { x: CX + side * rand(RIMX - 5, RIMX + 5), y: LIP };
+  if (from) hop(from, first, from.y - lerp(top, RIM, .4));
+  else {
+    const reach = Math.min(d * .3, W * .36 / S), x = first.x + (way === 'in' ? (Math.random() < .5 ? -1 : 1) : side) * rand(.35, 1) * reach;
+    steps.push({ x, y: top, vx: (first.x - x) / T, vy: .2 * d / T, g, t: T });
+  }
+  if (way === 'knock') hop(first, { x: CX - side * rand(0, 30), y: LIP + 14 }, rand(16, 34));
+  if (way === 'cross') { const over = { x: CX - side * rand(RIMX - 6, RIMX), y: LIP }; hop(first, over, rand(24, 42)); hop(over, { x: CX + side * rand(0, 24), y: LIP + 14 }, rand(10, 18)); }
+  const end = steps[steps.length - 1], v = Math.min(end.vy + g * end.t, 850);
+  const n = [0, 0, 0]; for (const c of coins) if (c.body && c !== from) n[c.lane]++;
+  const lane = n[0] > n[1] + 2 ? 1 : 0;                              // in front, where it can be seen
+  let pile = FLOORY - 12; for (const c of coins) if (c.body && c !== from && c.lane === lane && Math.abs(c.body.position.x - CX) < 50) pile = Math.min(pile, c.body.position.y);
+  const deep = Math.max(0, pile - 20 - LIP - 14);
+  return { steps, lane, time: steps.reduce((n, e) => n + e.t, 0) + (-v + Math.sqrt(v * v + 5400 * deep)) / 2700 };
+}
+
+function send(way, start, counts, from = null) {
+  const c = from || { sc: 1.41, st: [-7, 0, 7], ph: rand(0, 6), rest: rand(.36, .58) };
+  Object.assign(c, { state: 'hero', body: null, flying: false, wobStart: undefined, hit: false, phs: rand(8, 13) * (Math.random() < .5 ? -1 : 1), spin: rand(.8, 2.4) * (Math.random() < .5 ? -1 : 1) });
+  if (!from) { c.rot = rand(-.6, .6); c.x = way.steps[0].x; c.y = way.steps[0].y; coins.push(c); }
+  c.lane = way.lane;
+  play.hero = { coin: c, steps: way.steps, at: 0, since: start, due: start + way.time * 1000, counts, sparkle: .2 };
 }
 
 function heroStep(dt, now) {
-  const h = play.hero, c = h.coin, t = (now - h.at) / 1000, go = -(FALL + REACH), end = RIM - 50, top = hangAt();
-  if (c.state !== 'hero') { if (t > .35) strike(); return; }        // it is in the jar; the first touch is the strike, and this only a net under it
-  if (t < go) {
-    const p = clamp((t + h.lead) / (h.lead + go - .3), 0, 1), e = 1 - Math.pow(1 - p, 3);
-    c.y = lerp(h.y0, top, e); c.x = lerp(h.x0, h.x1, smooth(p)); c.vy = 0;
-    c.ph += (1.1 + 9 * Math.pow(1 - Math.abs(Math.cos(c.ph)), .7) + 4 * (1 - e)) * dt;                  // it turns quickly past its edge and lingers on its face
-    c.rot = .16 * Math.sin(c.ph * .7);
-    play.dim = lerp(play.dim, 1, 1 - Math.exp(-dt * 4));
-    const face = Math.abs(Math.cos(c.ph));                          // each time its face comes round it catches the light
-    if (face > .9 && simT - (h.last || -1) > .42) { h.last = simT; glints.push({ on: c, x: rand(-8, 8), y: rand(-10, 4), t: 0, life: .55, size: 25 }); SFX.glint(); }
-    return;
+  const h = play.hero, c = h.coin;
+  if (c.state !== 'hero') { if (now - h.due > 350) strike(); return; }      // it is in the jar; the first touch is the strike, and this only a net under it
+  let t = (now - h.since) / 1000, e = h.steps[h.at];
+  while (t >= e.t) {
+    const vy = e.vy + e.g * e.t; t -= e.t; h.since += e.t * 1000; h.at++;
+    if (h.at === h.steps.length) {                                   // through the mouth: from here it is the jar's own physics
+      c.flying = true; solid(c, c.x, c.y, c.rot);
+      Body.setVelocity(c.body, { x: clamp(e.vx, -260, 260) / 60, y: Math.min(vy, 850) / 60 }); Body.setAngularVelocity(c.body, c.spin / 60);
+      ripples.push({ t: 0, x: CX }); rimGlow = Math.max(rimGlow, .7); SFX.rim(c.x);
+      return;
+    }
+    knock(c, h.steps[h.at]); e = h.steps[h.at];
   }
-  const q = clamp((t - go) / FALL, 0, 1);
-  const way = q * (.25 + .75 * q);                                  // let go gently, then faster and faster
-  c.x = h.x1; c.y = lerp(top, end, way); c.vy = (end - top) * (.25 + 1.5 * q) / FALL; c.ph += 11 * dt; c.rot += 1.4 * dt;
-  h.sparkle -= dt; if (h.sparkle <= 0) { h.sparkle = .13; glints.push({ on: c, x: rand(-9, 9), y: rand(-9, 9), t: 0, life: .26, size: rand(17, 24) }); }      // gold catching the light all the way down
+  c.x = e.x + e.vx * t; c.y = e.y + e.vy * t + e.g * t * t / 2; c.vx = e.vx; c.vy = e.vy + e.g * t;
+  c.ph += c.phs * dt; c.rot += c.spin * dt;
+  play.dim = lerp(play.dim, 1, 1 - Math.exp(-dt * 5));
+  h.sparkle -= dt; if (h.sparkle <= 0 && Math.abs(Math.cos(c.ph)) > .8) { h.sparkle = .2; glints.push({ on: c, x: rand(-9, 9), y: rand(-9, 9), t: 0, life: .3, size: rand(18, 25) }); if (Math.random() < .5) SFX.glint(); }      // gold catches the light as its face comes round
+}
 
-  play.zoom = q * q;
-  if (q >= 1) { toBody(c); Body.setVelocity(c.body, { x: 0, y: 14 }); }
+/* its edge on the glass of the rim */
+function knock(c, to) {
+  const x = to.x + Math.sign(to.x - CX) * 8;
+  flares.push({ x, y: RIM - 2, t: 0, e: .75, vert: false }); rimGlow = 1; pulseV = Math.min(1, pulseV + .35);
+  glints.push({ x, y: RIM - 4, t: 0, life: .32, size: 26 });
+  for (let i = 0; i < 7; i++) sparks.push({ x, y: RIM - 4, vx: rand(-110, 110), vy: rand(-210, -60), life: 0, max: rand(.2, .45), r: rand(.7, 1.5), blue: Math.random() < .5 });
+  c.phs *= -rand(.7, 1.25); c.spin = -Math.sign(to.vx || 1) * -rand(3, 6);
+  SFX.tink(.8, x);
 }
 
 /* the coin has touched: this is the minute turning */
 function strike() {
   const h = play.hero, c = h.coin; play.hero = null;
   const { x, y } = c.body.position;
-  play.bloom = 1; play.zoom = 1; rimGlow = 1; pulseV = 1;
-  glints.push({ x, y: y - 6, t: 0, life: .7, size: 34 });
-  ripples.push({ t: 0, x: CX }, { t: -.12, x: CX }); play.wave = 0;
+  c.tip = 1.6;
+  play.bloom = 1; rimGlow = 1; pulseV = 1;
+  glints.push({ x, y: y - 6, t: 0, life: .45, size: 30 });
+  play.wave = 0; play.plan = null;
   for (let i = 0; i < (lowFx ? 10 : 22); i++) sparks.push({ x: x + rand(-10, 10), y: y - 6, vx: rand(-130, 130), vy: rand(-330, -90), life: 0, max: rand(.35, .8), r: rand(.8, 2), blue: Math.random() < .35 });
   SFX.tink(1, x, true); c.hit = true; c.lastTink = simT;
   if (!h.counts) return;
@@ -745,14 +843,18 @@ function clockTick(dt) {
   const now = Date.now(), left = play.next - now;
   if (play.calm) { if (left <= 0) { play.next = nextTurn(now); lay(minuteOf(now)); } return; }
   play.bloom *= Math.exp(-dt * 2.2); if (play.wave < 1) play.wave = Math.min(1, play.wave + dt / 1.1);
-  if (!play.hero) { play.dim *= Math.exp(-dt * 7); play.zoom *= Math.exp(-dt * 1.9); }
-  /* the camera goes down with the coin, and comes back slowly */
-  const z = 1 + .05 * play.zoom; if (Math.abs(z - play.z) > .0004) { play.z = z; cam.style.transform = `scale(${z.toFixed(4)})`; }
-
+  if (!play.hero) play.dim *= Math.exp(-dt * 7);
   if (play.hero) heroStep(dt, now);
   if (left < -1500) { play.next = nextTurn(now); if (!play.hero) { lay(minuteOf(now)); return; } }     // the page was asleep: be right first
-  else if (!play.hero && !play.lifting && !play.fullAt && left < 2700) { play.welcomeAt = 0; send(play.next, 2.6, true); play.next += MINUTE; }
-  else if (!play.hero && play.welcomeAt && now >= play.welcomeAt) { play.welcomeAt = 0; send(now + 1900, 1.9, true); }
+  else if (!play.hero && !play.lifting && !play.fullAt && left < 3000) {
+    const way = play.plan || (play.plan = plan());
+    if (left <= way.time * 1000) { play.welcomeAt = 0; send(way, play.next - way.time * 1000, true); play.next += MINUTE; }
+  }
+  else if (!play.hero && play.welcomeAt && now >= play.welcomeAt) { play.welcomeAt = 0; send(plan(), now, true); }
+  for (const c of coins) if (c.tip > 0 && c.body) {                  // it does not stay standing on its edge: it goes over the way it leans
+    c.tip -= dt; const a = Math.sin(c.body.angle), up = Math.abs(a);
+    if (up > .5 && c.body.speed < 1.2) { Matter.Sleeping.set(c.body, false); Body.setAngularVelocity(c.body, c.body.angularVelocity - Math.sign(Math.cos(c.body.angle) * a || 1) * .012 * up); }
+  }
   if (play.fullAt && simT - play.fullAt > 2.6) { play.fullAt = 0; emptyJar(); }
   if (play.lifting) { let k = 0; for (const c of coins) if (inJar(c)) k++; if (k < play.n) tell(k); }
   else if (!play.hero && !play.welcomeAt && !play.fullAt && play.n !== minuteOf(now)) lay(minuteOf(now));
@@ -766,21 +868,24 @@ export function tossCoin() {
   c.x = c.body.position.x; c.y = c.body.position.y; Composite.remove(engine.world, c.body);
   for (const k of coins) if (k.body) Matter.Sleeping.set(k.body, false);
   rimGlow = Math.max(rimGlow, .6);
-  send(Date.now() + 1750, 1.75, false, c);
+  c.rot = c.body.angle; c.ph = Math.acos(clamp(c.w, 0, 1)); play.plan = null;
+  send(plan(c), Date.now(), false, c);
   return true;
 }
 
 function drawHero({ coin: c }) {
   if (c.state !== 'hero') return;
   ctx.globalCompositeOperation = 'lighter';
-  const fast = clamp(c.vy / 900, 0, 1), g = 40 * fine, b = 38 * fine;
-  ctx.globalAlpha = .8 * (1 - fast); ctx.drawImage(goldGlow, c.x - g, c.y - g, g * 2, g * 2);      // gold while it hangs in the light
-  ctx.globalAlpha = fast; for (let i = 0; i < 2; i++) ctx.drawImage(coinGlow, c.x - b, c.y - b, b * 2, b * 2);                 // blue as it falls, with the intro's light trail behind it
-  if (c.vy > 60) {
-    const len = clamp(c.vy * .17, 24, 230), w = 12 * Math.min(fine, 1.7);
-    for (const [x, l, k] of [[0, 1, 1.3], [0, .8, 1], [-9, .62, .8], [9, .74, .8]]) ctx.drawImage(streakSpr, c.x + x - w * k / 2, c.y - 8 - len * l, w * k, len * l);
+  const speed = Math.hypot(c.vx || 0, c.vy || 0), fast = clamp(speed / 900, 0, 1), g = 38 * fine, b = 38 * fine;
+  ctx.globalAlpha = .75 * (1 - .6 * fast); ctx.drawImage(goldGlow, c.x - g, c.y - g, g * 2, g * 2);
+  ctx.globalAlpha = fast; for (let i = 0; i < 2; i++) ctx.drawImage(coinGlow, c.x - b, c.y - b, b * 2, b * 2);
+  if (speed > 120) {                                                // the intro's blue light trail, along the way it came
+    const len = clamp(speed * .17, 20, 230) * (c.vy < 0 ? .35 : 1), w = 12 * Math.min(fine, 1.7);
+    ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(-Math.atan2(c.vx, c.vy));
+    for (const [x, l, k] of [[0, 1, 1.3], [0, .8, 1], [-9, .62, .8], [9, .74, .8]]) ctx.drawImage(streakSpr, x - w * k / 2, -8 - len * l, w * k, len * l);
+    ctx.restore();
   }
-  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; drawFalling(c);
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; paintCoin(c.x, c.y, c.rot, radius(c), Math.abs(Math.cos(c.ph)));
 }
 export function setJarSound(on) { if (on) SFX.init(); SFX.setMuted(!on); if (on) SFX.resume(); }
 export function jarRim() { return { x: W / 2, y: OY + RIM * S, w: (RW - LW) * S }; }
