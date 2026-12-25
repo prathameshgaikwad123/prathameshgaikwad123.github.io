@@ -219,7 +219,7 @@ export const projects = [
         short: 'WordPress Development',
         title: 'WordPress Website Development — Japan',
         summary:
-            'Delivered four WordPress websites for businesses in Japan, including Horita DM ' +
+            'Delivered three WordPress websites for businesses in Japan, Horita DM ' +
             'Clinic, Kuwahara Lab and FotoLib Kyoto, building supplied Figma designs into ' +
             'responsive sites and owning scope, timelines and QA through handover.',
         go: 'View the project',
@@ -235,8 +235,8 @@ export const projects = [
         caseCategory: 'WordPress Development',
         caseCover: false,
         lead:
-            'Four WordPress websites for businesses in Japan, made between December 2025 ' +
-            'and March 2026. Three of them are here.',
+            'Three WordPress websites for businesses in Japan, made between December 2025 ' +
+            'and March 2026.',
         facts: [
             ['Clients', 'Horita DM Clinic (\u5800\u7530DM\u30af\u30ea\u30cb\u30c3\u30af) \u00b7 Kuwahara Lab \u00b7 FotoLib Kyoto'],
             ['Places', 'Gifu \u00b7 Aichi \u00b7 Kyoto'],

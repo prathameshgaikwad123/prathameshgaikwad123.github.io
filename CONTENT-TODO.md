@@ -52,7 +52,6 @@ The sheep on the 今年もよろしく sticker is the zodiac animal for 2027 onl
 **The three Japanese sites and the VOEPL pages are captured from the live sites**
 (December and November 2026). If a client redesigns its site, capture it again; the
 pictures live in `public/assets/images/projects/wordpress-japan/` and `voepl-website/`.
-The page says four websites and shows three: the fourth has never been named.
 
 **The Dino The Diamond page is built from the collection's own public page on
 OpenSea**: the pictures, the names of the parts, the launch and the team's names. "Project lead, from idea to execution" is the owner's
