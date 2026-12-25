@@ -24,10 +24,10 @@ No keys or accounts needed. The visitor counter in the footer simply stays hidde
 | **GSAP** | Scroll animation, the menu and the loading screen |
 | **WebGL, no library** | The glass carousel (`src/carousel/`), the brick wall (`src/wall/`), the cake (`src/amanoya/`), and the exhibition hall (`src/flowid/`) |
 | **Matter.js** | Coins behaving like coins |
-| **Three.js** | Coin Arch, and the air conditioner on the VOEPL page |
+| **Three.js** | Coin Arch, and only Coin Arch |
 | **Upstash Redis** | Two numbers in the footer |
 
-The heavy parts load only when they're needed: the wall when you first open the menu, Three.js on the two pages that use it, the loading screen on your first visit.
+The heavy parts load only when they're needed: the wall when you first open the menu, Three.js on Coin Arch, the loading screen on your first visit.
 
 ## House rules
 
@@ -52,7 +52,6 @@ The heavy parts load only when they're needed: the wall when you first open the 
 | `src/books/` | *Books I've read*: a custom element with its own styles, its drawings and the printable bookmark |
 | `src/amanoya/` | The cake you can bake, on the Amanoya page. Its layers come from `scripts/cake-layers.py` |
 | `src/flowid/` | The FLOWID page's opening, one shot from across a hall to the hand: the hall and the walk (`walk.js`) and the brochure that ends in your hand (`leaf.js`). Where you stand and what each stop says are in `src/data/flowid.js` |
-| `src/voepl/` | The VOEPL page's opening: an outdoor unit modelled in code (`parts.js`) that scrolling takes apart (`unit.js`). The parts, their words and their pages are in `src/data/voepl.js` |
 | `src/arch/`, `src/gravity/` | Coin Arch and Gravity Jar |
 | `src/styles/style.css` | The design system: type, colour, grid, everything |
 | `api/presence.js` | The only code that runs on a server |
