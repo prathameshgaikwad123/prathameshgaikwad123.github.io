@@ -714,33 +714,60 @@ function settle(total) { play.total = total; lay(total % 60); }
 
 function startClock() {
   const m = minutes(), due = (m + 1) * MINUTE - cb.spent();
-  if (play.calm || m <= cb.seen() || due < 6500) { settle(m); return; }
+  if (play.calm || m <= cb.seen() || due < 7000) { settle(m); return; }
   play.total = m - 1; lay((m - 1) % 60);
   play.welcomeAt = Date.now() + 450;
 }
 
-/* ── how it falls. Never the same twice: it comes in from its own side at its own angle, and either goes straight
-   in, or knocks on the rim and tips inside, or knocks on one side, hops across to the other, and drops from there.
+/* ── how it falls. A visitor's first coin comes straight down. After that every kind has its turn before any comes
+   round again, from the left or the right and never at quite the same angle:
+
+   straight  straight down                              high   off the rim, high into the air, and in
+   tilt      in at an angle                             twice  two knocks on the same side, then in
+   wide      in from far out at the side                roll   onto the rim, along it, and in
+   knock     on the rim, then in                        leaf   swinging from side to side
+   cross     on one side, over to the other, then in
+
    The whole way is worked out beforehand, so that whichever it is, it lands as the minute turns. */
 const RIMX = 70, LIP = RIM - 15;                 // where a coin's middle is when its edge knocks on the rim
-function plan(from = null) {
-  const top = -OY / S - 34, d = LIP - top, side = Math.random() < .5 ? -1 : 1;
-  const ways = ['in', 'in', 'knock', 'knock', 'cross'].filter((w) => w === 'in' || w !== play.lastWay), way = ways[Math.floor(Math.random() * ways.length)];
+const KIND = ['straight', 'tilt', 'wide', 'knock', 'cross', 'high', 'twice', 'roll', 'leaf'];
+const LEAPS = ['tilt', 'knock', 'cross', 'high', 'twice', 'roll'];      // the ones a coin tossed out of the pile can take
+let bag = [];
+function pick(from) {
+  if (!from && !cb.seen()) return 'straight';                        // the first one they ever watch
+  if (from) { const w = LEAPS.filter((k) => k !== play.lastWay); return w[Math.floor(Math.random() * w.length)]; }
+  if (!bag.length) { bag = [...KIND].sort(() => Math.random() - .5); if (bag[bag.length - 1] === play.lastWay) bag.reverse(); }
+  return bag.pop();
+}
+function plan(from = null, way = pick(from), side = Math.random() < .5 ? -1 : 1) {
+  const top = -OY / S - 34, d = LIP - top;
   play.lastWay = way;
   const T = .5 + d * S * .0014, g = 1.6 * d / (T * T), steps = [];
   const hop = (a, b, h) => {                                         // up by h from a, and down to b
     const vy = -Math.sqrt(2 * g * Math.max(h, a.y - b.y + 4)), t = (-vy + Math.sqrt(vy * vy + 2 * g * (b.y - a.y))) / g;
     steps.push({ x: a.x, y: a.y, vx: (b.x - a.x) / t, vy, g, t });
   };
-  const first = way === 'in' ? { x: CX + rand(-34, 34), y: LIP + 12 } : { x: CX + side * rand(RIMX - 5, RIMX + 5), y: LIP };
+  const rim = (k) => ({ x: CX + k * rand(RIMX - 5, RIMX + 5), y: LIP }), inside = (x) => ({ x: CX + x, y: LIP + 14 });
+  const first = way === 'straight' || way === 'leaf' ? inside(0) : way === 'tilt' ? inside(rand(-34, 34)) : way === 'wide' ? inside(-side * rand(8, 26)) : way === 'roll' ? { x: CX + side * RIMX, y: LIP } : rim(side);
   if (from) hop(from, first, from.y - lerp(top, RIM, .4));
-  else {
-    const reach = Math.min(d * .3, CW * .36 / S), x = first.x + (way === 'in' ? (Math.random() < .5 ? -1 : 1) : side) * rand(.35, 1) * reach;
+  else if (way === 'leaf') {                                         // it swings wide at the top and less and less, and drops the last of the way
+    const t = T * 1.45, wide = Math.min(d * .16, CW * .3 / S);
+    steps.push({ t, at: (n) => { const q = n / t; return [CX + side * wide * Math.sin(q * 9.42) * Math.pow(1 - q, .8), lerp(top, first.y, .62 * q + .38 * q * q * q) - 16 * Math.sin(q * 18.85) * (1 - q)]; }, phs: side * 3.2 });
+  } else {
+    const reach = way === 'straight' ? 0 : way === 'wide' ? Math.min(d * .72, CW * .46 / S) * rand(.8, 1) : Math.min(d * .3, CW * .36 / S) * rand(.35, 1);
+    const x = first.x + side * reach;
     steps.push({ x, y: top, vx: (first.x - x) / T, vy: .2 * d / T, g, t: T });
   }
-  if (way === 'knock') hop(first, { x: CX - side * rand(0, 30), y: LIP + 14 }, rand(16, 34));
-  if (way === 'cross') { const over = { x: CX - side * rand(RIMX - 6, RIMX), y: LIP }; hop(first, over, rand(24, 42)); hop(over, { x: CX + side * rand(0, 24), y: LIP + 14 }, rand(10, 18)); }
-  const end = steps[steps.length - 1], v = Math.min(end.vy + g * end.t, 850);
+  if (way === 'knock') hop(first, inside(-side * rand(0, 30)), rand(16, 34));
+  if (way === 'high') hop(first, inside(-side * rand(0, 22)), Math.min(d * .34, rand(120, 170)));
+  if (way === 'twice') { const again = { x: first.x - side * 3, y: LIP }; hop(first, again, rand(34, 48)); hop(again, inside(-side * rand(4, 26)), rand(12, 20)); }
+  if (way === 'cross') { const over = rim(-side); hop(first, over, rand(24, 42)); hop(over, inside(side * rand(0, 24)), rand(10, 18)); }
+  if (way === 'roll') {                                              // along the near side of the ring, slower and slower
+    const t = .95, far = rand(.72, .84) * Math.PI, along = (n) => { const k = far * (1 - Math.pow(1 - n / t, 1.7)); return [CX + side * RIMX * Math.cos(k), LIP + 11 * Math.sin(k)]; };
+    const [x, y] = along(t);
+    steps.push({ t, at: along, x: first.x, roll: -side }); hop({ x, y }, inside(-side * 18), 7);
+  }
+  const end = steps[steps.length - 1], v = Math.min(whereOn(end, end.t).vy, 850);
   const n = [0, 0, 0]; for (const c of coins) if (c.body && c !== from) n[c.lane]++;
   const lane = n[0] > n[1] + 2 ? 1 : 0;                              // in front, where it can be seen
   let pile = FLOORY - 12; for (const c of coins) if (c.body && c !== from && c.lane === lane && Math.abs(c.body.position.x - CX) < 50) pile = Math.min(pile, c.body.position.y);
@@ -748,10 +775,17 @@ function plan(from = null) {
   return { steps, lane, time: steps.reduce((n, e) => n + e.t, 0) + (-v + Math.sqrt(v * v + 5400 * deep)) / 2700 };
 }
 
+/* a place on one leg of the way, and how fast it is going there */
+function whereOn(e, t) {
+  if (!e.at) return { x: e.x + e.vx * t, y: e.y + e.vy * t + e.g * t * t / 2, vx: e.vx, vy: e.vy + e.g * t };
+  const n = Math.max(t, .004), [x, y] = e.at(n), [x0, y0] = e.at(n - .004);
+  return { x, y, vx: (x - x0) / .004, vy: (y - y0) / .004 };
+}
+
 function send(way, start, counts, from = null) {
   const c = from || { sc: 1.41, st: [-7, 0, 7], ph: rand(0, 6), rest: rand(.36, .58) };
   Object.assign(c, { state: 'hero', body: null, flying: false, wobStart: undefined, hit: false, phs: rand(8, 13) * (Math.random() < .5 ? -1 : 1), spin: rand(.8, 2.4) * (Math.random() < .5 ? -1 : 1) });
-  if (!from) { c.rot = rand(-.6, .6); c.x = way.steps[0].x; c.y = way.steps[0].y; coins.push(c); }
+  if (!from) { c.rot = rand(-.6, .6); const p = whereOn(way.steps[0], 0); c.x = p.x; c.y = p.y; coins.push(c); }
   c.lane = way.lane;
   play.hero = { coin: c, steps: way.steps, at: 0, since: start, due: start + way.time * 1000, counts, sparkle: .2 };
 }
@@ -761,18 +795,20 @@ function heroStep(dt, now) {
   if (c.state !== 'hero') { if (now - h.due > 350) strike(); return; }      // it is in the jar; the first touch is the strike, and this only a net under it
   let t = (now - h.since) / 1000, e = h.steps[h.at];
   while (t >= e.t) {
-    const vy = e.vy + e.g * e.t; t -= e.t; h.since += e.t * 1000; h.at++;
+    const end = whereOn(e, e.t); t -= e.t; h.since += e.t * 1000; h.at++;
     if (h.at === h.steps.length) {                                   // through the mouth: from here it is the jar's own physics
-      c.x = e.x + e.vx * e.t; c.y = e.y + e.vy * e.t + e.g * e.t * e.t / 2;      // where the way ends, however long the last frame was
+      c.x = end.x; c.y = end.y;      // where the way ends, however long the last frame was
       c.flying = true; solid(c, c.x, c.y, c.rot);
-      Body.setVelocity(c.body, { x: clamp(e.vx, -260, 260) / 60, y: Math.min(vy, 850) / 60 }); Body.setAngularVelocity(c.body, c.spin / 60);
+      Body.setVelocity(c.body, { x: clamp(end.vx, -260, 260) / 60, y: Math.min(end.vy, 850) / 60 }); Body.setAngularVelocity(c.body, c.spin / 60);
       ripples.push({ t: 0, x: CX }); rimGlow = Math.max(rimGlow, .7); SFX.rim(c.x);
       return;
     }
     knock(c, h.steps[h.at]); e = h.steps[h.at];
   }
-  c.x = e.x + e.vx * t; c.y = e.y + e.vy * t + e.g * t * t / 2; c.vx = e.vx; c.vy = e.vy + e.g * t;
-  c.ph += c.phs * dt; c.rot += c.spin * dt;
+  Object.assign(c, whereOn(e, t));
+  if (e.roll) {                                                      // on its edge along the ring, its face to us, turning as far as it goes
+    c.ph = lerp(c.ph, Math.round(c.ph / Math.PI) * Math.PI + .3, 1 - Math.exp(-dt * 16)); c.rot += c.vx / (HC * c.sc * .45) * dt;
+  } else { c.ph += (e.phs || c.phs) * dt; c.rot += (e.phs ? 0 : c.spin) * dt; if (e.phs) c.rot = lerp(c.rot, clamp(c.vx / 420, -.7, .7), 1 - Math.exp(-dt * 8)); }
   play.dim = lerp(play.dim, 1, 1 - Math.exp(-dt * 5));
   h.sparkle -= dt; if (h.sparkle <= 0 && Math.abs(Math.cos(c.ph)) > .8) { h.sparkle = .2; glints.push({ on: c, x: rand(-9, 9), y: rand(-9, 9), t: 0, life: .3, size: rand(18, 25) }); if (Math.random() < .5) SFX.glint(); }      // gold catches the light as its face comes round
 }
@@ -806,7 +842,7 @@ function slide(dt) {
 
 /* its edge on the glass of the rim */
 function knock(c, to) {
-  const x = to.x + Math.sign(to.x - CX) * 8;
+  const on = whereOn(to, 0).x, x = on + Math.sign(on - CX) * 8;
   flares.push({ x, y: RIM - 2, t: 0, e: .75, vert: false }); rimGlow = 1; pulseV = Math.min(1, pulseV + .35);
   glints.push({ x, y: RIM - 4, t: 0, life: .32, size: 26 });
   for (let i = 0; i < 7; i++) sparks.push({ x, y: RIM - 4, vx: rand(-110, 110), vy: rand(-210, -60), life: 0, max: rand(.2, .45), r: rand(.7, 1.5), blue: Math.random() < .5 });
@@ -839,7 +875,7 @@ function clockTick(dt) {
   const left = dueIn(), idle = !play.hero && !play.lifting && !play.fullAt;      // asked after the coin has moved: it may just have landed
   if (idle && play.welcomeAt) { if (now >= play.welcomeAt) { play.welcomeAt = 0; send(plan(), now, true); } }
   else if (idle && left < -1500) { settle(minutes()); return; }      // it was asleep: be right first
-  else if (idle && left < 3000) {
+  else if (idle && left < 3400) {                                   // the longest way there is takes just under three seconds
     const way = play.plan || (play.plan = plan());
     if (left <= way.time * 1000) send(way, Math.max(now - 34, now + left - way.time * 1000), true);      // opened too late for the whole fall: it still comes from the top
   }
@@ -847,14 +883,14 @@ function clockTick(dt) {
     c.tip -= dt; const a = Math.sin(c.body.angle), up = Math.abs(a);
     if (up > .5 && c.body.speed < 1.2) { Matter.Sleeping.set(c.body, false); Body.setAngularVelocity(c.body, c.body.angularVelocity - Math.sign(Math.cos(c.body.angle) * a || 1) * .012 * up); }
   }
-  if (idle && play.loose && simT > play.tidyAt && left > 4000 && (play.loose >= 6 || coins.some(astray))) tidy();
+  if (idle && play.loose && simT > play.tidyAt && left > 4600 && (play.loose >= 6 || coins.some(astray))) tidy();
   if (play.fullAt && simT - play.fullAt > 2.6) { play.fullAt = 0; emptyJar(); }
   if (play.lifting) { let k = 0; for (const c of coins) if (inJar(c)) k++; if (k < play.n) tell(k); }
 }
 
 /* a touch: the top coin leaps out into the light and falls back in. The count is their minutes, so it stays as it is */
 export function tossCoin() {
-  if (!play || !play.box || !play.ready || play.calm || play.hero || play.tidy || play.lifting || play.fullAt || play.welcomeAt || (play.total + 1) * MINUTE - cb.spent() < 5200) return false;
+  if (!play || !play.box || !play.ready || play.calm || play.hero || play.tidy || play.lifting || play.fullAt || play.welcomeAt || (play.total + 1) * MINUTE - cb.spent() < 7500) return false;
   let c = null; for (const k of coins) if (k.body && (!c || k.body.position.y < c.body.position.y)) c = k;
   if (!c) { rimGlow = 1; pulseV = Math.max(pulseV, .5); ripples.push({ t: 0, x: CX }); return false; }      // still empty: the glass answers
   c.x = c.body.position.x; c.y = c.body.position.y; Composite.remove(engine.world, c.body);
