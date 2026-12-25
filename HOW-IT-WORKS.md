@@ -51,7 +51,7 @@ The heavy parts load only when they're needed: the wall when you first open the 
 | `src/preloader/` | The loading screen, which is also Coin Jar |
 | `src/books/` | *Books I've read*: a custom element with its own styles, its drawings and the printable bookmark |
 | `src/amanoya/` | The cake you can bake, on the Amanoya page. Its layers come from `scripts/cake-layers.py` |
-| `src/voepl/` | The VOEPL page's opening: every Instagram post is a card in the company's V, and scrolling flies each one to its own tile in the feed (`mark.js`). The feed, the catalogues and the banner's lights are in `src/case-studies/voepl-website.jsx`; what they show is in `src/data/voepl.js` |
+| `src/voepl/` | The VOEPL page's two scenes, both drawn by the graphics card so the page itself is never repainted while they run: the company's V made of every Instagram post, which breaks open and lands a dozen in the window (`mark.js`), and the banner whose lights come on (`lights.js`). When they run is in `src/case-studies/voepl-website.jsx`; what they show is in `src/data/voepl.js` |
 | `src/flowid/` | The FLOWID page's opening, one shot from across a hall to the hand: the hall and the walk (`walk.js`) and the brochure that ends in your hand (`leaf.js`). Where you stand and what each stop says are in `src/data/flowid.js` |
 | `src/arch/`, `src/gravity/` | Coin Arch and Gravity Jar |
 | `src/styles/style.css` | The design system: type, colour, grid, everything |

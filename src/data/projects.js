@@ -13,8 +13,8 @@ export const projects = [
         title: 'In-House Designer \u2014 VOEPL',
         /* The index entry on the home page. */
         summary:
-            'Social media, catalogues and banners for a listed ' +
-            'electronics and appliance manufacturer, as its only in-house designer.',
+            'Social media, catalogues and banners for an OEM, ODM and EMS ' +
+            'company in Nashik.',
         go: 'View the project',
         cover: '/assets/images/projects/voepl/banner-1600.webp',
         tile: img('voepl-website', 'tile.webp'),
@@ -25,13 +25,13 @@ export const projects = [
         caseTitle: 'VOEPL',
         caseCategory: 'Brand, Print & Social',
         lead:
-            'VOEPL makes air conditioners, freezers and lighting for other brands. ' +
-            'I am its only in-house designer, so everything it shows the world starts at my desk.',
+            'VOEPL is an OEM, ODM and EMS company in Nashik. It designs and makes air ' +
+            'conditioners, commercial refrigeration, LED lighting and electronics for other brands.',
         facts: [
             ['Role', 'Senior Executive, Digital Marketing & Design'],
             ['Company', 'Virtuoso Optoelectronics Limited (VOEPL), Nashik'],
             ['Since', 'April 2024'],
-            ['LinkedIn', 'About 300 followers to more than 5,300'],
+            ['LinkedIn', '300 to 5,300 followers'],
             [
                 'Also',
                 'Designed, built and wrote www.voepl.com',

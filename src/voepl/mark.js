@@ -1,9 +1,12 @@
-/* The feed, standing in space as the VOEPL mark, and its flight into the window.
+/* The posts, standing in space as the VOEPL mark, and their flight.
 
-   Every post is one card, drawn in a single call. A card has two places: one in
-   the V, one in the grid of the page. The page says how far along it is; the
-   rest is worked out on the graphics card. One unit is one CSS pixel, and the
-   plane z = 0 is the page, so a card that has landed lies exactly on its tile. */
+   Every post is one card, drawn in a single call. A few of them have a place in
+   the grid of the page and fly to it; the rest go past you and away. The page
+   says how far along it is; the rest is worked out on the graphics card. One
+   unit is one CSS pixel, and the plane z = 0 is the page, so a card that has
+   landed lies exactly on its tile. */
+
+import { bitmap, build, fit, texture } from './gl.js';
 
 const COLS = 16;
 const ROWS = 8;
@@ -13,14 +16,15 @@ const VERT = `#version 300 es
 precision highp float;
 layout(location=0) in vec2 corner;
 layout(location=1) in vec4 mark;   /* place in the V, and which ribbon */
-layout(location=2) in vec2 grid;   /* place on the page */
+layout(location=2) in vec2 grid;   /* place on the page, if it has one */
 layout(location=3) in vec4 rnd;
-layout(location=4) in float index;
+layout(location=4) in vec2 index;  /* on the sheet of all, and of the few (or -1) */
 uniform vec2 room, middle, markCard, gridCard, sway, pointer;
 uniform float size, go, come, time, near;
 out vec2 at, uv;
 out vec3 tone;
-out float tint, light, face;
+out float tint, light;
+flat out float kept;
 
 mat3 ry(float a){float c=cos(a),s=sin(a);return mat3(c,0.,-s,0.,1.,0.,s,0.,c);}
 mat3 rx(float a){float c=cos(a),s=sin(a);return mat3(1.,0.,0.,0.,c,s,0.,-s,c);}
@@ -29,7 +33,9 @@ float ease(float x){x=clamp(x,0.,1.);return x*x*x*(x*(x*6.-15.)+10.);}
 
 void main(){
   at = corner * vec2(1., 1.25);
-  uv = (vec2(mod(index, ${COLS}.), floor(index / ${COLS}.)) + corner * vec2(1., -1.) + .5) / vec2(${COLS}., ${ROWS}.);
+  kept = step(0., index.y);
+  vec2 cell = kept > .5 ? vec2(mod(index.y, 4.), floor(index.y / 4.)) : vec2(mod(index.x, ${COLS}.), floor(index.x / ${COLS}.));
+  uv = (cell + corner * vec2(1., -1.) + .5) / (kept > .5 ? vec2(4., 3.) : vec2(${COLS}., ${ROWS}.));
 
   /* In the V: two ribbons folded away from the diamond. */
   float side = mark.w;
@@ -41,7 +47,7 @@ void main(){
   v.xy += middle;
 
   /* The post under the pointer steps forward and shows its own colours. */
-  float close = near * exp(-dot(v.xy - pointer, v.xy - pointer) / (2. * 95. * 95.));
+  float close = near * exp(-dot(v.xy - pointer, v.xy - pointer) / (2. * pow(size * .2 + 18., 2.)));
   v += turn[2] * close * 130.;
   /* And a slow light crosses the mark on its own. */
   float band = exp(-pow((mark.x + mark.y * .5 + 1.6 - mod(time * .42, 4.6)) * 3.4, 2.));
@@ -54,7 +60,8 @@ void main(){
 
   /* Leaving, by way of the air in front of the page. */
   float g = ease(go * 1.55 - rnd.x * .55);
-  vec3 land = vec3(grid, 0.);
+  vec2 way = normalize(v.xy - middle + (rnd.zw - .5) * 60. + .01);
+  vec3 land = kept > .5 ? vec3(grid, 0.) : vec3(middle + way * length(room) * (.95 + rnd.z * .5), 520.);
   vec3 air = vec3(v.xy * 1.5 + (rnd.zw - .5) * room * .8, mix(260., 820., rnd.y));
   vec3 pos = mix(mix(v, air, g), mix(air, land, g), g);
   spin += sin(g * 3.14159) * 2.6;
@@ -63,11 +70,10 @@ void main(){
   mat3 flat3 = mat3(1.);
   mat3 rest = mat3(mix(lay[0], flat3[0], g), mix(lay[1], flat3[1], g), mix(lay[2], flat3[2], g));
   mat3 r = tumble * rest;
-  vec2 card = mix(markCard * size, gridCard, g);
+  vec2 card = mix(markCard * size, kept > .5 ? gridCard : gridCard * .7, g);
   pos += r * vec3(corner * card, 0.);
 
   vec3 n = normalize(r[2]);
-  face = n.z;
   light = mix(1., .74 + .3 * clamp(dot(n, normalize(vec3(-.35, .5, .8))), 0., 1.), 1. - g);
   light += band * .16 * (1. - g);
   tint = .93 * (1. - ease(g * 2.2)) * c * (1. - clamp(max(close * 1.5, band * .8), 0., 1.));
@@ -84,8 +90,9 @@ const FRAG = `#version 300 es
 precision mediump float;
 in vec2 at, uv;
 in vec3 tone;
-in float tint, light, face;
-uniform sampler2D sheet;
+in float tint, light;
+flat in float kept;
+uniform sampler2D many, few;
 uniform float corners;
 out vec4 colour;
 void main(){
@@ -95,7 +102,7 @@ void main(){
   float soft = max(fwidth(edge), .0001);
   float a = corners > .001 ? 1. - smoothstep(-soft, soft * .5, edge) : 1.;
   if (a < .02) discard;
-  vec3 post = texture(sheet, uv).rgb;
+  vec3 post = mix(texture(many, uv), texture(few, uv), kept).rgb;
   float l = dot(post, vec3(.3, .59, .11));
   vec3 c = mix(post, tone * (.42 + .72 * l), tint);
   if (!gl_FrontFacing) c = vec3(.157, .239, .396);
@@ -152,30 +159,12 @@ function layMark(n) {
     return best;
 }
 
-const picture = (src) => new Promise((ok, no) => {
-    const img = new Image();
-    img.onload = () => (img.decode ? img.decode().then(() => ok(img), () => ok(img)) : ok(img));
-    img.onerror = no;
-    img.src = src;
-});
-
-export async function mountMark(canvas, { count, sheet, onLost }) {
+export async function mountMark(canvas, { count, kept, sheets, onLost }) {
     const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
     if (!gl) return null;
-    const img = await picture(sheet(Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), window.innerWidth < 768 ? 2560 : 4096)));
-
-    const program = gl.createProgram();
-    [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]].forEach(([type, text]) => {
-        const s = gl.createShader(type);
-        gl.shaderSource(s, text);
-        gl.compileShader(s);
-        gl.attachShader(program, s);
-    });
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { onLost(); return null; }
-    gl.useProgram(program);
-    const u = (name) => gl.getUniformLocation(program, name);
-    const U = Object.fromEntries(['room', 'middle', 'markCard', 'gridCard', 'sway', 'pointer', 'size', 'go', 'come', 'time', 'near', 'corners'].map((k) => [k, u(k)]));
+    const pictures = await Promise.all(sheets.map(bitmap));
+    const U = build(gl, VERT, FRAG);
+    if (!U) return null;
 
     const attribute = (at, data, n, each) => {
         const b = gl.createBuffer();
@@ -202,21 +191,16 @@ export async function mountMark(canvas, { count, sheet, onLost }) {
     attribute(1, places, 4, true);
     const gridAt = attribute(2, new Float32Array(count * 2), 2, true);
     attribute(3, rnd, 4, true);
-    attribute(4, new Float32Array(count).map((_, i) => i), 1, true);
+    attribute(4, new Float32Array(count * 2).map((_, i) => (i % 2 ? kept.indexOf(i >> 1) : i / 2)), 2, true);
 
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
-    gl.generateMipmap(gl.TEXTURE_2D);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
-    if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+    pictures.forEach((image, i) => texture(gl, i, image));
+    gl.uniform1i(U.many, 0);
+    gl.uniform1i(U.few, 1);
     gl.enable(gl.DEPTH_TEST);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    const fit = Math.min(wide, step * 0.8) * 0.94;
-    gl.uniform2f(U.markCard, fit, fit * 1.25);
+    const own = Math.min(wide, step * 0.8) * 0.94;
+    gl.uniform2f(U.markCard, own, own * 1.25);
 
     const lost = (e) => { e.preventDefault(); onLost(); };
     canvas.addEventListener('webglcontextlost', lost);
@@ -228,14 +212,14 @@ export async function mountMark(canvas, { count, sheet, onLost }) {
         place(width, height, tiles, card) {
             w = width;
             h = height;
-            const ratio = Math.min(window.devicePixelRatio || 1, 2);
-            canvas.width = Math.round(w * ratio);
-            canvas.height = Math.round(h * ratio);
+            fit(canvas, w, h, 2400000);
             gl.viewport(0, 0, canvas.width, canvas.height);
             gl.uniform2f(U.room, w, h);
             gl.uniform2f(U.gridCard, card[0], card[1]);
             gl.bindBuffer(gl.ARRAY_BUFFER, gridAt);
-            gl.bufferSubData(gl.ARRAY_BUFFER, 0, tiles);
+            const places = new Float32Array(count * 2);
+            kept.forEach((card, i) => places.set([tiles[i * 2], tiles[i * 2 + 1]], card * 2));
+            gl.bufferSubData(gl.ARRAY_BUFFER, 0, places);
         },
         draw(s) {
             gl.uniform2f(U.middle, s.x, s.y);

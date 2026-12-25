@@ -5558,47 +5558,28 @@ body:lang(ja) {
 
 /* --- The feed --- */
 
-.feed { position: relative; background: #E9EDF1; }
-.feed__stage { padding: clamp(1.5rem, 4vw, 2.5rem) clamp(0.625rem, 3vw, 2rem) clamp(2.5rem, 6vw, 5rem); }
 /* Numbered with the two that follow it. */
-.feed { counter-reset: caseblock; }
+.feed { counter-reset: caseblock; position: relative; background: #E9EDF1; }
 .feed ~ .case-body { counter-reset: caseblock 1; }
-.feed__title { margin: 0 0 1.25rem; }
+.feed__stage { padding: 1.5rem clamp(0.625rem, 3vw, 2rem) clamp(2.5rem, 6vw, 5rem); }
+.feed__title { margin: 0 0 1rem; min-height: 2.5rem; }
+.feed__sky { display: none; }
 
-.feed__window {
-    display: flex;
-    flex-direction: column;
-    width: min(100%, 78rem);
-    margin-inline: auto;
-    overflow: hidden;
-    border-radius: 1.125rem;
-    background: #0B0D10;
-    color: #F3F5F7;
-    box-shadow: 0 2.5rem 5rem -2rem rgba(11, 20, 34, 0.55);
-}
-
-.feed__bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0.75rem; flex: none; min-height: 3.25rem; padding: 0 0.5rem 0 1.125rem; font-size: var(--t-small); border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
-.feed__handle { justify-self: start; font-weight: 500; }
-.feed__count { color: #A9B1BA; font-variant-numeric: tabular-nums; }
-.feed__count b { display: inline-block; min-width: 3ch; font-weight: 500; text-align: right; color: #fff; }
-.feed__bar a { justify-self: end; display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 0.75rem; color: #fff; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.4); text-underline-offset: 0.25em; white-space: nowrap; }
+/* As wide as leaves the whole of it on one screen: two rows of six, or four of three. */
+.feed__window { width: min(100%, 28rem, (100svh - 9.5rem) * 0.6); min-width: min(100%, 15rem); margin-inline: auto; overflow: hidden; border-radius: 1rem; background: #0B0D10; color: #F3F5F7; box-shadow: 0 2rem 4rem -2rem rgba(11, 20, 34, 0.55); }
+.feed__bar { display: flex; align-items: center; gap: 0.625rem; min-height: 3.5rem; padding: 0 0.5rem 0 0.75rem; font-size: var(--t-small); }
+.feed__bar img { width: 2rem; height: 2rem; margin: 0; border-radius: 50%; }
+.feed__handle { font-weight: 500; }
+.feed__bar a { display: inline-flex; align-items: center; min-height: 2.75rem; margin-left: auto; padding: 0 0.625rem; color: #fff; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.4); text-underline-offset: 0.25em; white-space: nowrap; }
 .feed__bar a:hover { text-decoration-color: #fff; }
 
-.feed__view { position: relative; height: 72vh; overflow-y: auto; }
-.feed__track { position: relative; }
-.feed__head { display: flex; align-items: center; gap: 1rem; padding: 1.125rem; text-align: left; font-size: var(--t-small); line-height: 1.45; color: #B9C0C8; }
-.feed__head img { flex: none; margin: 0; width: 4rem; height: 4rem; border-radius: 50%; }
-.feed__head div { flex: 1; min-width: 0; }
-.feed__head p { max-width: none; margin: 0; text-align: left; }
-.feed__name { font-weight: 500; color: #fff; }
-
-.feed__grid { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; margin: 0; padding: 0; list-style: none; }
+.feed__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; margin: 0; padding: 0; list-style: none; }
 .feed__grid button { position: relative; display: block; width: 100%; padding: 0; background: #1B1F24; cursor: zoom-in; }
 .feed__grid img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; }
 .feed__grid button::after { content: ''; position: absolute; inset: 0; background: #0B0D10; opacity: 0; transition: opacity 0.2s var(--ease-io); }
 .feed__grid button:focus-visible { outline: none; }
 .feed__grid button:focus-visible::after { background: none; box-shadow: inset 0 0 0 4px #1F8DC7, inset 0 0 0 6px #fff; opacity: 1; }
-.feed :is(a, .feed__view):focus-visible { outline: 3px solid #fff; outline-offset: -4px; }
+.feed a:focus-visible { outline: 3px solid #fff; outline-offset: -4px; }
 
 /* Under the pointer, the one post stays lit. */
 @media (hover: hover) {
@@ -5606,45 +5587,23 @@ body:lang(ja) {
 }
 
 @media (min-width: 48rem) {
+    .feed__window { width: min(100%, 84rem, (100svh - 10.5rem) * 2.36); }
     .feed__grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
-    .feed__head { gap: 1.25rem; padding: 1.25rem 1.5rem; font-size: 1rem; }
-    .feed__bar { padding-left: 1.5rem; padding-right: 0.75rem; }
+    .feed__bar { padding-inline: 1.125rem 0.75rem; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    .js .feed { height: calc(100vh + var(--run, 2600px)); height: calc(100svh + var(--run, 2600px)); }
-    .js .feed__stage { position: sticky; top: 0; display: flex; flex-direction: column; height: 100vh; height: 100svh; padding-block: 1.5rem 0; overflow: hidden; }
-    .js .feed__title { flex: none; min-height: 2.5rem; }
-    .js .feed__window { flex: 1; min-height: 0; border-radius: 1.125rem 1.125rem 0 0; opacity: var(--window, 0); }
-    .js .feed__view { flex: 1; height: auto; min-height: 0; overflow: hidden; }
-    .js .feed__track { will-change: transform; }
-    .js .feed:not([data-landed]) .feed__window { pointer-events: none; }
-    .js .feed:not([data-landed]) .feed__grid { opacity: 0; }
+    .js .feed:not([data-flat]) { height: 185vh; height: 185svh; }
+    .js .feed:not([data-flat]) .feed__stage { position: sticky; top: 0; height: 100vh; height: 100svh; padding-bottom: 0; overflow: hidden; contain: layout paint; }
+    .js .feed:not([data-flat]) .feed__window { opacity: 0; transition: opacity 0.45s linear; }
+    .js .feed[data-open]:not([data-flat]) .feed__window { opacity: 1; }
+    .js .feed:not([data-flat], [data-landed]) .feed__window { pointer-events: none; }
+    .js .feed:not([data-flat], [data-landed]) .feed__grid { opacity: 0; }
 
     /* The posts in the air, over the window they are about to fill. */
-    .js .feed__sky { position: absolute; z-index: 2; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
+    .js .feed:not([data-flat]) .feed__sky { position: absolute; z-index: 2; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
     .js .feed[data-landed] .feed__sky { visibility: hidden; }
-
-    .js .feed__say {
-        position: absolute;
-        z-index: 3;
-        inset: auto var(--gutter) clamp(1.5rem, 5svh, 3rem);
-        display: block;
-        max-width: none;
-        margin: 0;
-        font-size: clamp(1.75rem, 4.4vw, 3.75rem);
-        line-height: 1.02;
-        letter-spacing: -0.045em;
-        text-align: center;
-        color: var(--ink);
-        opacity: var(--say, 1);
-        transform: translateY(var(--up, 0));
-        pointer-events: none;
-    }
-    .js .feed__say span { color: #1B77AC; }
 }
-
-.feed__sky, .feed__say { display: none; }
 
 /* --- The catalogues --- */
 
@@ -5689,13 +5648,11 @@ body:lang(ja) {
    bends in the air the way paper does. At rest it is one flat sheet again. */
 .book__leaf[data-bend] { --over: 4; }
 .book__leaf[data-bend] > .book__face { visibility: hidden; }
-.book__strip { position: absolute; left: 0; top: 0; width: calc(var(--page) / var(--n)); height: 100%; transform-style: preserve-3d; transform-origin: 0 50%; animation: bend 0.9s cubic-bezier(0.37, 0, 0.5, 1) both; }
+.book__strip { will-change: transform; position: absolute; left: 0; top: 0; width: calc(var(--page) / var(--n)); height: 100%; transform-style: preserve-3d; transform-origin: 0 50%; animation: bend 0.9s cubic-bezier(0.37, 0, 0.5, 1) both; }
 .book__strip .book__strip { left: calc(100% - 0.3px); }
 .book__strip > i { position: absolute; inset: 0 -0.6px 0 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; background-size: var(--page) 100%; }
 .book__strip > i:nth-of-type(2) { transform: rotateY(180deg); }
-.book__strip > i::after { content: ''; position: absolute; inset: 0; background: #101E30; opacity: 0; animation: shade 0.9s linear both; }
 @keyframes bend { 45% { transform: rotateY(calc(var(--lag) * 1deg)); } }
-@keyframes shade { 50% { opacity: calc(0.05 + var(--i) * 0.022); } }
 
 .book__face:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 
@@ -5732,38 +5689,35 @@ body:lang(ja) {
 
 /* --- The banner --- */
 
-/* The close-up of it is wider than the screen; the page is not. */
-article:has(> .feed) { overflow-x: clip; }
+/* The dark goes from edge to edge without widening the page. */
+.lights { width: 100%; margin-top: clamp(1.5rem, 3vw, 2.5rem); padding-block: clamp(0.5rem, 2vw, 1.5rem) clamp(1.5rem, 4vw, 2.5rem); background: #04070D; box-shadow: 0 0 0 100vmax #04070D; clip-path: inset(0 -100vmax); }
+.lights__frame { position: relative; margin-inline: calc(var(--gutter) * -1); }
+.lights__frame canvas { display: none; }
+.lights__frame .zoom-btn, .lights__frame > img { display: block; width: min(94vw, 78svh * 1.59); margin-inline: auto; }
+.lights__frame img { display: block; width: 100%; height: auto; }
 
-.lights { width: 100%; margin-top: clamp(1rem, 2.5vw, 2rem); }
-.lights__banner { position: relative; }
-.lights__banner .zoom-btn { display: block; width: 100%; }
-.lights__banner img { display: block; width: 100%; height: auto; }
-.lights__on { display: none !important; }
-.lights__names { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem 1.5rem; margin: 1.5rem 0 0; padding: 0; list-style: none; font-size: var(--t-small); line-height: 1.5; color: var(--ink-2); }
+.lights[data-ready] .lights__frame canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
 
-.lights[data-ready] {
-    height: 320vh;
-    height: 320svh;
-    /* The dark goes from edge to edge without widening the page. */
-    background: #04070D;
-    box-shadow: 0 0 0 100vmax #04070D;
-    clip-path: inset(0 -100vmax);
+/* The room is there from the start, so nothing moves when its lights are ready. */
+@media (prefers-reduced-motion: no-preference) {
+    .js .lights__frame { height: min(100vw, 70svh); contain: strict; }
+    .js .lights__frame .zoom-btn, .js .lights__frame > img { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }
+    .js .lights__frame img { height: 100%; object-fit: contain; }
 }
-.lights[data-ready] .lights__stage { position: sticky; top: 0; display: flex; flex-direction: column; justify-content: center; height: 100vh; height: 100svh; padding-block: 4.5rem 5.5rem; }
-.lights[data-ready] .lights__frame { width: min(100%, 74svh * 1.591); margin-inline: auto; }
-.lights[data-ready] .lights__banner { transform: var(--eye, none); will-change: transform; }
-/* The names keep to the foot of the room, on a floor of dark. */
-.lights[data-ready] .lights__names { position: absolute; z-index: 1; inset: auto calc(50% - 50vw) 0; padding: 7rem var(--gutter) clamp(1.25rem, 4svh, 2.5rem); }
-.lights[data-ready] .lights__names::before { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(transparent, #04070D 62%); opacity: calc(1 - var(--all, 0)); }
-.lights[data-ready] .zoom-btn img { filter: brightness(calc(0.07 + 0.93 * var(--all, 0))) saturate(calc(0.5 + 0.5 * var(--all, 0))); }
-.lights[data-ready] .lights__on { position: absolute; inset: 0; display: block !important; height: 100%; pointer-events: none; opacity: calc(1 - var(--all, 0) * 0.98);
-    /* The lights are in the room of the picture, not on the paper round it. */
-    clip-path: inset(26.15% 4.7% 0 4.62% round 3.5% 3.5% 0 0 / 7.6% 7.6% 0 0); }
-.lights[data-ready] .lights__names { color: rgba(255, 255, 255, 0.26); }
-.lights[data-ready] .lights__names li { transition: color 0.3s var(--ease-io); }
-.lights[data-ready] .lights__names li[data-on] { color: #fff; }
-.lights[data-ready] .zoom-btn:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+.lights[data-ready] .lights__frame .zoom-btn img { opacity: 0; }
+.lights[data-ready] .lights__frame .zoom-btn:focus-visible { outline: 3px solid #fff; outline-offset: -4px; }
+
+.lights__names { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 0.25rem; margin: 1rem 0 0; padding: 0; list-style: none; font-size: var(--t-small); color: #fff; }
+.lights__names li { display: grid; align-items: center; min-height: 2.75rem; }
+.lights__names:not(:has(button)) li { padding-inline: 0.75rem; }
+.lights__names button { min-height: 2.75rem; padding: 0 0.75rem; border-radius: 2rem; color: rgba(255, 255, 255, 0.35); transition: color 0.3s var(--ease-io), background-color 0.3s var(--ease-io); }
+.lights__names button[data-on] { color: #fff; }
+.lights__names button[aria-pressed="true"] { background: #fff; color: #04070D; }
+.lights__names button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+@media (min-width: 48rem) and (prefers-reduced-motion: no-preference) {
+    .js .lights__frame { height: min(60vw, 82svh); }
+}
 
 @media (prefers-reduced-motion: reduce) {
     .book__body, .book__leaf { transition: none; }

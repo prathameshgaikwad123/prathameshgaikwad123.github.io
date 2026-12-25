@@ -1,158 +1,132 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Zoomable } from '../components/Lightbox.jsx';
-import { BANNER, BOOKS, INSTAGRAM, LIGHTS, MARK, POSTS, page, post, sheet } from '../data/voepl.js';
+import { BANNER, BOOKS, CARDS, INSTAGRAM, KEPT, LIGHTS, MARK, POSTS, SHEETS, page, post } from '../data/voepl.js';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const smooth = (x) => x * x * (3 - 2 * x);
 const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- Social media ---------- */
 
 const BIG_POSTS = POSTS.map((name, i) => ({ src: post(i, 900), alt: name }));
 
-/* The feed stands in space as the VOEPL mark, and the page's own scroll breaks it
-   open: every post flies to its place in a window, and the same scroll then runs
-   them past, so nobody gets stuck in a second scrollbar. The cards in the air are
-   drawn by src/voepl/mark.js; the window they land in is the page itself.
+const BREAK = 1.5;                  /* seconds from the V to the window */
 
-   Without WebGL there is only the window. With reduced motion, or without
-   scripts, the window scrolls by itself like any other box. */
+/* The posts stand in space as the VOEPL mark. A first pull of the scroll breaks
+   it open, and from there it runs on its own clock, so it is as smooth with a
+   notched wheel as with a thumb: a dozen posts land in a window, the rest fly
+   past. The cards in the air are drawn by src/voepl/mark.js; the window they
+   land in is the page itself.
+
+   Without WebGL, with reduced motion or without scripts there is the window. */
 export function Opening({ onZoom }) {
     const root = useRef(null);
-    const [all, setAll] = useState(false);
-    const [focus, setFocus] = useState(0);
-    const run = useRef(null);
-
-    /* Every post is fetched once the page itself has loaded, so that a quick
-       scroll does not run past empty squares. */
-    useEffect(() => {
-        const go = () => setAll(true);
-        if (document.readyState === 'complete') { go(); return undefined; }
-        window.addEventListener('load', go);
-        return () => window.removeEventListener('load', go);
-    }, []);
 
     useEffect(() => {
-        if (still()) return undefined;
         const section = root.current;
+        if (still()) { section.dataset.flat = ''; return undefined; }
         const stage = section.querySelector('.feed__stage');
         const canvas = section.querySelector('canvas');
-        const view = section.querySelector('.feed__view');
-        const track = section.querySelector('.feed__track');
         const grid = section.querySelector('.feed__grid');
-        const count = section.querySelector('.feed__count b');
-        const wide = window.matchMedia('(min-width: 48rem)');
-        const pointer = { x: 0, y: 0, tx: 0, ty: 0, near: 0, on: 0 };
+        const hand = { x: 0, y: 0, near: 0, tx: 0, ty: 0, on: 0, lean: 0, seen: -1e9 };
         let mark = null;
-        let plain = false;
         let gone = false;
         let w = 1;
         let h = 1;
-        let lead = 0;
-        let travel = 0;
-        let length = 1;
         let top = 0;
-        let t = -1;
-        let goal = 0;
+        let end = 1;
         let go = 0;
+        let way = -1;
         let born = 0;
         let raf = 0;
         let last = 0;
+        let landed = null;
+        let open = null;
 
+        const read = () => {
+            top = section.getBoundingClientRect().top;
+            if (-top > h * 0.14) way = 1;
+            else if (-top < h * 0.07) way = -1;
+        };
         const measure = () => {
             w = stage.clientWidth;
             h = stage.clientHeight;
-            travel = Math.max(0, track.offsetHeight - view.clientHeight);
-            length = Math.max(1, travel * 0.46);
-            lead = plain ? 0 : Math.round(h * (wide.matches ? 1.9 : 1.6));
-            section.style.setProperty('--run', `${Math.round(length + lead)}px`);
+            end = section.offsetHeight - h;
             if (!mark) return;
             const box = stage.getBoundingClientRect();
-            const off = Math.max(0, t) * travel;
-            const tiles = new Float32Array(POSTS.length * 2);
+            const tiles = [];
             let card = [1, 1];
-            [...grid.children].forEach((li, i) => {
+            [...grid.children].forEach((li) => {
                 const r = li.getBoundingClientRect();
-                tiles[i * 2] = r.left - box.left + r.width / 2 - w / 2;
-                tiles[i * 2 + 1] = h / 2 - (r.top - box.top + off + r.height / 2);
+                tiles.push(r.left - box.left + r.width / 2 - w / 2, h / 2 - (r.top - box.top + r.height / 2));
                 card = [r.width, r.height];
             });
             mark.place(w, h, tiles, card);
         };
-        const read = () => {
-            top = section.getBoundingClientRect().top;
-            goal = clamp((-top - lead) / length);
-        };
-        const flying = () => Boolean(mark) && go < 1 && top < window.innerHeight && -top < lead + h;
-
-        const drawMark = (time) => {
-            const target = clamp((-top - lead * 0.3) / (lead * 0.66 || 1));
-            go = target;
-            const landed = plain || go >= 1;
-            /* Until the stage fills the screen, keep to the part that shows. */
-            const shows = clamp(window.innerHeight - top, 0, h);
-            section.toggleAttribute('data-landed', landed);
-            stage.style.setProperty('--window', plain ? 1 : clamp((go - 0.5) / 0.3).toFixed(3));
-            stage.style.setProperty('--say', plain ? 0 : ((1 - clamp(go / 0.16)) * clamp((shows / h - 0.66) / 0.16)).toFixed(3));
-            stage.style.setProperty('--up', `${Math.round(shows - h)}px`);
-            if (!mark || landed) return;
-            const room = Math.max(shows - 110 - clamp((shows / h - 0.6) / 0.3) * h * 0.11, h * 0.235);
-            const size = Math.min(w * 0.42, (room / 1.49) * 0.96, 470);
-            const s = time / 1000;
-            if (!born) born = time;
-            mark.draw({
-                x: 0,
-                y: h / 2 - (84 + room / 2),
-                size,
-                sway: [Math.sin(s * 0.45) * 0.2 + pointer.x * 0.35, -0.06 - pointer.y * 0.18],
-                pointer: [pointer.x * (w / 2), -pointer.y * (h / 2)],
-                near: pointer.near * (1 - clamp(go * 5)),
-                go,
-                come: clamp((time - born) / 2300),
-                time: s,
-            });
-        };
-        const draw = () => {
-            track.style.transform = `translate3d(0, ${(-t * travel).toFixed(1)}px, 0)`;
-            const seen = (t * travel + view.clientHeight - grid.offsetTop) / grid.offsetHeight;
-            count.textContent = Math.round(clamp(seen, 1 / POSTS.length) * POSTS.length);
+        /* The page is only told when something changes, never on every frame. */
+        const tell = () => {
+            const isOpen = go > 0.42;
+            const isDown = go >= 1;
+            if (isOpen !== open) { open = isOpen; section.toggleAttribute('data-open', open); }
+            if (isDown !== landed) { landed = isDown; section.toggleAttribute('data-landed', landed); }
         };
         const tick = (time) => {
             raf = 0;
+            if (!mark) return;
             const dt = Math.min(0.05, last ? (time - last) / 1000 : 0.016);
             last = time;
-            t += (goal - t) * (1 - Math.exp(-dt * 14));
-            if (Math.abs(goal - t) * travel < 0.3) t = goal;
-            const k = 1 - Math.exp(-dt * 7);
-            pointer.x += (pointer.tx - pointer.x) * k;
-            pointer.y += (pointer.ty - pointer.y) * k;
-            pointer.near += (pointer.on - pointer.near) * k;
-            draw();
-            drawMark(time);
-            if (t !== goal || flying()) raf = requestAnimationFrame(tick);
+            /* Someone who has already gone by does not wait for it. */
+            go = -top > end + h * 0.3 ? 1 : clamp(go + (way * dt) / (way > 0 ? BREAK : BREAK * 0.75));
+            tell();
+            if (go < 1) {
+                if (!born) born = time;
+                const s = time / 1000;
+                /* With no hand on it for a while, one passes over by itself. */
+                const idle = time - hand.seen > 1600;
+                const tx = idle ? Math.sin(s * 0.8) * Math.min(0.62, 330 / w) : hand.tx;
+                const ty = idle ? -0.12 + Math.sin(s * 1.27) * 0.24 : hand.ty;
+                const k = 1 - Math.exp(-dt * (idle ? 3 : 11));
+                hand.x += (tx - hand.x) * k;
+                hand.y += (ty - hand.y) * k;
+                hand.near += ((idle ? 0.75 : hand.on) - hand.near) * (1 - Math.exp(-dt * 6));
+                hand.lean += ((idle ? 0 : hand.x) - hand.lean) * (1 - Math.exp(-dt * 4));
+                const shows = clamp(window.innerHeight - top, 0, h);
+                const room = Math.max(shows - 120, h * 0.235);
+                mark.draw({
+                    x: 0,
+                    y: h / 2 - (84 + room / 2),
+                    size: Math.min(w * 0.43, (room / 1.49) * 0.94, 480),
+                    sway: [Math.sin(s * 0.45) * 0.2 + hand.lean * 0.35, -0.06 - hand.y * 0.14],
+                    pointer: [hand.x * (w / 2), -hand.y * (h / 2)],
+                    near: hand.near * (1 - clamp(go * 6)),
+                    go,
+                    come: clamp((time - born) / 1900),
+                    time: s,
+                });
+            }
+            const near = top < window.innerHeight && -top < end + h;
+            if ((near && go < 1) || (way < 0 && go > 0)) raf = requestAnimationFrame(tick);
             else last = 0;
         };
-        const wake = () => { if (!raf) raf = requestAnimationFrame(tick); };
-        const onScroll = () => { read(); if (top < window.innerHeight * 1.5) wake(); };
-        const onResize = () => { read(); measure(); read(); t = goal; draw(); drawMark(performance.now()); wake(); };
-        const onMove = (e) => {
-            if (e.pointerType !== 'mouse') return;
+        const wake = () => { if (!raf && mark) raf = requestAnimationFrame(tick); };
+        const onScroll = () => { read(); if (go < 1 || way < 0) wake(); };
+        const onResize = () => { measure(); read(); wake(); };
+        const touch = (x, y) => {
             const box = stage.getBoundingClientRect();
-            pointer.tx = clamp(((e.clientX - box.left) / w) * 2 - 1, -1);
-            pointer.ty = clamp(((e.clientY - box.top) / h) * 2 - 1, -1);
-            pointer.on = 1;
+            hand.tx = clamp(((x - box.left) / w) * 2 - 1, -1);
+            hand.ty = clamp(((y - box.top) / h) * 2 - 1, -1);
+            hand.on = 1;
+            hand.seen = performance.now();
         };
-        const onLeave = () => { pointer.on = 0; pointer.tx = 0; pointer.ty = 0; };
+        const onMouse = (e) => { if (e.pointerType === 'mouse') touch(e.clientX, e.clientY); };
+        /* A finger works too, and keeps working while it scrolls the page. */
+        const onTouch = (e) => { if (e.touches[0]) touch(e.touches[0].clientX, e.touches[0].clientY); };
         const flat = () => {
-            if (gone || plain) return;
-            plain = true;
             mark = null;
-            canvas.remove();
-            onResize();
+            section.dataset.flat = '';
         };
 
         import('../voepl/mark.js')
-            .then((m) => m.mountMark(canvas, { count: POSTS.length, sheet, onLost: flat }))
+            .then((m) => m.mountMark(canvas, { count: CARDS, kept: KEPT, sheets: SHEETS, onLost: flat }))
             .then((made) => {
                 if (!made) { flat(); return; }
                 if (gone) { made.destroy(); return; }
@@ -162,42 +136,32 @@ export function Opening({ onZoom }) {
             })
             .catch(flat);
 
-        /* Bring a post reached by keyboard into the window. */
-        run.current = (tile) => {
-            view.scrollTop = 0;
-            const y = grid.offsetTop + tile.offsetTop - (view.clientHeight - tile.offsetHeight) / 2;
-            window.scrollTo({ top: section.getBoundingClientRect().top + window.scrollY + lead + clamp(y / (travel || 1)) * length, behavior: 'instant' });
-        };
-
-        onResize();
+        measure();
+        read();
         window.addEventListener('scroll', onScroll, { passive: true });
-        stage.addEventListener('pointermove', onMove, { passive: true });
-        stage.addEventListener('pointerleave', onLeave);
+        stage.addEventListener('pointermove', onMouse, { passive: true });
+        stage.addEventListener('touchstart', onTouch, { passive: true });
+        stage.addEventListener('touchmove', onTouch, { passive: true });
         const watch = new ResizeObserver(onResize);
         watch.observe(stage);
-        watch.observe(track);
         return () => {
             gone = true;
             cancelAnimationFrame(raf);
             watch.disconnect();
             window.removeEventListener('scroll', onScroll);
-            stage.removeEventListener('pointermove', onMove);
-            stage.removeEventListener('pointerleave', onLeave);
+            stage.removeEventListener('pointermove', onMouse);
+            stage.removeEventListener('touchstart', onTouch);
+            stage.removeEventListener('touchmove', onTouch);
             if (mark) mark.destroy();
-            run.current = null;
+            mark = null;
         };
     }, []);
 
-    /* One stop for the Tab key, then the arrows. */
-    const onKeyDown = (e) => {
-        const tiles = [...e.currentTarget.querySelectorAll('button')];
-        const wide = getComputedStyle(e.currentTarget).gridTemplateColumns.split(' ').length;
-        const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -wide, ArrowDown: wide, Home: -Infinity, End: Infinity }[e.key];
-        if (!step) return;
-        e.preventDefault();
-        const next = clamp(focus + step, 0, tiles.length - 1);
-        setFocus(next);
-        tiles[next].focus({ preventScroll: Boolean(run.current) });
+    /* A post reached by keyboard brings its window with it. */
+    const onFocus = (e) => {
+        const section = root.current;
+        if (section.dataset.mark === undefined || section.dataset.landed !== undefined || !e.target.matches(':focus-visible')) return;
+        window.scrollTo({ top: section.getBoundingClientRect().top + window.scrollY + window.innerHeight * 0.3, behavior: 'instant' });
     };
 
     return (
@@ -205,37 +169,21 @@ export function Opening({ onZoom }) {
             <div className="feed__stage">
                 <h2 className="feed__title case-block__label" id="feed-title">Social Media</h2>
                 <canvas className="feed__sky" aria-hidden="true" />
-                <p className="feed__say">{POSTS.length} posts. <span>One brand.</span></p>
                 <div className="feed__window">
                     <div className="feed__bar">
+                        <img src={MARK} alt="" width="176" height="176" />
                         <span className="feed__handle">voepl_india</span>
-                        <span className="feed__count num" aria-hidden="true"><b>{POSTS.length}</b> / {POSTS.length}</span>
                         <a href={INSTAGRAM} target="_blank" rel="noopener noreferrer">Open Instagram</a>
                     </div>
-                    <div className="feed__view">
-                        <div className="feed__track">
-                            <div className="feed__head">
-                                <img src={MARK} alt="" width="176" height="176" />
-                                <div>
-                                    <p className="feed__name">Virtuoso Optoelectronics Limited</p>
-                                    <p>{POSTS.length} posts, designed by me.</p>
-                                </div>
-                            </div>
-                            <ul className="feed__grid" onKeyDown={onKeyDown} onFocus={(e) => { if (run.current && e.target.matches(':focus-visible')) run.current(e.target); }}>
-                                {POSTS.map((name, i) => (
-                                    <li key={post(i, 400)}>
-                                        <button
-                                            type="button"
-                                            tabIndex={i === focus ? 0 : -1}
-                                            onClick={(e) => { setFocus(i); onZoom({ list: BIG_POSTS, at: i, opener: e.currentTarget }); }}
-                                        >
-                                            <img src={post(i, 400)} alt={name} width="400" height="500" loading={i < 12 || all ? 'eager' : 'lazy'} decoding="async" />
-                                        </button>
-                                    </li>
-                                ))}
-                            </ul>
-                        </div>
-                    </div>
+                    <ul className="feed__grid" onFocus={onFocus}>
+                        {POSTS.map((name, i) => (
+                            <li key={name}>
+                                <button type="button" onClick={(e) => onZoom({ list: BIG_POSTS, at: i, opener: e.currentTarget })}>
+                                    <img src={post(i, 480)} srcSet={`${post(i, 480)} 480w, ${post(i, 900)} 900w`} sizes="(min-width: 48rem) 13rem, 30vw" alt={name} width="480" height="600" decoding="async" />
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
                 </div>
             </div>
         </section>
@@ -246,22 +194,24 @@ export function Opening({ onZoom }) {
 
 const leavesOf = (book) => book.pages / 2;
 
-const STRIPS = 9;
+const STRIPS = 6;
+const canBend = () => !still() && window.matchMedia('(hover: hover) and (min-width: 48rem)').matches;
 
-function Leaf({ turned, z, front, back, children }) {
+function Leaf({ turned, z, bends, front, back, children }) {
     const was = useRef(turned);
     const [bend, setBend] = useState(0);
 
     useLayoutEffect(() => {
-        if (was.current === turned || still()) return undefined;
+        if (was.current === turned) return undefined;
         was.current = turned;
+        if (!bends || !canBend()) return undefined;
         setBend(turned ? 1 : -1);
         const end = setTimeout(() => setBend(0), 900);
         return () => clearTimeout(end);
     }, [turned]);
 
     const strip = (i) => (i === STRIPS ? null : (
-        <div className="book__strip" style={{ '--i': i, '--lag': i ? bend * 7 : 0 }}>
+        <div className="book__strip" style={{ '--i': i, '--lag': i ? bend * 10 : 0 }}>
             <i style={{ backgroundImage: `url(${front})`, backgroundPosition: `calc(var(--page) / ${STRIPS} * ${-i}) 0` }} />
             <i style={{ backgroundImage: `url(${back})`, backgroundPosition: `calc(var(--page) / ${STRIPS} * ${i + 1 - STRIPS}) 0` }} />
             {strip(i + 1)}
@@ -285,6 +235,7 @@ function Catalogues({ onZoom }) {
     const chosen = useRef(false);
     const [n, setN] = useState(0);
     const [turned, setTurned] = useState(0);
+    const [byHand, setByHand] = useState(false);
     const book = BOOKS[n];
     const leaves = leavesOf(book);
 
@@ -293,6 +244,7 @@ function Catalogues({ onZoom }) {
     const open = (i) => {
         stop();
         chosen.current = true;
+        setByHand(false);
         setN(i);
         const end = Math.max(1, leavesOf(BOOKS[i]) - 1);
         if (still()) { setTurned(end); return; }
@@ -317,6 +269,7 @@ function Catalogues({ onZoom }) {
     const go = (d) => {
         stop();
         chosen.current = true;
+        setByHand(true);
         const to = turned + d;
         if (to >= 0 && to <= leaves) setTurned(to);
         else open((n + d + BOOKS.length) % BOOKS.length);
@@ -358,7 +311,7 @@ function Catalogues({ onZoom }) {
                 <div className="book__body" key={book.file}>
                     {book.pages === 2 ? <div className="book__leaf" style={{ '--z': 0 }}>{face(1, 'front', flat)}</div> : null}
                     {Array.from({ length: leaves }, (_, i) => (
-                        <Leaf turned={i < turned} z={i < turned ? i : leaves - i} front={page(book, i * 2 + 1, 700)} back={page(book, i * 2 + 2, 700)} key={i}>
+                        <Leaf turned={i < turned} bends={byHand} z={i < turned ? i : leaves - i} front={page(book, i * 2 + 1, 700)} back={page(book, i * 2 + 2, 700)} key={i}>
                             {face(i * 2 + 1, 'front', i >= turned && showing.includes(i * 2 + 1))}
                             {face(i * 2 + 2, 'back')}
                         </Leaf>
@@ -389,63 +342,131 @@ function Catalogues({ onZoom }) {
 
 /* ---------- The banner ---------- */
 
-/* A dark room, and the lights come on one product at a time as the page is
-   scrolled. Without it, the banner is simply there. */
+const STEP = 0.3;                   /* seconds between one light and the next */
+
+/* A dark room. When it comes into view the lights go on, one product at a time,
+   and the eye goes with them and then steps back. After that the names are the
+   switches. Drawn by src/voepl/lights.js; without it the banner is simply there. */
 function Lights({ onZoom }) {
     const root = useRef(null);
+    const pick = useRef(() => {});
+    const [ready, setReady] = useState(false);
+    const [lit, setLit] = useState(0);
+    const [only, setOnly] = useState(-1);
 
     useEffect(() => {
         if (still()) return undefined;
-        const section = root.current;
-        const names = [...section.querySelectorAll('li')];
-        section.dataset.ready = '';
+        const frame = root.current.querySelector('.lights__frame');
+        const canvas = frame.querySelector('canvas');
+        const n = LIGHTS.length;
+        const bright = new Array(n).fill(0);
+        const eye = { x: LIGHTS[0][1] / 100, y: 0.62, width: 0.6, paper: 0 };
+        let room = null;
+        let gone = false;
+        let t = -1;
+        let one = -1;
+        let on = 0;
         let raf = 0;
-        const draw = () => {
+        let last = 0;
+
+        /* A tube catches twice before it stays on. */
+        const tube = (x) => (x < 0 ? 0 : x < 0.06 ? 0.7 : x < 0.12 ? 0.1 : x < 0.17 ? 0.8 : x < 0.21 ? 0.3 : 1);
+        const tick = (time) => {
             raf = 0;
-            const box = section.getBoundingClientRect();
-            const x = clamp(-box.top / Math.max(1, box.height - window.innerHeight)) * (LIGHTS.length + 1.6);
-            LIGHTS.forEach((_, i) => {
-                const v = clamp(x - i);
-                /* A tube catches twice before it stays on. */
-                const on = v < 0.14 ? 0 : v < 0.24 ? 0.55 : v < 0.34 ? 0.12 : 0.45 + 0.55 * clamp((v - 0.34) / 0.5);
-                section.style.setProperty(`--l${i}`, on.toFixed(3));
-                names[i].toggleAttribute('data-on', v > 0.34);
+            if (!room) return;
+            const dt = Math.min(0.05, last ? (time - last) / 1000 : 0.016);
+            last = time;
+            if (t >= 0) t += dt;
+            const playing = t < n * STEP + 0.35;
+            const tall = room.shape < 1;
+            const across = Math.max(1, room.shape);
+            const to = { x: 0.5, y: 0.5, width: across * 1.03, paper: 1 };
+            if (one >= 0 || playing) {
+                const i = one >= 0 ? one : clamp(Math.floor(t / STEP), 0, n - 1);
+                to.x = LIGHTS[i][1] / 100;
+                to.y = 0.3 * 0.66 + 0.7 * (LIGHTS[i][2] / 100);
+                to.width = (one >= 0 ? 0.5 : 0.64) * (tall ? 0.86 : across);
+                to.paper = one >= 0 ? 0.03 : 0;
+                /* Never past the side of the banner. */
+                to.x = clamp(to.x, Math.min(0.5, to.width / 2 - 0.02), Math.max(0.5, 1.02 - to.width / 2));
+            }
+            const ease = (rate) => 1 - Math.exp(-dt * rate);
+            let still_ = true;
+            [['x', 3.6], ['y', 3.6], ['width', 3.2], ['paper', 3.4]].forEach(([k, rate]) => {
+                const d = to[k] - eye[k];
+                eye[k] = Math.abs(d) < 0.0004 ? to[k] : eye[k] + d * ease(rate);
+                if (eye[k] !== to[k]) still_ = false;
             });
-            const all = clamp(x - LIGHTS.length - 0.2);
-            section.style.setProperty('--all', all.toFixed(3));
-            /* The eye goes with the light, close up, and steps back at the end. */
-            const n = clamp(x - 0.35, 0, LIGHTS.length - 1);
-            const i = Math.min(Math.floor(n), LIGHTS.length - 2);
-            const f = smooth(n - i);
-            const back = smooth(clamp((x - LIGHTS.length + 0.6) / 1.5));
-            const zoom = 1 + (window.innerWidth < 768 ? 1.15 : 0.32) * (1 - back);
-            const spot = (k) => LIGHTS[i][k] + (LIGHTS[i + 1][k] - LIGHTS[i][k]) * f;
-            /* Never past the picture's own edge. */
-            const hold = (v) => clamp(50 - v, -50 * (1 - 1 / zoom), 50 * (1 - 1 / zoom)) * zoom;
-            section.style.setProperty('--eye', `translate(${hold(spot(1)).toFixed(2)}%, ${(hold(spot(2)) * 0.8).toFixed(2)}%) scale(${zoom.toFixed(4)})`);
+            for (let i = 0; i < n; i += 1) {
+                if (playing && one < 0) { bright[i] = t < 0 ? 0 : tube(t - i * STEP); still_ = false; continue; }
+                const d = (one < 0 || one === i ? 1 : 0.05) - bright[i];
+                bright[i] = Math.abs(d) < 0.004 ? bright[i] + d : bright[i] + d * ease(8);
+                if (Math.abs(d) >= 0.004) still_ = false;
+            }
+            const now = t < 0 ? 0 : Math.min(n, Math.floor(t / STEP) + 1);
+            if (now !== on) { on = now; setLit(now); }
+            room.draw({ ...eye, bright });
+            if (!still_ && t >= 0) raf = requestAnimationFrame(tick);
+            else last = 0;
         };
-        const wake = () => { if (!raf) raf = requestAnimationFrame(draw); };
-        draw();
-        window.addEventListener('scroll', wake, { passive: true });
-        window.addEventListener('resize', wake);
+        const wake = () => { if (!raf && room) raf = requestAnimationFrame(tick); };
+        const start = () => { if (t < 0) { t = 0; wake(); } };
+        pick.current = (i) => { one = i; setOnly(i); if (t >= 0) t = Math.max(t, n * STEP + 1); wake(); };
+
+        const flat = () => { room = null; setReady(false); };
+        const size = () => { if (room) { room.size(frame.clientWidth, frame.clientHeight); wake(); } };
+        const watch = new ResizeObserver(size);
+        const seen = new IntersectionObserver(([entry]) => { if (room && entry.intersectionRatio > 0.45) { seen.disconnect(); start(); } }, { threshold: [0, 0.46, 0.7] });
+        const near = new IntersectionObserver(([entry]) => {
+            if (!entry.isIntersecting) return;
+            near.disconnect();
+            import('../voepl/lights.js')
+                .then((m) => m.mountLights(canvas, { lamps: LIGHTS, src: frame.clientWidth * Math.min(2, window.devicePixelRatio) > 1700 ? BANNER.zoom : BANNER.src, onLost: flat }))
+                .then((made) => {
+                    if (!made) return;
+                    if (gone) { made.destroy(); return; }
+                    room = made;
+                    setReady(true);
+                    size();
+                    watch.observe(frame);
+                    seen.observe(frame);
+                })
+                .catch(() => {});
+        }, { rootMargin: '900px 0px' });
+        near.observe(frame);
+
         return () => {
+            gone = true;
             cancelAnimationFrame(raf);
-            window.removeEventListener('scroll', wake);
-            window.removeEventListener('resize', wake);
+            [watch, seen, near].forEach((o) => o.disconnect());
+            if (room) room.destroy();
+            room = null;
         };
     }, []);
 
-    const mask = LIGHTS.map(([, x, y, r], i) => `radial-gradient(ellipse calc(${r}% * var(--l${i})) calc(${r * 1.9}% * var(--l${i})) at ${x}% ${y}%, rgb(0 0 0 / var(--l${i})) 35%, transparent)`).join(', ');
-
     return (
-        <div className="lights" ref={root}>
-            <div className="lights__stage">
-                <div className="lights__frame"><div className="lights__banner">
-                    <Zoomable {...BANNER} sizes="(min-width: 92rem) 1344px, 94vw" width="1600" height="1006" loading="lazy" onZoom={onZoom} />
-                    <img className="lights__on" style={{ maskImage: mask, WebkitMaskImage: mask }} src={BANNER.src} srcSet={BANNER.srcSet} sizes="(min-width: 92rem) 1344px, 94vw" alt="" loading="lazy" decoding="async" />
-                </div></div>
-                <ul className="lights__names">{LIGHTS.map(([name]) => <li key={name}>{name}</li>)}</ul>
+        <div className="lights" data-ready={ready ? '' : undefined} ref={root}>
+            <div className="lights__frame">
+                <Zoomable {...BANNER} sizes="(min-width: 92rem) 1344px, 94vw" width="1600" height="1006" loading="lazy" onZoom={onZoom} />
+                <canvas aria-hidden="true" />
             </div>
+            <ul className="lights__names" onPointerLeave={(e) => { if (e.pointerType === 'mouse') pick.current(-1); }}>
+                {LIGHTS.map(([name], i) => (
+                    <li key={name}>
+                        {ready ? (
+                            <button
+                                type="button"
+                                data-on={i < lit ? '' : undefined}
+                                aria-pressed={only === i}
+                                onPointerEnter={(e) => { if (e.pointerType === 'mouse' && lit === LIGHTS.length) pick.current(i); }}
+                                onClick={(e) => pick.current(only === i && e.nativeEvent.pointerType !== 'mouse' ? -1 : i)}
+                            >
+                                {name}
+                            </button>
+                        ) : name}
+                    </li>
+                ))}
+            </ul>
         </div>
     );
 }
