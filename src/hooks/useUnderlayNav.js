@@ -132,7 +132,15 @@ function build(gsap, isOpen) {
 
     const enterEnd = tl.duration();
 
-    tl.addPause();
+    /* The rows come in from below, and Chrome can go on counting the room they
+       started in: the panel would then scroll into nothing. Measured again. */
+    const inner = menu.querySelector('.menu__inner');
+    tl.addPause('>', () => {
+        if (!inner || inner.scrollHeight <= inner.clientHeight) return;
+        inner.style.display = 'block';
+        void inner.offsetHeight;
+        inner.style.display = '';
+    });
 
     /* ---------- the close ---------- */
 

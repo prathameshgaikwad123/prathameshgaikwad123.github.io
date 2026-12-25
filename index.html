@@ -93,7 +93,7 @@
         root.classList.add('is-pre');
         try { localStorage.setItem('pg-intro-played', '1'); } catch (e) {}
     }
-    if (force) { try { history.replaceState(history.state, '', location.pathname + location.hash); } catch (e) {} }
+    if (force) { try { history.replaceState(history.state, '', location.pathname + location.search.replace(/([?&])preloader(=[^&]*)?(&|$)/, function (m, first, v, last) { return last ? first : ''; }) + location.hash); } catch (e) {} }
     try { sessionStorage.setItem('pg-intro', 'seen'); } catch (e) {}
 })();
 </script>

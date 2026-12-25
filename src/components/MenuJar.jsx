@@ -141,7 +141,7 @@ export default function MenuJar({ open }) {
                 <Digit /><Digit /><span className="menu__jar-colon">:</span><Digit /><Digit />
                 <small ref={seconds} aria-hidden="true" />
             </time>
-            {failed ? null : (
+            {failed || reduced ? null : (
                 <button type="button" className="menu__jar-toss" aria-label="Toss a coin in the jar" onClick={toss} />
             )}
         </div>

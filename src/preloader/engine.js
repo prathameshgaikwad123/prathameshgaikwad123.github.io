@@ -1,9 +1,9 @@
 /* The Gravity Jar preloader.
 
-   It is loaded on demand, from components/Preloader.jsx, and only when the
-   page is going to play it (the first visit to the home page, and never for
-   reduced motion), so no other page and no returning visit pays for any of
-   it: not Matter.js, not the sprites, not the sound.
+   It is loaded on demand: when the home page is going to play it (the first
+   visit, and never for reduced motion), when the menu opens, for the jar in
+   it, and by Coin Jar. Until then no page pays for any of it: not Matter.js,
+   not the sprites, not the sound.
 
    What it shows: coins drop from the top of the screen into a glass jar and
    pile up under real rigid-body physics (Matter.js); the fill is the progress
@@ -132,7 +132,7 @@ function layout() {
   for (const c of [cv, cvfx]) { c.width = Math.round(CW * DPR); c.height = Math.round(H * DPR); c.style.left = CX0 + 'px'; c.style.width = CW + 'px'; c.style.height = H + 'px'; }
   OY = (portrait ? H * 0.72 : H * 0.6) - 335 * S;                                  // lower on a phone, so the coins have a long way to fall
   if (play) OY = H * (portrait ? .64 : .56) - 335 * S;
-  if (play && play.box) OY = H * (W < 260 ? .76 : H > 300 ? .81 : .85) - FLOORY * S;                                 // in the menu's box the jar stands low, so its coin has a long way to fall
+  if (play && play.box) OY = H * (W < 230 ? .67 : W < 260 ? .76 : H > 300 ? .81 : .85) - FLOORY * S;                                 // in the menu's box the jar stands low, so its coin has a long way to fall
   fine = play && play.box ? Math.max(1, .5 / S) : 1;
   for (const el of jarParts) Object.assign(el.style, { left: OX + 'px', top: OY + 'px', width: SW * S + 'px', height: SH * S + 'px' });
   Object.assign(rimGlowEl.style, { left: OX + (CX - 98) * S + 'px', top: OY + (RIM - 20) * S + 'px', width: 196 * S + 'px', height: 44 * S + 'px' });
@@ -447,7 +447,6 @@ function render() {
     for (const [w, col] of [[7, `rgba(80,150,255,${.22 * a})`], [1.6, `rgba(255,224,150,${.85 * a})`]]) { ctx.strokeStyle = col; ctx.lineWidth = w * fine; ctx.beginPath(); ctx.ellipse(CX, FLOORY + 4, rx, rx * .075, 0, 0, Math.PI); ctx.stroke(); }      // only the near half: it runs out in front of the jar, not across it
   }
   for (const r of ripples) {                                         // blue ring as a coin enters the jar
-    if (r.t < 0) continue;
     const k = r.t / .5, rx = lerp(30, 82, 1 - Math.pow(1 - k, 2));
     ctx.strokeStyle = `rgba(110,170,255,${.55 * (1 - k)})`; ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.ellipse(CX, RIM + 3, rx, rx * .13, 0, 0, 6.283); ctx.stroke();
@@ -643,7 +642,7 @@ const playTick = () => {
 
   const p = play.box ? play.n / 60 : clamp(n / 105, 0, 1);                                     // about what the jar holds, two rows deep, level with its rim
   shown = lerp(shown, p, 1 - Math.exp(-dt * 5));
-  const lit = 1 - .6 * play.dim;                                      // in the menu, the room goes a little darker while its coin hangs in the light
+  const lit = 1 - .6 * play.dim;                                      // in the menu, the room goes a little darker while its coin falls
   setOp(glow, (.42 + .1 * Math.sin(simT * 1.1)) * lit + .7 * play.bloom); setOp(glowGold, (.12 + .6 * shown) * lit + .8 * play.bloom); setOp(pulseEl, (.16 + .2 * shown) * lit + .55 * pulseV); setOp(rimGlowEl, .22 * lit + .78 * rimGlow);
   if (shake > .02) {
     const sx = (Math.random() - .5) * 1.2 * shake, sy = (Math.random() - .5) * .6 * shake;
@@ -850,7 +849,7 @@ function clockTick(dt) {
   if (play.lifting) { let k = 0; for (const c of coins) if (inJar(c)) k++; if (k < play.n) tell(k); }
 }
 
-/* a touch: the top coin leaps out into the light and falls back in. The count is the time, so it stays as it is */
+/* a touch: the top coin leaps out into the light and falls back in. The count is their minutes, so it stays as it is */
 export function tossCoin() {
   if (!play || !play.box || !play.ready || play.calm || play.hero || play.tidy || play.lifting || play.fullAt || play.welcomeAt || (play.total + 1) * MINUTE - cb.spent() < 5200) return false;
   let c = null; for (const k of coins) if (k.body && (!c || k.body.position.y < c.body.position.y)) c = k;

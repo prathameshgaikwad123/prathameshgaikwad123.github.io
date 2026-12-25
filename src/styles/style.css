@@ -1306,14 +1306,13 @@ html.nav-live .menu-btn[aria-expanded="true"] .menu-btn__bar:last-child  { top: 
 .menu__jar {
     position: relative;
     flex: 1 1 0;
-    min-height: 10rem;
+    min-height: 6.5rem;
     max-height: 26rem;
     /* Pulled up through some of the panel's own gap, towards the list. */
     margin-top: calc(1rem - clamp(1.5rem, 4vh, 2.5rem));
     border-radius: 1rem;
     overflow: hidden;
     isolation: isolate;         /* keeps the round corners while the panel slides */
-    container-type: size;
     background: #000;
     color: #fff;
     -webkit-tap-highlight-color: transparent;
@@ -1322,22 +1321,22 @@ html.nav-live .menu-btn[aria-expanded="true"] .menu-btn__bar:last-child  { top: 
 }
 
 .menu__jar-scene { position: absolute; inset: 0; }
-/* The coin hangs at the very top, where the intro's vignette is darkest: here
-   only the sides fall away. */
-/* and no sweep of light: over so small a jar it is a white flash */
+/* no sweep of light: over so small a jar it is a white flash */
 .menu__jar .pre__sweep { display: none; }
 /* nothing in here is scaled, so nothing is held as a blurred copy */
 .menu__jar :is(.pre__cam, .pre__layer) { will-change: auto; }
+/* The coin comes in at the very top, where the intro's vignette is darkest: here
+   only the sides fall away. */
 .menu__jar .pre__vig { background: linear-gradient(90deg, #000, transparent 22%, transparent 78%, #000); }
 
 .menu__jar-clock {
     position: absolute;
-    bottom: clamp(0.75rem, 6cqh, 1.125rem);
+    bottom: clamp(0.75rem, 1.8svh, 1.125rem);
     z-index: 2;
     pointer-events: none;
-    right: clamp(0.875rem, 5cqw, 1.25rem);
+    right: clamp(0.875rem, 3.6vw, 1.25rem);
     display: flex;
-    font-size: clamp(1.5rem, min(17cqh, 11cqw), 3.25rem);
+    font-size: clamp(1.5rem, min(5.2svh, 7.7vw), 2.875rem);
     font-weight: 300;
     line-height: 0.8;
     letter-spacing: -0.05em;
