@@ -1,7 +1,7 @@
 /* The Gravity Jar preloader.
 
    It is loaded on demand, from components/Preloader.jsx, and only when the
-   page is going to play it (the first home page of a session, and never for
+   page is going to play it (the first visit to the home page, and never for
    reduced motion), so no other page and no returning visit pays for any of
    it: not Matter.js, not the sprites, not the sound.
 

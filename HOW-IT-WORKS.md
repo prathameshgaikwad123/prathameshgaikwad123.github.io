@@ -27,7 +27,7 @@ No keys or accounts needed. The visitor counter in the footer simply stays hidde
 | **Three.js** | Coin Arch, and only Coin Arch |
 | **Upstash Redis** | Two numbers in the footer |
 
-The heavy parts load only when they're needed: the wall when you first open the menu, Three.js on Coin Arch, the loading screen on your first visit.
+The heavy parts load only when they're needed: the wall when you first open the menu, Three.js on Coin Arch, the loading screen on your first visit. It plays once; "Replay intro" in the menu brings it back.
 
 ## House rules
 

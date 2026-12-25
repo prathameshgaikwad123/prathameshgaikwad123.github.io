@@ -1,6 +1,6 @@
 import { SECTIONS, SITE } from '../data/site.js';
 import MenuWall from './MenuWall.jsx';
-import { IconDownload, IconGitHub, IconLinkedIn } from './Icons.jsx';
+import { IconDownload, IconGitHub, IconLinkedIn, IconReplay } from './Icons.jsx';
 import { useEnhanced, usePathname } from '../hooks/dom.js';
 
 export default function Menu({ base, work, current = null, open, panelRef, onClick }) {
@@ -34,7 +34,13 @@ export default function Menu({ base, work, current = null, open, panelRef, onCli
                     ))}
                 </ul>
 
-                <MenuWall open={open} />
+                <div className="menu__scene" data-menu-reveal="s">
+                    <MenuWall open={open} />
+                    <a className="menu__replay" href="/?preloader">
+                        <IconReplay />
+                        Replay intro
+                    </a>
+                </div>
 
                 <div className="menu__bottom">
                     <div className="menu__foot">

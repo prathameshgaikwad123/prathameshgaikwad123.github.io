@@ -63,8 +63,8 @@
      preference is followed on every visit. The .js class enables the
      entrance motion and the work-index preview plate. The intro is
      settled here too, for the same reason: the page is never briefly
-     visible behind it. It plays on the first page of a session only, and
-     not at all for reduced motion. -->
+     visible behind it. It plays the first time someone comes, and never
+     for reduced motion. -->
 <style>html.is-pre,html.is-pre body{background:#000}</style>
 <script>
 (function () {
@@ -74,18 +74,27 @@
     } catch (e) { /* storage blocked — fall through to the system preference */ }
     root.classList.add('js');
 
-    /* Blocked storage counts as seen: a session that cannot be marked
+    /* Two marks. pg-intro-played is kept for good, and only set when the
+       intro really plays. pg-intro is for this visit: someone who came in
+       through a project page is not stopped on the way to the home page,
+       and meets the intro the next time they start here.
+       Blocked storage counts as seen: a browser that cannot be marked
        would otherwise open on the intro at every step. */
     var seen = true;
-    try { seen = sessionStorage.getItem('pg-intro') === 'seen'; } catch (e) {}
+    try { seen = localStorage.getItem('pg-intro-played') === '1' || sessionStorage.getItem('pg-intro') === 'seen'; } catch (e) {}
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    /* The jar preloader plays on the first home page of a session — never
-       for reduced motion, never when the visit lands on a section — and
-       ?preloader forces it. The class goes on before first paint, so the
-       page never flashes underneath it. */
+    /* Never for reduced motion, never when the visit lands on a section.
+       ?preloader forces it, which is what "Replay intro" in the menu opens;
+       it then leaves the address, so a refresh does not play it again. The
+       class goes on before first paint, so the page never flashes
+       underneath it. */
     var force = /[?&]preloader\b/.test(location.search);
-    if ((force || !seen) && !reduce && !location.hash) root.classList.add('is-pre');
+    if ((force || !seen) && !reduce && !location.hash) {
+        root.classList.add('is-pre');
+        try { localStorage.setItem('pg-intro-played', '1'); } catch (e) {}
+    }
+    if (force) { try { history.replaceState(history.state, '', location.pathname + location.hash); } catch (e) {} }
     try { sessionStorage.setItem('pg-intro', 'seen'); } catch (e) {}
 })();
 </script>

@@ -110,7 +110,7 @@ export default function MenuWall({ open }) {
     }, [open, reduced]);
 
     return (
-        <div className="menu__wall" data-menu-reveal="s" aria-hidden="true" ref={box}>
+        <div className="menu__wall" aria-hidden="true" ref={box}>
             <canvas ref={canvas} />
             <div className="menu__wall-crew" ref={stage} />
             <p className="menu__wall-says">

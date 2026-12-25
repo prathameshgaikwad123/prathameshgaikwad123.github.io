@@ -1301,7 +1301,7 @@ html.nav-live .menu-btn[aria-expanded="true"] .menu-btn__bar:last-child  { top: 
     background: var(--signal);
 }
 
-.menu__wall {
+.menu__scene {
     position: relative;
     flex: 1 1 0;
     min-height: 6.5rem;
@@ -1310,6 +1310,47 @@ html.nav-live .menu-btn[aria-expanded="true"] .menu-btn__bar:last-child  { top: 
        under the last row of the list. */
     margin-top: calc(0.5rem - clamp(1.5rem, 4vh, 2.5rem));
 }
+
+.menu__wall {
+    position: absolute;
+    inset: 0;
+}
+
+/* On the wall's own line of words, at the other end of it. */
+.menu__replay {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: var(--t-micro);
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    color: var(--ink-2);
+    transition: color var(--t-fast) var(--ease-io);
+}
+
+.menu__replay::before {             /* room for a finger */
+    content: "";
+    position: absolute;
+    inset: -1rem -0.75rem;
+}
+
+.menu__replay svg {
+    width: 0.75rem;
+    height: 0.75rem;
+    transition: transform 0.6s var(--ease);
+}
+
+.menu__replay:hover,
+.menu__replay:focus-visible { color: var(--ink); }
+.menu__replay:hover svg { transform: rotate(-360deg); }
+
+/* The intro never plays for reduced motion, so there is nothing to replay. */
+@media (prefers-reduced-motion: reduce) { .menu__replay { display: none; } }
 
 /* It answers the pointer, so it takes it; but a finger dragged down it
    is still scrolling the panel. */
@@ -1420,7 +1461,7 @@ html.nav-live .menu-btn[aria-expanded="true"] .menu-btn__bar:last-child  { top: 
     100% { transform: scale(1); }
 }
 
-html:not(.js) .menu__wall { display: none; }
+html:not(.js) .menu__scene { display: none; }
 
 .menu__bottom { flex: none; }
 
@@ -4482,7 +4523,7 @@ img, video { margin-inline: auto; }
 }
 
 /* ─────────────────────────────────────────────────────────────
-   Jar preloader — plays on the first home page of a session.
+   Jar preloader — plays the first time someone comes to the home page.
    html.is-pre is set before first paint by index.html; the scene
    inside .pre__stage is built by preloader/engine.js.
    ───────────────────────────────────────────────────────────── */
