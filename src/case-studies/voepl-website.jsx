@@ -89,6 +89,7 @@ export function Opening() {
         };
 
         const draw = () => {
+            risen = rise;
             const i = Math.min(Math.floor(t), LAST - 1);
             const f = t - i;
             frames.forEach((el, n) => {
@@ -130,7 +131,7 @@ export function Opening() {
         };
         const onScroll = () => {
             read();
-            if (rise !== risen) { risen = rise; draw(); }
+            if (rise !== risen) draw();
             if (!frame && t !== goal) frame = requestAnimationFrame(tick);
         };
         const onResize = () => { measure(); read(); draw(); };
