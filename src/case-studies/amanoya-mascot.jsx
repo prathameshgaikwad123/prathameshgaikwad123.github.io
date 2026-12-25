@@ -4,7 +4,7 @@ import { useEnhanced } from '../hooks/dom.js';
 import { useLang, useT } from '../i18n.js';
 import { Chat, Moving } from './amanoya-line.jsx';
 import { HOLIDAYS } from '../data/fujiline.js';
-import { MOODS, PARTS, SEASONS, GROUPS, CLIPS, sticker, clip } from '../data/fujisan.js';
+import { LOOKS, MOODS, PARTS, SEASONS, GROUPS, CLIPS, sticker, clip } from '../data/fujisan.js';
 
 /* ---------- The stage: one Fuji-san, and it reacts when poked ---------- */
 
@@ -86,35 +86,132 @@ export function Opening() {
 
 /* ---------- Cake to mountain ---------- */
 
+const LOOK_ORDER = ['delighted', 'shocked', 'cross', 'overjoyed', 'wink', 'asleep', 'tears', 'touched'];
+
+/* Choose a part, from the list or on the cake, and the cake acts it out; or
+   take hold of it. src/amanoya/cake.js draws it, and is fetched as the section
+   comes near. Until then, and wherever it cannot run, the still picture with
+   its numbers is what is here. */
 function Anatomy() {
     const t = useT();
+    const stage = useRef(null);
+    const cake = useRef(null);
+    const [ready, setReady] = useState(false);
+    const [at, setAt] = useState(-1);
+    const [busy, setBusy] = useState(false);
+    const [look, setLook] = useState('delighted');
+    const [say, setSay] = useState('Pick a part, or grab the cake.');
+    const [hot, setHot] = useState(-1);
+    const stop = useLang() === 'ja' ? '。' : '. ';
+
+    useEffect(() => {
+        const el = stage.current;
+        if (!el || typeof IntersectionObserver !== 'function') return undefined;
+        let gone = false;
+
+        const near = new IntersectionObserver(([entry]) => {
+            if (!entry.isIntersecting) return;
+            near.disconnect();
+            import('../amanoya/cake.js')
+                .then((m) => m.mountCake(el, {
+                    onSay: setSay,
+                    onBusy: setBusy,
+                    onLook: setLook,
+                    onLost: () => { cake.current = null; setReady(false); setAt(-1); setBusy(false); },
+                }))
+                .then((made) => {
+                    if (!made) return;
+                    if (gone) { made.destroy(); return; }
+                    cake.current = made;
+                    setReady(true);
+                })
+                .catch(() => {});
+        }, { rootMargin: '700px 0px' });
+        near.observe(el);
+
+        return () => {
+            gone = true;
+            near.disconnect();
+            if (cake.current) cake.current.destroy();
+            cake.current = null;
+        };
+    }, []);
+
+    const play = (i) => {
+        setAt(i);
+        if (cake.current) cake.current.play(i);
+    };
+    const point = (i) => ({ onPointerEnter: () => setHot(i), onPointerLeave: () => setHot(-1) });
 
     return (
-        <div className="fuji-parts">
-            <div className="fuji-parts__figure">
-                <img
-                    src={sticker('anatomy')}
-                    alt={t('Fuji-san from the front, mouth open in delight: a cone of yellow sponge, brown at the top and dusted with white sugar.')}
-                    width="566"
-                    height="410"
-                    loading="lazy"
-                    decoding="async"
-                />
-                {PARTS.map((part, i) => (
-                    <span className="fuji-parts__pin num" style={{ left: part.x, top: part.y }} aria-hidden="true" key={part.name}>
-                        {i + 1}
-                    </span>
+        <div className="fuji-parts" data-ready={ready ? '' : undefined}>
+            <div
+                className="fuji-cake"
+                ref={stage}
+                data-busy={busy ? '' : undefined}
+                style={at < 0 ? undefined : { '--ground': PARTS[at].ground }}
+            >
+                {['left', 'right'].map((side, row) => (
+                    <span
+                        className={`fuji-cake__marks fuji-cake__marks--${side}`}
+                        key={`${side}-${look}`}
+                        style={{ '--col': LOOK_ORDER.indexOf(look), '--row': row }}
+                        aria-hidden="true"
+                    />
                 ))}
+                <canvas data-cake="cake" aria-hidden="true" />
+                <img className="fuji-cake__sieve" data-cake="sieve" src="/assets/images/projects/amanoya-mascot/cake/sieve.webp" alt="" width="340" height="124" loading="lazy" decoding="async" />
+                <canvas data-cake="air" aria-hidden="true" />
+
+                <div className="fuji-cake__still">
+                    <img
+                        src={sticker('anatomy')}
+                        alt={t('Fuji-san from the front, mouth open in delight: a cone of yellow sponge, brown at the top and dusted with white sugar.')}
+                        width="566"
+                        height="410"
+                        loading="lazy"
+                        decoding="async"
+                    />
+                    {PARTS.map((part, i) => (ready ? (
+                        <button
+                            type="button"
+                            className="fuji-cake__pin"
+                            style={{ left: `${part.x}%`, top: `${part.y}%`, '--i': i }}
+                            key={part.name}
+                            aria-label={t(part.name)}
+                            data-hot={hot === i ? '' : undefined}
+                            onClick={() => play(i)}
+                            {...point(i)}
+                        >
+                            <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v10M1 6h10" /></svg>
+                        </button>
+                    ) : (
+                        <span className="fuji-cake__pin num" style={{ left: `${part.x}%`, top: `${part.y}%` }} aria-hidden="true" key={part.name}>
+                            {i + 1}
+                        </span>
+                    )))}
+                </div>
             </div>
-            <ol className="fuji-parts__list">
-                {PARTS.map((part, i) => (
-                    <li key={part.name}>
-                        <span className="fuji-parts__no num" aria-hidden="true">{i + 1}</span>
-                        <h3>{t(part.name)}</h3>
-                        <p>{t(part.text)}</p>
-                    </li>
-                ))}
-            </ol>
+
+            <div className="fuji-parts__side">
+                <ol className="fuji-parts__list" data-on={at < 0 ? undefined : ''}>
+                    {PARTS.map((part, i) => (
+                        <li key={part.name} style={{ '--c': part.ground }} data-at={at === i ? '' : undefined} {...point(i)}>
+                            <span className="fuji-parts__no num" aria-hidden="true">{i + 1}</span>
+                            <h3>
+                                {ready ? (
+                                    <button type="button" aria-pressed={at === i} onClick={() => play(i)}>{t(part.name)}</button>
+                                ) : t(part.name)}
+                            </h3>
+                            <p>{t(part.text)}</p>
+                        </li>
+                    ))}
+                </ol>
+                <p className="fuji-parts__say" aria-live="polite">
+                    {ready && say ? t(LOOKS[say] || say) + (LOOKS[say] ? stop : '') : '\u00A0'}
+                    {ready && LOOKS[say] && !busy ? t('Press again for another.') : ''}
+                </p>
+            </div>
         </div>
     );
 }

@@ -61,6 +61,14 @@ export const JA = {
         /* --- Cake to mountain --- */
         'Fuji-san from the front, mouth open in delight: a cone of yellow sponge, brown at the top and dusted with white sugar.':
             '口を開けて喜ぶ、正面向きのふじさん。黄色いスポンジの山で、頂上はこんがり茶色く、白い粉砂糖がかかっている。',
+        'Pick a part, or grab the cake.': '気になるところを押すか、ケーキをつまんでみて。',
+        'Snow on the summit.': '山頂に雪が積もりました。',
+        'In the oven…': 'オーブンの中…',
+        'Golden brown.': 'こんがり焼けました。',
+        'Go on, grab it.': 'つまんで、ひっぱってみて。',
+        'It bounces back.': 'ぷるん、と元どおり。',
+        'Press again for another.': 'もう一度押すと、次の気持ちに。',
+        'Delighted': 'わくわく',
         'Baked crust': 'こんがり焼き目',
         'Soft sponge': 'ふわふわスポンジ',
         'A small face': '小さな顔',

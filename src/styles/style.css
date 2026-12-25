@@ -4855,35 +4855,148 @@ html:has(> .coinjar-page) { overflow: hidden; scrollbar-gutter: auto; }     /* o
 }
 
 /* --- Cake to mountain --- */
-.fuji-parts { display: grid; gap: clamp(2rem, 4vw, 4rem); align-items: center; }
+.fuji-parts { --plum: #6B2C91; display: grid; gap: clamp(1.25rem, 3.6vw, 3.5rem); align-items: center; }
 
-.fuji-parts__figure { position: relative; width: min(100%, 35rem); margin-inline: auto; }
-.fuji-parts__figure img { width: 100%; }
+@media (min-width: 62rem) {
+    .fuji-parts { grid-template-columns: 1.4fr 1fr; }
+}
 
-.fuji-parts__pin,
+.fuji-cake {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    width: 100%;
+    max-width: 46rem;
+    margin-inline: auto;
+    aspect-ratio: 1.26;
+    border-radius: 1.25rem;
+    background: var(--ground, #D9C6EA);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    transition: background-color 0.8s var(--ease-io);
+}
+
+/* Light behind the cake, and the oven under it. */
+.fuji-cake::before,
+.fuji-cake::after { content: ''; position: absolute; inset: 0; z-index: -1; }
+.fuji-cake::before { background: radial-gradient(60% 55% at 50% 62%, rgba(255, 255, 255, 0.45), transparent); }
+.fuji-cake::after { background: radial-gradient(75% 70% at 50% 100%, rgba(255, 122, 26, 0.8), rgba(255, 176, 74, 0.4) 45%, transparent 75%); opacity: var(--heat, 0); }
+
+.fuji-cake canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.fuji-parts[data-ready] .fuji-cake canvas { opacity: 1; }
+.fuji-cake [data-cake="cake"] { z-index: 1; touch-action: pan-y; }
+.fuji-cake [data-cake="air"] { z-index: 3; pointer-events: none; }
+
+.fuji-cake__sieve {
+    position: absolute;
+    z-index: 2;
+    left: 50%;
+    top: -3%;
+    width: 50%;
+    height: auto;
+    margin: 0;
+    transform: translate(-50%, -115%) rotate(-4deg);
+    pointer-events: none;
+}
+
+/* Where cake.js draws the picture, so the two change over without a jump. */
+.fuji-cake__still { position: absolute; z-index: 4; left: 8.5%; bottom: 4.5%; width: 83%; pointer-events: none; }
+.fuji-cake__still img { display: block; width: 100%; height: auto; }
+.fuji-parts[data-ready] .fuji-cake__still img { opacity: 0; }
+
+/* One pair of marks for each face, from one sheet of 8 by 2. */
+.fuji-cake__marks {
+    display: none;
+    position: absolute;
+    width: 24.6%;
+    aspect-ratio: 1;
+    background: url('/assets/images/projects/amanoya-mascot/cake/marks.webp') calc(var(--col) * 100% / 7) calc(var(--row) * 100%) / 800% 200%;
+}
+.fuji-parts[data-ready] .fuji-cake__marks { display: block; }
+.fuji-cake__marks--left { left: 7%; top: 23%; }
+.fuji-cake__marks--right { right: 7%; top: 31%; }
+
+.fuji-cake__pin,
 .fuji-parts__no {
     display: grid;
     place-items: center;
     width: 1.75rem;
     height: 1.75rem;
     border-radius: 50%;
-    background: #6B2C91;
+    background: var(--plum);
     color: #fff;
     font-size: var(--t-meta);
     font-weight: 600;
     line-height: 1;
 }
 
-.fuji-parts__pin { position: absolute; transform: translate(-50%, -50%); box-shadow: 0 0 0 3px #fff; }
-.fuji-parts__no { grid-row: span 2; }
+.fuji-cake__pin { position: absolute; transform: translate(-50%, -50%); box-shadow: 0 0 0 3px #fff; }
+button.fuji-cake__pin {
+    width: 2.125rem;
+    height: 2.125rem;
+    cursor: pointer;
+    pointer-events: auto;
+    transition: opacity 0.25s, scale 0.35s var(--ease);
+}
+/* A thumb-sized target round it. */
+button.fuji-cake__pin::before { content: ''; position: absolute; inset: -0.375rem; border-radius: 50%; }
+.fuji-cake__pin svg { width: 0.75rem; height: 0.75rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.fuji-cake__pin[data-hot] { scale: 1.16; }
+.fuji-cake__pin:focus-visible { outline: 2px solid var(--plum); outline-offset: 5px; }
+/* Out of the way while the cake is busy, but still there for the keyboard. */
+.fuji-cake[data-busy] .fuji-cake__pin:not(:focus-visible) { opacity: 0; scale: 0.4; pointer-events: none; }
 
-.fuji-parts__list { display: grid; gap: 1.5rem; width: min(100%, 26rem); margin-inline: auto; }
-.fuji-parts__list li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 1rem; row-gap: 0.25rem; text-align: left; }
+.fuji-parts__side { width: min(100%, 30rem); margin-inline: auto; }
+.fuji-parts__list { display: grid; gap: 0.25rem; }
+.fuji-parts__list li {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.125rem 1rem;
+    padding: 0.875rem 1rem;
+    border-radius: 1rem;
+    text-align: left;
+    transition: background-color 0.5s var(--ease-io), opacity 0.4s;
+}
 .fuji-parts__list :is(h3, p) { text-align: left; }
 .fuji-parts__list p { font-size: var(--t-small); line-height: 1.55; }
+.fuji-parts__no { grid-row: span 2; }
+.fuji-parts__list h3 button { color: inherit; font: inherit; letter-spacing: inherit; text-align: left; cursor: pointer; }
+.fuji-parts__list h3 button::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.fuji-parts__list h3 button:focus-visible { outline: none; }
+.fuji-parts__list li:has(button:focus-visible) { outline: 2px solid var(--plum); outline-offset: 2px; }
+.fuji-parts__list[data-on] li:not([data-at]) { opacity: 0.75; }
+.fuji-parts__list li[data-at] { background: var(--c); }
+.fuji-parts__list li[data-at] p { color: var(--ink); }
 
-@media (min-width: 62rem) {
-    .fuji-parts { grid-template-columns: 1.3fr 1fr; }
+@media (hover: hover) {
+    .fuji-parts[data-ready] .fuji-parts__list li:not([data-at]):hover { background: var(--paper-2); opacity: 1; }
+}
+
+.fuji-parts__say { min-height: 1.6em; margin-top: 0.625rem; padding-left: 1rem; font-size: var(--t-small); font-weight: 500; text-align: left; color: var(--plum); }
+
+@media (prefers-reduced-motion: no-preference) {
+    .fuji-parts[data-ready] .fuji-cake__marks { animation: fuji-mark 0.5s 0.1s var(--ease) backwards; }
+
+    /* A ring now and then, one pin after another, until a part is chosen. */
+    .fuji-parts:not(:has([data-on])) button.fuji-cake__pin::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border: 2px solid var(--plum);
+        border-radius: 50%;
+        opacity: 0;
+        pointer-events: none;
+        animation: fuji-ring 4s calc(var(--i) * 0.5s) ease-out infinite;
+    }
+}
+
+@keyframes fuji-mark { from { opacity: 0; transform: scale(0.6); } }
+
+@keyframes fuji-ring {
+    0%        { opacity: 0.7; transform: scale(1); }
+    30%, 100% { opacity: 0; transform: scale(1.9); }
 }
 
 /* --- Four seasons --- */
