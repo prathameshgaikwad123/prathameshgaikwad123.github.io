@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createGlass } from '../carousel/glass.js';
 import Scroller from '../carousel/scroll.js';
-import { buildStrip, visible, activeIndex, cardAt, nearestSnap, snapTo, pitch } from '../carousel/layout.js';
+import { buildStrip, visible, activeIndex, bendNow, cardAt, nearestSnap, snapTo, pitch } from '../carousel/layout.js';
 import { CARD_W, CARD_H, GAP, STRIP_Y, FADE_IN, FADE_OUT, SURGE_SPEED } from '../carousel/config.js';
 import { activeTheme, afterLoad } from './dom.js';
 
@@ -116,6 +116,7 @@ export default function useGlassCarousel({ items, reduced, onOpen }) {
         glass.render(
             engine.list,
             strip.centreY,
+            bendNow(strip, scroller.current),
             Math.abs(scroller.velocity) / (strip.stageW * SURGE_SPEED),
         );
     }, []);

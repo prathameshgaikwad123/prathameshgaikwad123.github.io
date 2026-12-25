@@ -93,6 +93,7 @@ in vec2 vUv;
 out vec4 fragColor;
 uniform sampler2D uScene;
 uniform sampler2D uWarp;
+uniform float uBend;    /* the row of uWarp to read: where the bend starts */
 uniform float uQuad;
 uniform float uMag;
 uniform float uDisp;
@@ -107,7 +108,7 @@ vec3 pick(vec2 p, float lod) { return textureLod(uScene, vec2(p.x, 1.0 - p.y), l
 
 void main() {
     float u = (vUv.x - 0.5) * 2.0;
-    vec2 warp = texture(uWarp, vec2(vUv.x, 0.5)).rg;
+    vec2 warp = texture(uWarp, vec2(vUv.x, uBend)).rg;
 
     /* uSurge is zero unless someone has asked for a velocity response
        — see SURGE in config.js. When it is not, it swells the field

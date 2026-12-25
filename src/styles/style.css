@@ -1301,126 +1301,105 @@ html.nav-live .menu-btn[aria-expanded="true"] .menu-btn__bar:last-child  { top: 
     background: var(--signal);
 }
 
-.menu__wall {
+/* The clock made of the intro's coin jar, in the room between the links and the
+   rule. Its digits are the intro's own counter. */
+.menu__jar {
     position: relative;
     flex: 1 1 0;
     min-height: 6.5rem;
     max-height: 26rem;
-    /* Pulled up through the panel's own gap so the wall begins just
-       under the last row of the list. */
-    margin-top: calc(0.5rem - clamp(1.5rem, 4vh, 2.5rem));
+    /* Pulled up through some of the panel's own gap, towards the list. */
+    margin-top: calc(1rem - clamp(1.5rem, 4vh, 2.5rem));
+    border-radius: 1rem;
+    overflow: hidden;
+    isolation: isolate;         /* keeps the round corners while the panel slides */
+    background: #000;
+    color: #fff;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
 }
 
-/* It answers the pointer, so it takes it; but a finger dragged down it
-   is still scrolling the panel. */
-.menu__wall canvas {
+.menu__jar-scene { position: absolute; inset: 0; }
+/* no sweep of light: over so small a jar it is a white flash */
+:is(.menu__jar, .coinclock) .pre__sweep { display: none; }
+/* nothing in here is scaled, so nothing is held as a blurred copy */
+:is(.menu__jar, .coinclock) :is(.pre__cam, .pre__layer) { will-change: auto; }
+/* The light round the jar changes with every frame. Each on a layer of its own, so the jar's picture is not painted again with it. */
+:is(.menu__jar, .coinclock) :is(.pre__glow, .pre__pulse, .pre__rimglow) { will-change: opacity; mix-blend-mode: normal; }
+:is(.menu__jar, .coinclock) :is(.pre__jar, .pre__front, .pre__glassfx) { will-change: transform, opacity; }
+/* The coin comes in at the very top, where the intro's vignette is darkest: here
+   only the sides fall away. */
+:is(.menu__jar, .coinclock) .pre__vig { background: linear-gradient(90deg, #000, transparent 22%, transparent 78%, #000); }
+
+.coinclock .pre__vig { background: linear-gradient(90deg, #000, transparent 5%, transparent 95%, #000); }      /* a coin near the side is still one to be caught */
+
+.jarclock {
+    display: flex;
+    font-size: clamp(1.5rem, min(5.2svh, 7.7vw), 2.875rem);
+    font-weight: 300;
+    line-height: 0.8;
+    letter-spacing: -0.05em;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+}
+.menu__jar .jarclock {
+    position: absolute;
+    right: clamp(0.875rem, 3.6vw, 1.25rem);
+    bottom: clamp(0.75rem, 1.8svh, 1.125rem);
+    z-index: 2;
+}
+
+.jarclock__digit { position: relative; display: inline-grid; }
+.jarclock__digit i,
+.jarclock__colon {
+    grid-area: 1 / 1;
+    padding: 0.12em 0.05em 0.12em 0;        /* the gradient is clipped to the box: room for the digit's own edges */
+    margin-block: -0.12em;
+    font-style: normal;
+    background: linear-gradient(180deg, #fff, #a9c7ff 70%, #ffd15a 130%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+.jarclock__colon { padding-inline: 0.02em 0.07em; }
+
+.jarclock small {
+    width: 1.35em;
+    margin-left: 0.3em;
+    font-size: max(0.32em, 0.6875rem);
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: 0;
+    text-align: left;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+/* The moment the coin touches: the clock catches its gold. */
+.is-struck .jarclock { animation: jar-glow 1.8s var(--ease) both; }
+@keyframes jar-glow { 0% { filter: drop-shadow(0 0 0.35em rgba(255, 200, 90, 0.9)); } 100% { filter: drop-shadow(0 0 0.35em rgba(255, 200, 90, 0)); } }
+@media (prefers-reduced-motion: reduce) {
+    .is-struck .jarclock { animation: none; }
+}
+
+/* The whole box is the button, and a coin in the air can be carried about in it. */
+.menu__jar-toss {
     position: absolute;
     inset: 0;
+    z-index: 3;
     width: 100%;
     height: 100%;
-    touch-action: pan-y;
+    padding: 0;
+    border: 0;
+    border-radius: inherit;
+    background: none;
+    cursor: pointer;
+    touch-action: none;
 }
 
-.menu__wall-crew {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-}
+.menu__jar-toss:focus-visible { outline: 2px solid #7ab4ff; outline-offset: -5px; }
 
-.menu__wall-says {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    display: flex;
-    align-items: baseline;
-    gap: 0.625rem;
-    margin: 0;
-    font-size: var(--t-micro);
-    font-weight: 500;
-    line-height: 1;
-    letter-spacing: 0.01em;
-    text-transform: none;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-    color: var(--ink-3);
-    pointer-events: none;
-}
-
-.menu__wall-says b {
-    font-weight: 500;
-    letter-spacing: 0.1em;
-    color: var(--ink);
-}
-
-.wall-hand {
-    position: absolute;
-    left: 0;
-    top: 0;
-    display: flex;
-    align-items: flex-start;
-    color: var(--ink);
-    opacity: 0;
-    will-change: transform;
-    transition: opacity 0.35s var(--ease);
-}
-
-.wall-hand.is-on { opacity: 1; }
-
-.wall-hand svg {
-    flex: none;
-    overflow: visible;
-}
-
-.wall-hand path {
-    fill: currentColor;
-    stroke: var(--paper);
-    stroke-width: 1;
-}
-
-.wall-hand > span {
-    margin: 11px 0 0 -2px;
-    padding: 0.125rem 0.375rem;
-    border-radius: 0.25rem;
-    font-size: 0.625rem;
-    font-weight: 600;
-    line-height: 1.35;
-    letter-spacing: 0.04em;
-    white-space: nowrap;
-    color: var(--paper);
-    background: var(--ink);
-}
-
-/* The press: the arrow dips and a ring opens from its tip, which is
-   where the next picture is about to spread from. */
-.wall-hand::before {
-    content: "";
-    position: absolute;
-    left: -10px;
-    top: -10px;
-    width: 22px;
-    height: 22px;
-    border: 1.5px solid currentColor;
-    border-radius: 50%;
-    opacity: 0;
-    transform: scale(0.3);
-}
-
-.wall-hand.is-press::before { animation: wall-ring 0.55s var(--ease); }
-.wall-hand.is-press svg { animation: wall-press 0.3s var(--ease); }
-
-@keyframes wall-ring {
-    from { opacity: 0.9; transform: scale(0.3); }
-    to   { opacity: 0;   transform: scale(1.7); }
-}
-
-@keyframes wall-press {
-    0%   { transform: scale(1); }
-    40%  { transform: scale(0.78); }
-    100% { transform: scale(1); }
-}
-
-html:not(.js) .menu__wall { display: none; }
+html:not(.js) .menu__jar { display: none; }
 
 .menu__bottom { flex: none; }
 
@@ -2412,6 +2391,7 @@ html:not(.js) .menu__foot { padding-top: clamp(1.25rem, 3vh, 1.75rem); }
 }
 
 .quests {
+    width: 100%;        /* full size from the start: a link to a section further down is not pushed past by pictures arriving */
     grid-column: 1 / -1;
     margin-top: clamp(2.5rem, 5vw, 4rem);
     display: grid;
@@ -4482,7 +4462,7 @@ img, video { margin-inline: auto; }
 }
 
 /* ─────────────────────────────────────────────────────────────
-   Jar preloader — plays on the first home page of a session.
+   Jar preloader — plays the first time someone comes to the home page.
    html.is-pre is set before first paint by index.html; the scene
    inside .pre__stage is built by preloader/engine.js.
    ───────────────────────────────────────────────────────────── */
@@ -4681,18 +4661,61 @@ html:has(> .coinjar-page) { overflow: hidden; scrollbar-gutter: auto; }     /* o
 .arch__hint { position: absolute; left: 0; right: 0; bottom: max(1.75rem, 5vh, env(safe-area-inset-bottom)); margin: 0; text-align: center; color: #fff; pointer-events: none; transition: opacity .5s ease-out; }
 .arch__hint.is-off { opacity: 0; }
 .coinarch-page, .coinarch { background: #cb132f; }
-.coinarch .coinjar__btn:not(:hover) { background: none; border-color: rgba(255, 255, 255, .5); }
-.coinarch .playnav a:not([aria-current]):not(:hover) { color: rgba(255, 255, 255, .86); }
-.coinarch .coinjar__btn:focus-visible { outline-color: #fff; }
+.play--arch .play__top .coinjar__btn:not(:hover) { background: none; border-color: rgba(255, 255, 255, .5); }
+.play--arch .playnav a:not([aria-current]):not(:hover) { color: rgba(255, 255, 255, .86); }
+.play--arch .coinjar__btn:focus-visible { outline-color: #fff; }
 @media (prefers-reduced-motion: reduce) { .arch__coins { animation: none; } }
 
-/* The three link to each other */
+/* Coin Clock — play/coin-clock.html. The menu's jar and clock at full size, on .coinjar's page. */
+.coinclock .coinjar__foot { grid-template-columns: 1fr auto; }
+.coinclock .jarclock { font-size: clamp(3.25rem, 9vw, 7rem); }
+.coinclock .jarclock small { font-size: 0.24em; }
+@media (max-width: 47.99rem) { .coinclock .coinjar__note { max-width: 24ch; } }
+
+/* The score, in the preloader's figures, where the line above the jar was. */
+.coinclock__score {
+    position: absolute; left: 50%; top: max(7.125rem, 13%); width: min(100% - 2.5rem, 34rem); transform: translateX(-50%);
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 1rem;
+    pointer-events: none; opacity: 0; transition: opacity .45s;
+}
+.coinclock__score.is-on { opacity: 1; }
+.coinclock__score b {
+    grid-column: 2; grid-row: 1; min-width: 1.2em; min-height: 1em; padding: 0.08em 0.1em; text-align: center; font-size: clamp(3.25rem, 6vw, 5rem); font-weight: 300; line-height: .9; letter-spacing: -0.05em; font-variant-numeric: tabular-nums;
+    background: linear-gradient(180deg, #fff, #a9c7ff 70%, #ffd15a 130%); -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: score-in .28s var(--ease);
+}
+.coinclock__score p { grid-row: 1; margin: 0; font-size: 0.875rem; line-height: 1.35; color: rgba(255, 255, 255, .66); }
+.coinclock__level { grid-column: 1; min-height: 1.35em; justify-self: start; text-align: left; }
+.coinclock__level.is-new { animation: level-in .5s var(--ease) both; }
+.coinclock__left { grid-column: 3; justify-self: end; font-variant-numeric: tabular-nums; }
+.coinclock__score .coinclock__left { font-size: 1.375rem; font-weight: 300; line-height: 1; color: #fff; transition: color .3s; }
+.coinclock__left small { margin-left: 0.1em; font-size: 0.6em; color: rgba(255, 255, 255, .6); }
+.coinclock__score .coinclock__left.is-last { color: #ffd15a; }
+.coinclock__way { grid-column: 2; grid-row: 2; justify-self: center; width: 6rem; height: 2px; margin-top: 0.375rem; border-radius: 2px; transform-origin: 0 50%; background: linear-gradient(90deg, #2f7bff, #7ab4ff 60%, #ffd15a); transition: transform 1s linear; }
+.coinclock__score span { position: absolute; top: calc(100% + 0.75rem); left: 0; right: 0; text-align: center; font-size: 0.9375rem; line-height: 1.4; text-wrap: balance; color: rgba(255, 255, 255, .78); }
+@keyframes level-in { 0% { opacity: 0; transform: translateY(0.4rem); color: #ffd15a; } 100% { opacity: 1; transform: none; color: #ffd15a; } }
+.coinclock__score.is-best b { background-image: linear-gradient(180deg, #fff6d8, #ffd15a 60%, #f0a62a); }
+.coinclock__score.is-best span { color: #ffd98a; }
+@keyframes score-in { from { transform: scale(1.18); } }
+
+/* The games side by side (src/Play.jsx). The bar stays; the games slide under it. */
+.play__top { z-index: 10; }
+.play__panel { position: fixed; inset: 0; overflow: hidden; contain: layout paint; }
+.play, .play * { touch-action: none; }        /* sideways belongs to the games, and there is nothing to scroll */
+.play__top .coinjar__btn, .playnav a { transition: background-color .3s, border-color .3s, color .3s; }
+.jarstill {
+    position: absolute; background-size: 100% 100%; pointer-events: none;
+    -webkit-mask-image: linear-gradient(to bottom, #000 74%, transparent 97%);
+    mask-image: linear-gradient(to bottom, #000 74%, transparent 97%);
+}
+
+/* The four link to each other */
 .playnav { pointer-events: auto; position: absolute; left: 50%; transform: translateX(-50%); display: flex; gap: 0.25rem; }
 .playnav a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 0.75rem; font-size: 0.875rem; color: rgba(255, 255, 255, .62); text-decoration: none; transition: color .2s; }
 .playnav a:hover, .playnav a[aria-current] { color: #fff; }
 .playnav a[aria-current] { text-decoration: underline; text-underline-offset: 0.4em; text-decoration-thickness: 1px; }
 .playnav a:focus-visible { outline: 2px solid #7ab4ff; outline-offset: -4px; }
-@media (max-width: 47.99rem) { .playnav { gap: 0; top: calc(max(1.25rem, env(safe-area-inset-top)) + 3rem); } .playnav a { padding: 0 0.75rem; } }      /* three links do not fit between the buttons on a phone */
+@media (max-width: 47.99rem) { .playnav { gap: 0; top: calc(max(1.25rem, env(safe-area-inset-top)) + 3rem); } .playnav a { padding: 0 0.75rem; } }      /* the links do not fit between the buttons on a phone */
 
 /* ─────────────────────────────────────────────────────────────
    Gravity Jar — play/gravity-jar.html. Shares .coinjar's page.
@@ -4729,6 +4752,7 @@ html:has(> .coinjar-page) { overflow: hidden; scrollbar-gutter: auto; }     /* o
 .grav__acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.625rem; margin-top: 0.5rem; }
 .grav__go { background: #fff; color: #000; border-color: #fff; padding: 0 1.5rem; }
 .grav__go:hover { background: #dbe8ff; }
+.grav__go:disabled { opacity: 1; }          /* it is ready a moment after it is seen: no flicker from grey to white */
 
 .grav__foot { align-items: end; }
 .grav__room { margin: 0; font-size: clamp(2rem, 3.4vw, 3rem); text-align: left; }

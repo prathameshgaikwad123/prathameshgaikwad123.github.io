@@ -1,5 +1,5 @@
 import { SECTIONS, SITE } from '../data/site.js';
-import MenuWall from './MenuWall.jsx';
+import MenuJar from './MenuJar.jsx';
 import { IconDownload, IconGitHub, IconLinkedIn } from './Icons.jsx';
 import { useEnhanced, usePathname } from '../hooks/dom.js';
 
@@ -25,7 +25,7 @@ export default function Menu({ base, work, current = null, open, panelRef, onCli
                         <li data-menu-reveal="l" key={section.id}>
                             <a
                                 className="menu__link"
-                                href={`${base}#${section.id}`}
+                                href={`${base}#${section.to || section.id}`}
                                 aria-current={current === section.id ? 'true' : undefined}
                             >
                                 {section.said}
@@ -34,7 +34,7 @@ export default function Menu({ base, work, current = null, open, panelRef, onCli
                     ))}
                 </ul>
 
-                <MenuWall open={open} />
+                <MenuJar open={open} />
 
                 <div className="menu__bottom">
                     <div className="menu__foot">

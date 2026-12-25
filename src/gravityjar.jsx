@@ -1,4 +1,4 @@
 import mount from './mount.jsx';
-import GravityJar from './GravityJar.jsx';
+import Play from './Play.jsx';
 
-mount(<GravityJar />);
+mount(<Play start="gravity" />);

@@ -1,8 +1,33 @@
-import { CARD_W, CARD_H, GAP, STRIP_Y, ASPECT_WIDE, ASPECT_TALL } from './config.js';
+import {
+    CARD_W, CARD_H, GAP, STRIP_Y, ASPECT_WIDE, ASPECT_TALL,
+    QUAD, BEND, BEND_MIN, BEND_MAX, BEND_LOOSE,
+} from './config.js';
 import { unwarpPoint } from './warp.js';
 
 export function aspectFor(index) {
     return index % 2 === 0 ? ASPECT_WIDE : ASPECT_TALL;
+}
+
+/* Where the glass bends while card `at` is in the middle: a third of the way
+   into the gap that is nearest to BEND, so that no edge of a card is cut by the
+   start of the bend. The glass is symmetrical and the row need not be, so each
+   gap is taken as the mean of the two sides. */
+function bendFor(cards, at, gap, stageW) {
+    const n = cards.length;
+    let edge = cards[at].w / 2;
+    let best = BEND_LOOSE;
+    let least = Infinity;
+    for (let k = 1; k <= n && edge < stageW; k++) {
+        const s = (edge + gap / 3) / (stageW / 2);
+        const u = s + (QUAD * s * s * s) / 3;       /* the flat of the glass is not quite flat */
+        const away = Math.abs(u - BEND);
+        if (u >= BEND_MIN && u <= BEND_MAX && away < least) {
+            least = away;
+            best = u;
+        }
+        edge += gap + (cards[(at + k) % n].w + cards[(((at - k) % n) + n) % n].w) / 2;
+    }
+    return best;
 }
 
 export function buildStrip(items, stageW, stageH, vars = {}) {
@@ -20,6 +45,8 @@ export function buildStrip(items, stageW, stageH, vars = {}) {
         x += w + gap;
         return card;
     });
+
+    for (const card of cards) card.bend = bendFor(cards, card.index, gap, stageW);
 
     return { cards, height, gap, centreY, width: x, stageW, stageH };
 }
@@ -48,6 +75,24 @@ export function visible(strip, scroll, out = []) {
     out.length = n;
     out.sort((a, b) => a.cx - b.cx);
     return out;
+}
+
+/* The bend now: it belongs to the card in the middle, and passes from one card
+   to the next as they change places. */
+export function bendNow(strip, scroll) {
+    let left = null;
+    let right = null;
+    let dl = -Infinity;
+    let dr = Infinity;
+    for (const card of strip.cards) {
+        const d = screenCentre(card, strip, scroll) - strip.stageW / 2;
+        if (d <= 0 && d > dl) { dl = d; left = card; }
+        if (d > 0 && d < dr) { dr = d; right = card; }
+    }
+    left = left || right;
+    right = right || left;
+    const t = left === right ? 0 : dl / (dl - dr);
+    return left.bend + (right.bend - left.bend) * t * t * (3 - 2 * t);
 }
 
 export function activeIndex(strip, scroll) {
@@ -91,7 +136,7 @@ const under = { x: 0, y: 0 };
 export function cardAt(strip, scroll, x, y) {
     if (!strip || !(strip.stageW > 0) || !(strip.stageH > 0)) return -1;
 
-    unwarpPoint(x / strip.stageW, y / strip.stageH, under);
+    unwarpPoint(x / strip.stageW, y / strip.stageH, bendNow(strip, scroll), under);
     const px = under.x * strip.stageW;
     const py = under.y * strip.stageH;
 

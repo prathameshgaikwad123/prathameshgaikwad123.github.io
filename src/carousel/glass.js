@@ -1,9 +1,9 @@
 import { QUAD_VERT, CARD_FRAG, SCREEN_VERT, GLASS_FRAG } from './shaders.js';
-import { buildWarpTable } from './warp.js';
+import { rowOf, warpTable } from './warp.js';
 import { createTextureSet } from './textures.js';
 import {
     QUAD, STRENGTH, DISPERSION, DISPERSION_X, LOD_MAX, PIVOT_NEAR, PIVOT_RIM,
-    VIGNETTE, CARD_EDGE, SURGE, LUT_SIZE, MAX_DPR, MAX_PIXELS,
+    VIGNETTE, CARD_EDGE, SURGE, LUT_SIZE, LUT_ROWS, MAX_DPR, MAX_PIXELS,
 } from './config.js';
 
 function compile(gl, type, source) {
@@ -92,7 +92,7 @@ export function createGlass(canvas, sources, onTextureReady) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, LUT_SIZE, 1, 0, gl.RG, gl.FLOAT, buildWarpTable(LUT_SIZE));
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, LUT_SIZE, LUT_ROWS, 0, gl.RG, gl.FLOAT, warpTable());
     gl.bindTexture(gl.TEXTURE_2D, null);
 
     const textures = createTextureSet(gl, sources, onTextureReady);
@@ -128,7 +128,7 @@ export function createGlass(canvas, sources, onTextureReady) {
         ground = rgb;
     }
 
-    function render(list, centreY, speed = 0) {
+    function render(list, centreY, bend, speed = 0) {
         const { w, h, dpr } = size;
         gl.bindVertexArray(vao);
 
@@ -182,6 +182,7 @@ export function createGlass(canvas, sources, onTextureReady) {
         gl.activeTexture(gl.TEXTURE1);
         gl.bindTexture(gl.TEXTURE_2D, warpTexture);
         gl.uniform1i(glass.uniforms.uWarp, 1);
+        gl.uniform1f(glass.uniforms.uBend, rowOf(bend));
         gl.uniform1f(glass.uniforms.uQuad, uniform.quad);
         gl.uniform1f(glass.uniforms.uMag, uniform.mag);
         gl.uniform1f(glass.uniforms.uDisp, uniform.disp);

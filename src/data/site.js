@@ -18,7 +18,7 @@ export const SECTIONS = [
     { id: 'about',       label: 'About',   said: 'Me.' },
     { id: 'work',        label: 'Work',    said: 'The work.' },
     { id: 'side-quests', label: 'Play',    said: 'Just because.' },
-    { id: 'contact',     label: 'Contact', said: 'Say hi.' },
+    { id: 'contact',     label: 'Contact', said: 'Say hi.', to: 'books' },    /* starts at the books, which lead into the contact section */
 ];
 
 export const INTRO_PHRASE = 'Hold that thought';

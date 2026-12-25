@@ -16,6 +16,7 @@ import usePreloader from './hooks/usePreloader.js';
 import useMenu from './hooks/useMenu.js';
 import useChrome from './hooks/useChrome.js';
 import useUnderlayNav from './hooks/useUnderlayNav.js';
+import useLanding from './hooks/useLanding.js';
 import useReveal from './hooks/useReveal.js';
 
 export default function App() {
@@ -23,6 +24,7 @@ export default function App() {
     const menu = useMenu();
 
     useChrome();
+    useLanding();
     useUnderlayNav(menu.open);
     useReveal(intro.open);
 

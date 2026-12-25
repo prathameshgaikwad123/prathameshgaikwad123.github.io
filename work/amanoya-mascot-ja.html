@@ -52,12 +52,8 @@
     } catch (e) {}
     root.classList.add('js');
 
-    /* The intro plays on the first page of a session only, and never for
-       reduced motion. Blocked storage counts as seen. */
-    var seen = true;
-    try { seen = sessionStorage.getItem('pg-intro') === 'seen'; } catch (e) {}
-    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    
+    /* A visit that starts here is not stopped by the intro on the way to
+       the home page. */
     try { sessionStorage.setItem('pg-intro', 'seen'); } catch (e) {}
 })();
 </script>
