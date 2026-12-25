@@ -1332,6 +1332,8 @@ html.nav-live .menu-btn[aria-expanded="true"] .menu-btn__bar:last-child  { top: 
    only the sides fall away. */
 :is(.menu__jar, .coinclock) .pre__vig { background: linear-gradient(90deg, #000, transparent 22%, transparent 78%, #000); }
 
+.coinclock .pre__vig { background: linear-gradient(90deg, #000, transparent 5%, transparent 95%, #000); }      /* a coin near the side is still one to be caught */
+
 .jarclock {
     display: flex;
     font-size: clamp(1.5rem, min(5.2svh, 7.7vw), 2.875rem);
@@ -4672,19 +4674,26 @@ html:has(> .coinjar-page) { overflow: hidden; scrollbar-gutter: auto; }     /* o
 
 /* The score, in the preloader's figures, where the line above the jar was. */
 .coinclock__score {
-    position: absolute; left: 0; right: 0; top: 17%; display: grid; justify-items: center; gap: 0.75rem;
+    position: absolute; left: 50%; top: max(7.125rem, 13%); width: min(100% - 2.5rem, 34rem); transform: translateX(-50%);
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 1rem;
     pointer-events: none; opacity: 0; transition: opacity .45s;
 }
 .coinclock__score.is-on { opacity: 1; }
 .coinclock__score b {
-    min-height: 1em; padding: 0.08em 0.1em; font-size: clamp(3.5rem, 7vw, 6rem); font-weight: 300; line-height: .9; letter-spacing: -0.05em; font-variant-numeric: tabular-nums;
+    grid-column: 2; grid-row: 1; min-width: 1.2em; min-height: 1em; padding: 0.08em 0.1em; text-align: center; font-size: clamp(3.25rem, 6vw, 5rem); font-weight: 300; line-height: .9; letter-spacing: -0.05em; font-variant-numeric: tabular-nums;
     background: linear-gradient(180deg, #fff, #a9c7ff 70%, #ffd15a 130%); -webkit-background-clip: text; background-clip: text; color: transparent;
     animation: score-in .28s var(--ease);
 }
-.coinclock__score span { min-height: 1.4em; font-size: 0.9375rem; line-height: 1.4; color: rgba(255, 255, 255, .66); }
-.coinclock__score span.is-new { animation: level-in 2.6s var(--ease) both; }
-.coinclock__score i { width: 7rem; height: 2px; border-radius: 2px; transform-origin: 0 50%; background: linear-gradient(90deg, #2f7bff, #7ab4ff 60%, #ffd15a); transition: transform .3s var(--ease); }
-@keyframes level-in { 0% { opacity: 0; transform: translateY(0.4rem) scale(1.12); color: #ffd15a; } 12%, 60% { opacity: 1; transform: none; color: #ffd15a; } }
+.coinclock__score p { grid-row: 1; margin: 0; font-size: 0.875rem; line-height: 1.35; color: rgba(255, 255, 255, .66); }
+.coinclock__level { grid-column: 1; min-height: 2.7em; justify-self: start; text-align: left; }
+.coinclock__level.is-new { animation: level-in 3s var(--ease) both; }
+.coinclock__lives { grid-column: 3; display: flex; justify-content: flex-end; gap: 0.375rem; animation: life-in .5s var(--ease); }
+.coinclock__lives i { width: 0.875rem; height: 0.875rem; border-radius: 50%; background: radial-gradient(circle at 42% 36%, #fff0b8, #ffd15a 45%, #d8962a 72%, #ffdf8a 78%, #b87a1c); }
+.coinclock__lives i.is-lost { background: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .34); }
+.coinclock__way { grid-column: 2; grid-row: 2; justify-self: center; width: 6rem; height: 2px; margin-top: 0.375rem; border-radius: 2px; transform-origin: 0 50%; background: linear-gradient(90deg, #2f7bff, #7ab4ff 60%, #ffd15a); transition: transform .3s var(--ease); }
+.coinclock__score span { position: absolute; top: calc(100% + 0.75rem); left: 0; right: 0; text-align: center; font-size: 0.9375rem; line-height: 1.4; color: rgba(255, 255, 255, .72); }
+@keyframes level-in { 0% { opacity: 0; transform: translateY(0.4rem); color: #ffd15a; } 10%, 70% { opacity: 1; transform: none; color: #ffd15a; } }
+@keyframes life-in { 0%, 40% { transform: translateX(-4px); } 20%, 60% { transform: translateX(4px); } }
 .coinclock__score.is-best b { background-image: linear-gradient(180deg, #fff6d8, #ffd15a 60%, #f0a62a); }
 .coinclock__score.is-best span { color: #ffd98a; }
 @keyframes score-in { from { transform: scale(1.18); } }

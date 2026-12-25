@@ -9,12 +9,13 @@ import { coinsSeen, sawCoins, spentHere } from './hooks/here.js';
 /* The menu's jar and clock at full size: one coin lands each time the clock
    turns to a new minute. The coins are the same ones: a visitor finds as many
    here as in the menu. And it is a
-   game: the coins can be thrown and kept in the air, one more with every minute,
-   through levels that change the room, and the best round is remembered (hooks/useThrow.js, and the engine's "coins in
-   the visitor's hands"). */
+   game: the coins can be thrown and kept in the air, with three lives, through
+   levels that change the room, and the best round is remembered (hooks/useThrow.js,
+   and the engine's "coins in the visitor's hands"). */
 export default function CoinClock({ live, paused, sound }) {
     const main = useRef(null);
     const host = useRef(null);
+    const bar = useRef(null);
     const engine = useRef(null);
     const heard = useRef(sound);
 
@@ -22,10 +23,10 @@ export default function CoinClock({ live, paused, sound }) {
     const [settled, setSettled] = useState(false);      /* the real jar has faded in over its picture */
     const [failed, setFailed] = useState(false);
     const [count, setCount] = useState(null);
-    const [round, setRound] = useState(null);       /* { score, up, over } */
+    const [round, setRound] = useState(null);       /* { score, up, over, lives, level, name, way } */
     const [best, setBest] = useState(0);
     const [fresh, setFresh] = useState(false);      /* the round that just ended beat it */
-    const [learned, setLearned] = useState(0);      /* 1: has thrown, 2: has had two up at once */
+    const [learned, setLearned] = useState(false);  /* has thrown */
     const reduced = useReducedMotion();
 
     useEffect(() => {
@@ -43,7 +44,7 @@ export default function CoinClock({ live, paused, sound }) {
             .then((m) => {
                 if (off) return null;
                 engine.current = m;
-                return m.mountJar(host.current, { onCount: tell, onRound: (r) => told.current(r), spent: spentHere, seen: coinsSeen }, 'page');
+                return m.mountJar(host.current, { onCount: tell, onRound: (r) => told.current(r), top: () => bar.current.getBoundingClientRect().bottom - host.current.getBoundingClientRect().top, spent: spentHere, seen: coinsSeen }, 'page');
             })
             .then((ok) => { if (ok && !off) setReady(true); })
             .catch(() => { if (!off) setFailed(true); });
@@ -64,7 +65,7 @@ export default function CoinClock({ live, paused, sound }) {
     }, [ready]);
     const onRound = (r) => {
         setRound(r);
-        setLearned((n) => Math.max(n, r.up > 1 ? 2 : 1));
+        setLearned(true);
         if (!r.over) { setFresh(false); return; }
         if (beatBest(r.score)) {
             setBest(r.score);
@@ -97,23 +98,30 @@ export default function CoinClock({ live, paused, sound }) {
         if (engine.current) engine.current.setJarSound(sound);
     }, [sound]);
 
+    const on = Boolean(round && !round.over);
     let line = '';
-    if (round && round.over) line = `${fresh ? 'New best' : `Best ${best}`}${round.level > 1 ? ` · Level ${round.level}` : ''}`;
-    else if (round && round.level === 1 && round.up === 1 && learned < 2 && count > 1 && round.score > 1) line = 'Tap below it to throw another';
-    else if (round) line = `Level ${round.level}${round.name ? ` · ${round.name}` : ''}`;
+    if (round && round.over) line = `${fresh ? 'New best' : `Best ${best}`} · Level ${round.level}`;
+    else if (on && !round.score) line = 'Tap it on its way down';
+    else if (on && round.level === 1) line = 'The lower, the better';
 
     const hand = useThrow(engine, () => {
         if (heard.current) { try { engine.current.setJarSound(true); } catch (e) { /* no audio here */ } }
     });
 
     return (
-        <main className="coinjar coinclock" id="main" ref={main} data-swipe={round && !round.over ? 'edge' : 'free'}>
+        <main className="coinjar coinclock" id="main" ref={main} data-swipe={on ? 'edge' : 'free'}>
             {settled ? null : <JarStill />}
             {/* behind the coins: they fly in front of it */}
-            <div className={`coinclock__score${round && (round.score || round.over === false) ? ' is-on' : ''}${fresh ? ' is-best' : ''}`} aria-hidden="true">
-                <b key={round ? round.score : 0}>{round && round.score ? round.score : ''}</b>
-                <span key={round && !round.over ? `l${round.level}` : 'end'} className={round && !round.over && round.name ? 'is-new' : ''}>{line}</span>
-                <i style={{ transform: `scaleX(${round && !round.over ? Math.min(1, Math.max(0, round.way)) : 0})` }} />
+            <div className={`coinclock__score${round && (round.score || on) ? ' is-on' : ''}${on ? ' is-live' : ''}${fresh ? ' is-best' : ''}`} aria-hidden="true">
+                <p className={`coinclock__level${on && round.name ? ' is-new' : ''}`} key={on ? `l${round.level}` : 'end'}>
+                    {on ? <>Level {round.level}<br />{round.name}</> : null}
+                </p>
+                <b key={round ? round.score : 0}>{round && round.score ? round.score : on ? 0 : ''}</b>
+                <p className="coinclock__lives" key={on ? `v${round.lives}` : 'none'}>
+                    {on ? [1, 2, 3].map((n) => <i key={n} className={n > round.lives ? 'is-lost' : ''} />) : null}
+                </p>
+                <i className="coinclock__way" ref={bar} style={{ transform: `scaleX(${on ? Math.min(1, Math.max(0, round.way)) : 0})` }} />
+                <span>{line}</span>
             </div>
             <div className="coinjar__scene" ref={host} aria-hidden="true">
                 <div className="pre__stage" />
@@ -129,8 +137,8 @@ export default function CoinClock({ live, paused, sound }) {
             )}
 
             {reduced || failed ? null : (
-                <p className={`coinjar__hint${ready && count && !learned ? ' is-on' : ''}`} aria-hidden={Boolean(learned) || !count || undefined}>
-                    {best ? `Your best is ${best}. Throw a coin.` : 'Throw a coin. Keep it in the air.'}
+                <p className={`coinjar__hint${ready && count && !learned ? ' is-on' : ''}`} aria-hidden={learned || !count || undefined}>
+                    {best ? `Your best is ${best}. Tap the jar.` : 'Tap the jar to throw a coin.'}
                 </p>
             )}
             {failed ? <p className="coinjar__hint is-on">The jar could not load. Please refresh the page.</p> : null}
