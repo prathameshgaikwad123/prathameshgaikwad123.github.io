@@ -164,6 +164,7 @@ export default function CaseStudy({ slug }) {
                 <main id="main" className="page">
                     <article>
                         {/* ---------- HERO ---------- */}
+                        {project.titleInOpening ? null : (
                         <section className="case-hero shell" id="top" aria-labelledby="case-title">
                             {project.inJapanese ? (
                                 <div className="case-hero__bar">
@@ -185,12 +186,13 @@ export default function CaseStudy({ slug }) {
 
                             {Opening ? null : facts}
                         </section>
+                        )}
 
                         {/* ---------- OPENING ---------- */}
 
                         {Opening ? (
                             <>
-                                <Opening project={project} onZoom={setZoomed} />
+                                <Opening project={project} breadcrumb={breadcrumb} onZoom={setZoomed} />
                                 <div className="shell case-facts-after">{facts}</div>
                             </>
                         ) : null}
