@@ -67,10 +67,10 @@ rest are covers only, and gain a page if and when they gain a case study.
 | `public/assets/images/projects/voepl/banner-*.webp` | 900, 1600 and 2560 wide | — | The product range banner |
 | `public/assets/voepl-og.jpg` | 1200 × 630 | — | The VOEPL page's social card |
 | `public/assets/images/projects/gem-opalus-identity/cover.*` | 1600 × 1000 | 16:10 | Not used while `cover` on the record points at Cloudinary |
-| `public/assets/images/projects/gem-opalus-identity/leaf.webp`, `mark.webp` | 2048 × 1362, 1024 × 1024 | — | Case study, the opening. The sheet of gold leaf the symbol is cut from (PDF page 23), and the lockup: red is the mark, green the same softened. `mark.webp` must stay lossless |
-| `public/assets/images/projects/gem-opalus-identity/desk.webp`, `desk-tall.webp` | 4096 × 2560, 2048 × 3500 | — | Case study. The desk, for wide screens and for phones, put together from PDF pages 10, 12, 17, 19, 20 and 25. The client's phone number is covered on the letterhead and the card. What lies where is in `src/data/opalus.js` |
-| `public/assets/images/projects/gem-opalus-identity/use-*.webp` | 896 to 1568 wide | — | Case study. The shop sign, the box, the bag and the ring on a hand, from PDF pages 16, 18 and 26 |
-| `public/assets/images/projects/gem-opalus-identity/glance-logo.webp` | 680 × 723 | — | Case study. The lockup as a picture, where the gold leaf cannot be drawn |
+| `public/assets/images/projects/gem-opalus-identity/lockup.webp` | 1500 × 1251 | — | Case study. The symbol and the wordmark, cut out, with the gold of the leaf on PDF page 23. The stone is set in it by its place in the picture (`FACET` in `src/opalus/scene.js`) |
+| `public/assets/images/projects/gem-opalus-identity/cert-cover.webp`, `cert-inside.webp` | 900 wide | — | Case study. The two sides of the certificate of authenticity, from PDF page 19; the page writes on its lines |
+| `public/assets/images/projects/gem-opalus-identity/signet.webp`, `use-hand.webp`, `use-sign.webp` | 1308, 896 and 1568 wide | — | Case study. The signet ring, the citrine ring on a hand and the shop sign, from PDF pages 25, 16 and 26 |
+| `src/fonts/aboreto-*.woff2`, `cormorant-garamond-*.woff2` | latin | — | The Gem Opalus page only. The brand's own typefaces, SIL OFL 1.1, from Fontsource |
 | `public/assets/gem-opalus-og.jpg` | 1200 × 630 | — | The Gem Opalus page's social card |
 | `public/assets/gem-opalus-brand-identity.pdf` | 27 pages, 12 MB | A4 landscape | Case study. The full guidelines, offered as a download in the facts and at the foot of the page |
 | `public/assets/images/projects/amanoya-mascot/cover.webp` | 1600 × 1000 | 16:10 | The project's cover, when `tile` is not set |

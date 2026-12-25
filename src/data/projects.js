@@ -65,7 +65,7 @@ export const projects = [
         caseCategory: 'Logo Design & Brand Identity',
         caseCover: false,
         lead:
-            'A gold-leaf G, and the whole identity round it, for a gemstone trader and analyst.',
+            'The logo and the brand identity for a gemstone trader and analyst.',
         facts: [
             ['Client', 'Gem Opalus'],
             ['Role', 'Logo design and brand identity'],

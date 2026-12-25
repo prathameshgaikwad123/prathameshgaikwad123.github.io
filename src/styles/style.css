@@ -5603,50 +5603,110 @@ body:lang(ja) {
 
 /* ==========================================================================
    GEM OPALUS — work/gem-opalus-identity.html (case-studies/gem-opalus-identity.jsx)
-   A card under gold leaf, to be brushed (opalus/gild.js), and a desk under a
-   loupe (opalus/loupe.js).
+   One stone, all the way down: chosen and turned, set in the top of the letter,
+   on its certificate, in its box. The page keeps the brand's own rules: one stone
+   in the frame, room round it, gold a line or a word and never a ground.
+   --t is how far each tall part has been scrolled through.
    ========================================================================== */
 
-.opal-gild { position: relative; display: grid; place-items: center; height: clamp(32rem, 84svh, 54rem); overflow: hidden; background: #F6F4EF; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
-.opal-gild img { width: auto; height: 62%; mix-blend-mode: multiply; }
-.opal-gild canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .7s; }
-.opal-gild.is-laid canvas { opacity: 1; }
-.opal-say { margin-top: clamp(1.75rem, 4vw, 3rem); text-align: center; }
-.opal-say__line { font-size: clamp(2rem, 5.2vw, 4.25rem); font-weight: 500; line-height: 1.05; letter-spacing: -0.045em; text-wrap: balance; }
-.opal-say p + p { max-width: 48ch; margin: 1.25rem auto 0; line-height: 1.55; text-wrap: balance; }
-.opal-say button { min-height: 2.75rem; margin-top: 1.5rem; padding: 0 1.375rem; border-radius: 2rem; background: #1C1A18; color: #fff; font-size: var(--t-small); font-weight: 500; cursor: pointer; transition: background-color var(--t-fast) var(--ease-io); }
-.opal-say button:focus-visible { outline: 3px solid #B6915E; outline-offset: 3px; }
-@media (hover: hover) { .opal-say button:hover { background: #45342B; } }
+/* Aboreto and Cormorant Garamond, latin: the brand's own two (SIL OFL 1.1) */
+@font-face { font-family: 'Aboreto'; font-style: normal; font-weight: 400; font-display: swap; src: url('../fonts/aboreto-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 500; font-display: swap; src: url('../fonts/cormorant-garamond-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Cormorant Garamond'; font-style: italic; font-weight: 500; font-display: swap; src: url('../fonts/cormorant-garamond-latin-500-italic.woff2') format('woff2'); }
 
-.opal-words { max-width: 44ch; margin: 0 auto clamp(1.5rem, 3vw, 2.5rem); text-align: center; line-height: 1.55; text-wrap: balance; }
-.opal-words--last { margin-bottom: 0; }
-.opal-words a { text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
-.opal-desk { position: relative; overflow: hidden; aspect-ratio: 4096 / 2560; border-radius: 1.25rem; background: #CCB397; }
-.opal-desk img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.opal-desk canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .5s; }
-.opal-desk.is-on canvas { opacity: 1; }
-.opal-desk.is-on { cursor: none; }
-.opal-desk__knob { display: none; position: absolute; top: 0; left: 0; width: calc(var(--r, 6rem) * 2.14); height: calc(var(--r, 6rem) * 2.14); margin: calc(var(--r, 6rem) * -1.07) 0 0 calc(var(--r, 6rem) * -1.07); border-radius: 50%; touch-action: none; cursor: none; -webkit-tap-highlight-color: transparent; }
-.opal-desk.is-on .opal-desk__knob { display: block; }
-.opal-desk__knob:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-.opal-desk__tag { position: absolute; top: 0; left: 0; padding: 0.3125rem 0.875rem; border-radius: 1rem; background: rgba(28, 26, 24, .92); color: #fff; font-size: var(--t-small); font-weight: 500; line-height: 1.4; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .2s; }
-@media (max-width: 47.99rem) { .opal-desk { aspect-ratio: 2048 / 3500; } }
+.opal-stone { --t: 0; position: relative; height: 260vh; background: #F3F0EE; }
+.opal-stone__pin { position: sticky; top: 0; height: 100vh; height: 100svh; min-height: 34rem; overflow: hidden; background: radial-gradient(120% 90% at 34% 18%, #FFFFFF, #F3F0EE 58%, #E9E3DD); }
+.opal-stone__pin > canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; -webkit-tap-highlight-color: transparent; }
+.opal-stone__pin > canvas:active { cursor: grabbing; }
+.opal-stone__mark { position: absolute; left: 50%; top: 46%; width: min(82vw, 78svh, 44rem); height: auto; transform: translate(-50%, -50%); opacity: 1; }
+.opal-stone.is-live .opal-stone__mark { opacity: clamp(0, (var(--t) - .30) * 5, 1); -webkit-mask: linear-gradient(105deg, #000 calc((var(--t) - .34) * 460%), transparent calc((var(--t) - .34) * 460% + 22%)); mask: linear-gradient(105deg, #000 calc((var(--t) - .34) * 460%), transparent calc((var(--t) - .34) * 460% + 22%)); }
 
-.opal-uses { display: grid; gap: clamp(0.5rem, 1.2vw, 1rem); margin: 0; padding: 0; list-style: none; }
-.opal-uses li { overflow: hidden; border-radius: clamp(0.75rem, 1.4vw, 1.25rem); }
-.opal-uses .zoom-btn, .opal-uses img { display: block; width: 100%; height: 100%; }
-.opal-uses img { object-fit: cover; }
-.opal-uses { grid-template-columns: 1fr 1fr; }
-.opal-uses__sign, .opal-uses__box { grid-column: 1 / -1; aspect-ratio: 3 / 2; }
-.opal-uses__bag, .opal-uses__hand { aspect-ratio: 3 / 4; }
-@media (min-width: 48rem) {
-    .opal-uses { grid-template-columns: 1.52fr 1fr; grid-template-rows: auto auto; }
-    .opal-uses__sign, .opal-uses__box { grid-column: auto; aspect-ratio: 3 / 2; }
-    .opal-uses__sign { grid-area: 1 / 1; }
-    .opal-uses__bag { grid-area: 1 / 2; aspect-ratio: auto; }
-    .opal-uses__hand { grid-area: 2 / 2; aspect-ratio: auto; }
-    .opal-uses__box { grid-area: 2 / 1; }
-    .opal-uses__bag .zoom-btn, .opal-uses__hand .zoom-btn { position: relative; }
-    .opal-uses__bag, .opal-uses__hand { position: relative; }
-    .opal-uses__bag img, .opal-uses__hand img { position: absolute; inset: 0; }
+.opal-stone__facts { --k: clamp(0, 1 - var(--t) * 9, 1); position: absolute; inset: 0; pointer-events: none; opacity: var(--k); color: #1C1A18; }
+.opal-stone:not(.is-live) .opal-stone__facts, .opal-stone:not(.is-live) .opal-stone__pick, .opal-stone:not(.is-live) .opal-stone__pin > canvas { display: none; }
+.opal-stone__facts h2 { position: absolute; left: 0; right: 0; bottom: clamp(6.75rem, 14.5svh, 9rem); font-family: 'Cormorant Garamond', Georgia, serif; font-size: clamp(3.25rem, 7.4vw, 6.5rem); font-weight: 500; line-height: 1; letter-spacing: -0.02em; text-align: center; animation: opal-in .8s .25s var(--ease) both; }
+.opal-stone__facts dl { margin: 0; }
+.opal-stone__facts dl > div { position: absolute; width: clamp(7.5rem, 18vw, 15rem); animation: opal-in .8s .45s var(--ease) both; }
+.opal-stone__facts dt { font-family: 'Aboreto', sans-serif; font-size: 0.75rem; letter-spacing: 0.16em; line-height: 1.4; color: #8A6A3C; }
+.opal-stone__facts dd { margin: 0.125rem 0 0; font-family: 'Cormorant Garamond', Georgia, serif; font-size: clamp(1.25rem, 2vw, 1.75rem); font-weight: 500; line-height: 1.15; }
+/* the brand's callout: a hairline and an elbow, from the fact towards the stone */
+.opal-stone__facts dl > div:nth-child(odd) { left: var(--gutter); text-align: left; }
+.opal-stone__facts dl > div:nth-child(even) { right: var(--gutter); text-align: right; }
+.opal-stone__facts dl > div:nth-child(-n + 2) { top: clamp(5.5rem, 15svh, 9rem); }
+.opal-stone__facts dl > div:nth-child(n + 3) { top: clamp(20rem, 54svh, 32rem); }
+@media (max-width: 47.99rem) { .opal-stone__facts dl > div:nth-child(n + 3) { top: 63svh; } }
+.opal-stone__facts dl > div::before, .opal-stone__facts dl > div::after { content: ''; position: absolute; height: 1px; background: #B6915E; }
+.opal-stone__facts dl > div { --line: clamp(3.5rem, 13vw, 13rem); --bend: clamp(1.25rem, 4vw, 4.5rem); }
+.opal-stone__facts dl > div::before { width: var(--line); }
+.opal-stone__facts dl > div::after { width: var(--bend); }
+.opal-stone__facts dl > div:nth-child(-n + 2)::before, .opal-stone__facts dl > div:nth-child(-n + 2)::after { top: calc(100% + .5rem); }
+.opal-stone__facts dl > div:nth-child(n + 3)::before, .opal-stone__facts dl > div:nth-child(n + 3)::after { bottom: calc(100% + .5rem); }
+.opal-stone__facts dl > div:nth-child(odd)::before { left: 0; }
+.opal-stone__facts dl > div:nth-child(even)::before { right: 0; }
+.opal-stone__facts dl > div:nth-child(odd)::after { left: var(--line); transform-origin: 0 50%; }
+.opal-stone__facts dl > div:nth-child(even)::after { right: var(--line); transform-origin: 100% 50%; }
+.opal-stone__facts dl > div:nth-child(1)::after, .opal-stone__facts dl > div:nth-child(4)::after { transform: rotate(40deg); }
+.opal-stone__facts dl > div:nth-child(2)::after, .opal-stone__facts dl > div:nth-child(3)::after { transform: rotate(-40deg); }
+
+.opal-stone__pick { --k: clamp(0, 1 - var(--t) * 9, 1); position: absolute; left: 0; right: 0; bottom: clamp(2rem, 5svh, 3.25rem); display: flex; justify-content: center; gap: clamp(0.125rem, 1vw, 0.75rem); opacity: var(--k); visibility: visible; }
+.opal-stone__pick button { position: relative; width: clamp(3.25rem, 6vw, 4.5rem); aspect-ratio: 1; padding: 0.375rem; border-radius: 50%; cursor: pointer; transition: transform .3s var(--ease); }
+.opal-stone__pick canvas { display: block; width: 100%; height: 100%; filter: drop-shadow(0 3px 4px rgba(60, 40, 20, .22)); }
+.opal-stone__pick button::after { content: ''; position: absolute; left: 50%; bottom: -0.25rem; width: 0.3125rem; height: 0.3125rem; background: #B6915E; transform: translateX(-50%) rotate(45deg) scale(0); transition: transform .3s var(--ease); }
+.opal-stone__pick button[aria-pressed="true"]::after { transform: translateX(-50%) rotate(45deg) scale(1); }
+.opal-stone__pick button:focus-visible { outline: 2px solid #8A6A3C; outline-offset: 2px; }
+@media (hover: hover) { .opal-stone__pick button:hover { transform: translateY(-0.25rem); } }
+.opal-stone__say { position: absolute; left: var(--gutter); right: var(--gutter); bottom: clamp(3rem, 9svh, 6rem); font-family: 'Cormorant Garamond', Georgia, serif; font-size: clamp(1.625rem, 3.2vw, 2.75rem); font-weight: 500; line-height: 1.15; text-align: center; text-wrap: balance; color: #1C1A18; }
+.opal-stone.is-live .opal-stone__say { opacity: clamp(0, (var(--t) - .64) * 9, 1); pointer-events: none; }
+@keyframes opal-in { from { opacity: 0; transform: translateY(0.75rem); } }
+
+/* two more tall parts */
+.opal-tall { --t: 0; position: relative; left: 50%; width: 100vw; margin-left: -50vw; height: 230vh; background: #F3F0EE; }
+.opal-tall__pin { position: sticky; top: 0; display: grid; align-content: center; justify-items: center; height: 100vh; height: 100svh; min-height: 33rem; overflow: hidden; overflow: clip; background: radial-gradient(120% 90% at 34% 18%, #FFFFFF, #F3F0EE 58%, #E9E3DD); }
+.opal-tall__say { margin: clamp(1.5rem, 4svh, 2.5rem) 0 0; max-width: 32ch; font-family: 'Cormorant Garamond', Georgia, serif; font-size: clamp(1.5rem, 2.6vw, 2.125rem); font-weight: 500; line-height: 1.2; text-align: center; text-wrap: balance; }
+
+.opal-cert { --page: min(84vw, 52svh, 28rem); --open: clamp(0, (var(--t) - .06) / .32, 1); position: relative; width: var(--page); perspective: 140rem; }
+.opal-cert__inside { position: relative; box-shadow: 0 1px 2px rgba(60, 40, 20, .2), 0 1.5rem 3rem -1rem rgba(60, 40, 20, .32); background: #fff; }
+.opal-cert img { display: block; width: 100%; height: auto; }
+.opal-cert ol { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; font-family: 'Cormorant Garamond', Georgia, serif; font-size: calc(var(--page) * .056); font-style: italic; font-weight: 500; line-height: 1; color: #1C1A18; }
+.opal-cert li { position: absolute; right: 10.8%; bottom: calc(100% - 19.35% - var(--i) * 8.28%); }
+.opal-cert li span { display: block; padding: 0.12em 0.1em; animation: opal-write .7s calc(var(--i) * 70ms) var(--ease) both; }
+@keyframes opal-write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 -4% 0 0); } }
+.opal-cert li { clip-path: inset(-20% calc((1 - clamp(0, (var(--t) - .36 - var(--i) * .045) * 16, 1)) * 100%) -20% -4%); }
+.opal-cert__inside canvas { position: absolute; left: 41%; top: 88.5%; width: 46%; aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; }
+.opal-cert__cover { position: absolute; inset: 0; transform-origin: 0 50%; transform-style: preserve-3d; transform: rotateY(calc(var(--open) * -178deg)); }
+.opal-cert__cover img { height: 100%; -webkit-backface-visibility: hidden; backface-visibility: hidden; box-shadow: 0 1.5rem 3rem -1rem rgba(60, 40, 20, .36); }
+.opal-cert__cover p { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 0 22%; font-family: 'Cormorant Garamond', Georgia, serif; font-size: calc(var(--page) * .068); font-weight: 500; line-height: 1.2; text-align: center; text-wrap: balance; color: #8A6A3C; background: linear-gradient(90deg, #EDE7E1, #fff 12%); transform: rotateY(180deg); -webkit-backface-visibility: hidden; backface-visibility: hidden; box-shadow: 0 1.5rem 3rem -1rem rgba(60, 40, 20, .3); }
+@media (min-width: 62rem) { .opal-cert { transform: translateX(calc(var(--open) * 50%)); } }
+
+.opal-box { --side: min(76vw, 56svh, 30rem); --shut: clamp(0, (var(--t) - .36) / .40, 1); position: relative; width: var(--side); aspect-ratio: 1; }
+.opal-box__base { position: absolute; inset: 0; padding: 4.5%; border-radius: 0.375rem; background: linear-gradient(145deg, #fff, #ECE7E1); box-shadow: 0 1px 1px rgba(60, 40, 20, .18), 0 1.75rem 3.5rem -0.75rem rgba(60, 40, 20, .34); }
+.opal-box__well { height: 100%; border-radius: 0.125rem; background: radial-gradient(circle at 50% 50%, rgba(80, 58, 36, .22), transparent 34%), linear-gradient(145deg, #E6DFD7, #F4F0EB); box-shadow: inset 0 1.1rem 1.8rem -0.6rem rgba(60, 40, 20, .42), inset 0.8rem 0 1.4rem -0.7rem rgba(60, 40, 20, .26), inset 0 -1px 0 rgba(255, 255, 255, .9); }
+.opal-box canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.opal-box__lid { --far: calc(1 - var(--shut)); position: absolute; inset: -1.1%; display: grid; place-items: center; border-radius: 0.4375rem; background: linear-gradient(145deg, #FFFFFF, #F1ECE7 70%, #E8E1DA); transform: translate(calc(var(--far) * var(--far) * 118vw), calc(var(--far) * -18%)) rotate(calc(var(--far) * 24deg)) scale(calc(1 + var(--far) * .07)); box-shadow: 0 1px 1px rgba(60, 40, 20, .2), 0 calc(0.75rem + var(--far) * 3.5rem) calc(1.75rem + var(--far) * 4rem) calc(-0.375rem - var(--far) * .5rem) rgba(60, 40, 20, .34); }
+.opal-box__lid img { width: 46%; height: auto; filter: brightness(calc(1 + .28 * clamp(0, 1 - (var(--t) - .84) * (var(--t) - .84) * 260, 1))); }
+.opal-boxed .opal-tall__say { opacity: clamp(0, (var(--t) - .74) * 9, 1); }
+
+.opal-world { display: grid; grid-template-columns: 1fr 1.6fr; gap: clamp(0.5rem, 1.2vw, 1rem); margin: 0; padding: 0; list-style: none; }
+.opal-world li { overflow: hidden; border-radius: 0.375rem; }
+.opal-world__ring { grid-column: 1 / -1; aspect-ratio: 1308 / 1000; }
+.opal-world li:not(.opal-world__ring) { height: clamp(14rem, 38vw, 34rem); }
+.opal-world .zoom-btn, .opal-world img { display: block; width: 100%; height: 100%; }
+.opal-world img { object-fit: cover; }
+@media (min-width: 48rem) { .opal-world__ring { aspect-ratio: 16 / 9; } }
+
+.opal-rules { display: grid; gap: clamp(2rem, 4vw, 3rem); margin: 0; padding: 0; list-style: none; text-align: center; }
+.opal-rules strong { display: block; max-width: 14ch; margin: 0 auto 0.625rem; font-family: 'Cormorant Garamond', Georgia, serif; font-size: clamp(2rem, 3.4vw, 3rem); font-weight: 500; line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.opal-rules__more { margin: clamp(2rem, 5vw, 3.5rem) 0 0; text-align: center; }
+.opal-rules__more a { text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+@media (min-width: 48rem) { .opal-rules { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* without the scenes, everything is there and nothing waits to be scrolled */
+@media (prefers-reduced-motion: reduce) {
+    .opal-stone, .opal-tall { height: auto; }
+    .opal-stone__pin, .opal-tall__pin { position: relative; height: auto; min-height: 0; padding-block: 3rem; }
+    .opal-stone__mark { position: static; display: block; margin: 0 auto 2rem; transform: none; }
+    .opal-stone__say { position: static; }
+    .opal-cert { --open: 1; }
+    .opal-cert li, .opal-cert li span { clip-path: none; animation: none; }
+    .opal-box { --shut: 1; }
+    .opal-boxed .opal-tall__say { opacity: 1; }
 }
