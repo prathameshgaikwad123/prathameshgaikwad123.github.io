@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Just a ____. (prototype)</title>
+<meta name="description" content="A prototype for a new opening: one coin, flipped, becomes the craft each project asked for.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#C8102B">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="preload" href="/src/fonts/google-sans-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/src/fonts/google-sans-italic-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/src/lab/just-a.css">
+</head>
+<body>
+<main class="ja" data-at="designer">
+    <!-- One layer for each craft. They are laid on top of each other and the
+         flip opens the next one from the coin's edge, so the word, the colour
+         and the light all change along the same line. -->
+    <section class="ja__world ja__world--designer" data-world="designer">
+        <h1 class="ja__line"><span>Just a</span> <em>designer<i class="ja__stop" aria-hidden="true"></i><span class="ja__sr">.</span></em></h1>
+        <p class="ja__note">Every job asks me to be something else first.</p>
+    </section>
+    <section class="ja__world ja__world--gem" data-world="gem" inert>
+        <h2 class="ja__line"><span>Just a</span> <em>gem cutter</em></h2>
+        <p class="ja__note">There is no photo here. The light is followed through the stone as you turn it. <a href="/work/gem-opalus-identity">See Gem Opalus</a></p>
+    </section>
+    <section class="ja__world ja__world--baker" data-world="baker" inert>
+        <h2 class="ja__line"><span>Just a</span> <em>baker</em></h2>
+        <p class="ja__note">A bakery near Mount Fuji needed a mascot. Go on, squeeze it. <a href="/work/amanoya-mascot">See Amanoya</a></p>
+    </section>
+
+    <i class="ja__seam" aria-hidden="true"></i><i class="ja__seam" aria-hidden="true"></i>
+
+    <div class="ja__thing ja__thing--gem" data-thing="gem"><canvas role="img" aria-label="A cut citrine that turns when dragged"></canvas></div>
+    <div class="ja__thing ja__thing--baker" data-thing="baker" role="img" aria-label="Fuji-san, a sponge cake shaped like Mount Fuji, that stretches when pulled">
+        <canvas data-cake="cake"></canvas>
+        <img data-cake="sieve" src="/assets/images/projects/amanoya-mascot/cake/sieve.webp" alt="" width="340" height="124">
+        <canvas data-cake="air"></canvas>
+    </div>
+
+    <canvas class="ja__coin" aria-hidden="true"></canvas>
+    <button class="ja__hit" type="button" tabindex="-1" aria-hidden="true"></button>
+
+    <header class="ja__top">
+        <a class="ja__face" href="/" aria-label="Prathamesh Gaikwad, home"><img src="/assets/images/avatar.webp" alt="" width="40" height="40"></a>
+        <button class="ja__sound" type="button" aria-pressed="true">Sound on</button>
+    </header>
+
+    <nav class="ja__dock" aria-label="Crafts">
+        <button class="ja__flip" type="button">Flip the coin</button>
+        <ul>
+            <li><button type="button" data-go="designer" aria-current="true">Designer</button></li>
+            <li><button type="button" data-go="gem">Gem cutter</button></li>
+            <li><button type="button" data-go="baker">Baker</button></li>
+        </ul>
+    </nav>
+    <p class="ja__sr" role="status" aria-live="polite"></p>
+</main>
+<script type="module" src="/src/lab/just-a.js"></script>
+</body>
+</html>

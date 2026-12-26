@@ -26,7 +26,8 @@ export default defineConfig({
            icons and social cards and is served from public/ untouched. */
         assetsDir: '_build',
         rollupOptions: {
-            input: Object.fromEntries(PAGES.map((p) => [p.id, page(p.file)])),
+            /* lab/ holds prototypes: built, but linked from nowhere, not in the sitemap and not prerendered */
+            input: { ...Object.fromEntries(PAGES.map((p) => [p.id, page(p.file)])), 'lab/just-a': page('lab/just-a.html') },
             output: {
                 /* Otherwise the shared chunk is named after whichever module
                    happened to pull it in.
