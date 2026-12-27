@@ -92,6 +92,33 @@
     if ((force || !seen) && !reduce && !location.hash) {
         root.classList.add('is-pre');
         try { localStorage.setItem('pg-intro-played', '1'); } catch (e) {}
+
+        /* What the intro is made of, asked for now and all at once rather than
+           one after another as each script finds the next. The build writes the
+           list (scripts/prerender.js); in development it is empty. */
+        /*intro-files*/[].forEach(function (file) {
+            var link = document.createElement('link'), script = /\.js$/.test(file);
+            link.rel = script ? 'modulepreload' : 'preload';
+            if (script) link.crossOrigin = ''; else link.as = 'image';
+            link.href = file;
+            document.head.appendChild(link);
+        });
+
+        /* The way past it works from the first paint, before any other script:
+           the button, Escape, or simply trying to scroll. */
+        var skip = function () {
+            if (!root.classList.contains('is-pre')) return;
+            if (dispatchEvent(new CustomEvent('pre:skip', { cancelable: true }))) root.classList.remove('is-pre');
+        };
+        /* And if nothing has taken it up by now, because a script never came, the
+           page opens by itself. src/hooks/usePreloader.js gives up sooner. */
+        setTimeout(function () {
+            var jar = document.getElementById('preloader');
+            if (!jar || !jar.classList.contains('is-staged')) root.classList.remove('is-pre');
+        }, 8000);
+        addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-pre-skip]')) skip(); });
+        addEventListener('wheel', skip, { passive: true });
+        addEventListener('keydown', function (e) { if (/^(Escape|ArrowDown|PageDown|End)$/.test(e.key)) skip(); });
     }
     if (force) { try { history.replaceState(history.state, '', location.pathname + location.search.replace(/([?&])preloader(=[^&]*)?(&|$)/, function (m, first, v, last) { return last ? first : ''; }) + location.hash); } catch (e) {} }
     try { sessionStorage.setItem('pg-intro', 'seen'); } catch (e) {}

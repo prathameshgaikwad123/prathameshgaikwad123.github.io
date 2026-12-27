@@ -16,7 +16,8 @@ Nothing on this list has been guessed or filled in on your behalf.
 
 The rail shows six real projects, each linking to its own Behance page. To swap
 one, edit its record in `src/data/behance.js` and save a 1600×1200 cover in
-`public/assets/images/behance/`. The list order is the order on the rail. Read
+`public/assets/images/behance/`, with the same picture at 900×675 beside it,
+named `…-900.webp`. The list order is the order on the rail. Read
 "A Behance plate is a crop that moves" in ASSETS.md before cropping a cover.
 
 ---

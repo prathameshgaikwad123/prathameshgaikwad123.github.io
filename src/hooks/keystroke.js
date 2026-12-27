@@ -25,6 +25,8 @@ export function armKeystroke() {
     let off = () => {};
 
     const wake = () => {
+        /* Escape does not count as a touch: a browser would refuse, and say so in the console */
+        if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
         off();
         try {
             if (!ctx) {

@@ -4,6 +4,7 @@
 const BASE = '/assets/images/projects/amanoya-mascot';
 
 export const moving = (file) => `${BASE}/line/${file}.webp`;
+export const movingAvif = (file) => `${BASE}/line/${file}.avif`;    /* a seventh of the size: scripts/sticker-avif.py */
 export const still = (file) => `${BASE}/line/${file}-still.webp`;
 export const emoji = (file) => `${BASE}/emoji/${file}.webp`;
 

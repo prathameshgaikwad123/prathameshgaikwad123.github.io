@@ -57,7 +57,7 @@ export const SFX = (() => {
   return {
     setCap(n) { cap = n; },
     init, get on() { return !!ac; }, get running() { return live(); },
-    resume() { return ac && ac.state !== 'running' ? ac.resume() : Promise.resolve(); },
+    resume() { return ac && ac.state !== 'running' ? ac.resume().catch(() => { /* closed before anyone let it speak */ }) : Promise.resolve(); },
     setMuted(m) { muted = m; if (ac) master.gain.setTargetAtTime(m ? 0 : .9, ac.currentTime, .05); },
     get muted() { return muted; },
     // coin hits the pile / glass — v 0..1 energy, x stage x for panning
