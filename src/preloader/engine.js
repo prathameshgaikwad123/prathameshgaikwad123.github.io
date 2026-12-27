@@ -38,7 +38,7 @@ import turnUrl from './assets/turn.webp';
 /* ═════════════ constants — stage space is the 700×560 jar crop ═════════════ */
 const SW = 700, SH = 560;
 const CX = 350, RIM = 262;
-const DURATION = 3.2;                // seconds the fill takes at its own pace (taps on a phone make it quicker)
+const DURATION = 2;                  // seconds the fill takes at its own pace (taps on a phone make it quicker)
 const HC = 34;                       // coin draw height (stage px)
 const RISE = 7;
 const G = 2700, V0 = 380;            // gravity / initial speed (stage px)
@@ -290,7 +290,7 @@ function update(dt) {
   }
   for (let i = ripples.length - 1; i >= 0; i--) { ripples[i].t += dt; if (ripples[i].t > .5) ripples.splice(i, 1); }
 }
-const settled = () => spawned >= N && simT - lastEnter > .5 && coins.every(c => c.body && (c.body.isSleeping || Math.hypot(c.body.velocity.x, c.body.velocity.y) < .12)) || (spawned >= N && simT - lastEnter > .6);
+const settled = () => spawned >= N && simT - lastEnter > .5 && coins.every(c => c.body && (c.body.isSleeping || Math.hypot(c.body.velocity.x, c.body.velocity.y) < .12)) || (spawned >= N && simT - lastEnter > .35);
 
 /* ═════════════ render ═════════════ */
 function drawFalling(c) {
@@ -497,7 +497,7 @@ function trackLoad() {
   const bump = (v) => { loadCap = Math.max(loadCap, v); };
   (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => bump(.65), () => bump(.65));
   if (document.readyState === 'complete') bump(1); else addEventListener('load', () => bump(1), { once: true });
-  setTimeout(() => bump(1), 9000);
+  setTimeout(() => bump(1), 2200);
 }
 
 /* style writes only when the value has really moved: every write invalidates a layer, and on a TV that adds up */
@@ -537,23 +537,38 @@ const tick = () => {
   if (!finishing && settled()) finish();
 };
 
+const ending = () => gsap.timeline({ onComplete: () => { if (!dead) { gsap.ticker.remove(tick); ticking = false; cb.onDone && cb.onDone(); } } });
 function finish() {
   finishing = true; holding = false; shown = 100;
   if (tapEl) gsap.to(tapEl, { opacity: 0, duration: .25, overwrite: true }); numEl.textContent = '100';
   SFX.humStop(); SFX.complete();
-  const rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   for (let i = 0; i < (lowFx ? 24 : 46); i++) sparks.push({ x: CX + rand(-50, 50), y: RIM + 4, vx: rand(-220, 220), vy: rand(-420, -120), life: 0, max: rand(.5, 1), r: rand(1, 2.6), blue: Math.random() < .45 });
   ripples.push({ t: 0, x: CX }); setTimeout(() => { if (!dead) ripples.push({ t: 0, x: CX }); }, 120);
-  const t = gsap.timeline({ onComplete: () => { if (!dead) { gsap.ticker.remove(tick); ticking = false; cb.onDone && cb.onDone(); } } });
+  const t = ending();
   t.to(glowGold, { opacity: 1, scale: 1.25, duration: .35, ease: 'power2.out' }, 0)
    .to(glow, { opacity: 1, scale: 1.3, duration: .35, ease: 'power2.out', overwrite: true }, 0)
    .to(layer, { scale: 1.035, duration: .5, ease: 'power2.out' }, 0)
    .to([glowGold, glow], { opacity: .55, duration: .6, ease: 'power1.inOut' }, .4)
-   .addLabel('open', .95)
-   .call(() => { SFX.whoosh(); opened = true; cb.onOpen && cb.onOpen(); }, null, 'open')
+   .addLabel('open', .5);
+  lift(t);
+}
+
+const reveal = () => { if (opened) return; opened = true; SFX.whoosh(); cb.onOpen && cb.onOpen(); };
+/* the curtain goes up */
+function lift(t, quick = 1) {
+  const rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  t   .call(reveal, null, 'open')
    .to(hudEls, { opacity: 0, duration: .35, ease: 'power1.in' }, 'open')
-   .to(layer, { y: rm ? 0 : -H * .1, scale: rm ? 1 : 1.22, duration: 1.1, ease: 'power3.in' }, 'open')
-   .to(host, { clipPath: 'inset(0% 0% 100% 0%)', duration: 1.05, ease: 'expo.inOut' }, 'open+=.05');
+   .to(layer, { y: rm ? 0 : -H * .1, scale: rm ? 1 : 1.22, duration: .9 * quick, ease: 'power3.in' }, 'open')
+   .to(host, { clipPath: 'inset(0% 0% 100% 0%)', duration: .85 * quick, ease: 'expo.inOut' }, 'open+=.05');
+}
+
+/* whoever has seen enough: the curtain goes up from wherever the filling is */
+export function skipPreloader() {
+  if (dead || finishing || play) return;
+  finishing = true; holding = false; SFX.humStop(); master && master.kill();
+  if (tapEl) gsap.to(tapEl, { opacity: 0, duration: .15, overwrite: true });
+  lift(ending().addLabel('open', 0), .7); reveal();
 }
 
 
@@ -1278,7 +1293,9 @@ function flight(c) {
   }
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; drawFlying(c);
 }
-export function setJarSound(on) { if (on) SFX.init(); SFX.setMuted(!on); if (on) SFX.resume(); }
+/* a browser keeps a page silent, and says so in the console, until someone has touched it */
+const mayPlay = () => !navigator.userActivation || navigator.userActivation.hasBeenActive;
+export function setJarSound(on) { SFX.setMuted(!on); if (on && mayPlay()) { SFX.init(); SFX.resume(); } }
 /* the picture stays, nothing moves: the game is being slid off the screen */
 export function pauseJar(on) { if (!play || !ticking) return; gsap.ticker.remove(playTick); if (on) { play.pouring = null; play.pausedAt = Date.now(); } else { if (play.pausedAt && play.live) play.endAt += Date.now() - play.pausedAt; play.pausedAt = 0; gsap.ticker.add(playTick); } }
 export function jarRim() { return { x: W / 2, y: OY + RIM * S, w: (RW - LW) * S }; }
@@ -1334,15 +1351,17 @@ export function mountPreloader(hostEl, callbacks = {}) {
     host.style.clipPath = 'inset(0% 0% 0% 0%)';
 
     /* sound is on from the start. A browser only lets audio make noise after the first touch or key press,
-       so it is armed now and wakes on that first gesture */
+       so nothing is made until then, and it wakes on that first gesture */
     const quiet = play && play.box;                                 // the menu makes no sound of its own: only a tap on the jar does (setJarSound)
-    if (!quiet) try { SFX.init(); SFX.setMuted(false); if (!play) SFX.humStart(); } catch (e) { /* no audio */ }
+    const wake = () => { try { SFX.init(); SFX.setMuted(false); if (!play && !finishing) SFX.humStart(); } catch (e) { /* no audio */ } };
     /* browsers count a touch as a real tap only when the finger lifts, so listen for the events that count
        (lift, click, key press) and keep listening until the audio really is running */
     onGesture = () => {
+      if (!mayPlay()) return;                                         // Escape does not count as a touch
+      if (!SFX.on) wake();
       Promise.resolve(SFX.resume()).then(() => { if (SFX.running) GESTURES.forEach((n) => removeEventListener(n, onGesture, true)); });
     };
-    if (!quiet) { GESTURES.forEach((n) => addEventListener(n, onGesture, true)); SFX.resume(); }
+    if (!quiet) { GESTURES.forEach((n) => addEventListener(n, onGesture, true)); if (navigator.userActivation && mayPlay()) onGesture(); }
 
     ro = new ResizeObserver(() => { clearTimeout(resizeT); resizeT = setTimeout(sizeCheck, 120); });
     ro.observe(host);
@@ -1359,17 +1378,16 @@ export function mountPreloader(hostEl, callbacks = {}) {
     /* the first thing on screen is motion, not a picture: a coin is already falling at frame one, and the jar,
        its light and the counter ease in a moment later */
     prog.v = .03; spawn(); { const f = coins[0]; f.y = f.y0 = -OY / S - 14; f.vy = 1700; }
-    gsap.set([jarParts[0], jarParts[1], jarParts[2], jarParts[3]], { opacity: 0 });
-    stage.style.visibility = 'visible';
+    gsap.set([jarParts[1], jarParts[2], jarParts[3]], { opacity: 0 });
+    stage.style.visibility = 'visible'; host.classList.add('is-staged');      // the still jar has been standing here since the first paint (style.css): this one takes its place
     master = gsap.timeline(); fillTw = null;
     /* the front glass is meant to stay a little see-through (78%) so the coins read as inside the jar; fading it
        to a full 1 is what made them look as if they were behind it */
-    master.to([jarParts[0], jarParts[2], jarParts[3]], { opacity: 1, duration: .6, ease: 'power2.out' }, .25)
+    master.to([jarParts[2], jarParts[3]], { opacity: 1, duration: .6, ease: 'power2.out' }, .25)
           .to(jarParts[1], { opacity: .78, duration: .6, ease: 'power2.out' }, .25)
-          .fromTo(hudEls, { opacity: 0, y: -8 }, { opacity: 1, y: 0, duration: .6, ease: 'power2.out' }, .35)
           .fromTo(glow, { opacity: 0, scale: 1 }, { opacity: .3, duration: .8, ease: 'power2.out' }, .2)
           .fromTo(glow, { opacity: .3, scale: 1 }, { opacity: .5, scale: 1.06, duration: 1.6, yoyo: true, repeat: -1, ease: 'sine.inOut' }, 1.0)
-          .to(prog, { v: 1, duration: DURATION, ease: 'power1.inOut' }, .3);
+          .to(prog, { v: 1, duration: DURATION, ease: 'power1.inOut' }, .1);
     fillTw = master.getChildren(false, true, false).find((t) => t.targets && t.targets()[0] === prog) || null;
     if (tapEl) master.fromTo(tapEl, { opacity: 0, scale: .85 }, { opacity: 1, scale: 1, duration: .5, ease: 'power2.out' }, 1.0);
     if (!lowFx) master.to(cam, { scale: 1.1, duration: DURATION + 1.6, ease: 'power1.inOut' }, .2);   // slow push-in (skipped on phones: it re-rasters every layer)

@@ -1,6 +1,7 @@
 import usePlateRail from '../hooks/usePlateRail.js';
-import { responsive } from '../data/cloudinary.js';
 
+/* Beside each 1600-wide cover is the same picture at 900, which is what most screens need. */
+const small = (cover) => cover.replace(/\.webp$/, '-900.webp');
 const PLATE_SIZES = '(min-width: 75rem) 27vw, (min-width: 62rem) 33vw, (min-width: 48rem) 44vw, 74vw';
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -54,7 +55,9 @@ export default function PlateRail({ items, profile, reduced }) {
 
                                                 <img
                                                     className="beh__shot"
-                                                    {...responsive(item.cover, PLATE_SIZES)}
+                                                    src={small(item.cover)}
+                                                    srcSet={`${small(item.cover)} 900w, ${item.cover} 1600w`}
+                                                    sizes={PLATE_SIZES}
                                                     alt={again ? '' : item.alt}
                                                     width="1600"
                                                     height="1200"

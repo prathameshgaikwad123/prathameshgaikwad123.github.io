@@ -27,7 +27,7 @@ No keys or accounts needed. The visitor counter in the footer simply stays hidde
 | **Three.js** | Coin Arch, and only Coin Arch |
 | **Upstash Redis** | Two numbers in the footer |
 
-The heavy parts load only when they're needed: Three.js on Coin Arch, the loading screen on your first visit, the jar in the menu when you first open it. The loading screen plays once; after that the same jar stands in the menu beside the time and gets a coin each time the clock turns to a new minute while you're here (counted in your own tab, sent nowhere), and runs only while the menu is open.
+The heavy parts load only when they're needed: Three.js on Coin Arch, the loading screen on your first visit, the jar in the menu when you first open it. The loading screen's empty jar is in the page itself, so it is there at the first paint, and the build lists what the rest of it needs so that it is all asked for at once (`scripts/prerender.js`). It can be skipped (the button, Escape, or scrolling), and it is left out if it could not start within six seconds. It plays once; after that the same jar stands in the menu beside the time and gets a coin each time the clock turns to a new minute while you're here (counted in your own tab, sent nowhere), and runs only while the menu is open.
 
 ## House rules
 

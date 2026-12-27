@@ -21,6 +21,8 @@ export default defineConfig({
     plugins: [react()],
     build: {
         outDir: 'dist',
+        /* read, then removed, by scripts/prerender.js: it says which files the intro is made of */
+        manifest: true,
         emptyOutDir: true,
         /* Kept out of /assets, which is the site's own folder of images,
            icons and social cards and is served from public/ untouched. */
