@@ -4597,6 +4597,7 @@ html:has(> .coinjar-page) { overflow: hidden; scrollbar-gutter: auto; }     /* o
     .fuji-parts { grid-template-columns: 1.4fr 1fr; }
 }
 
+.fuji-sticker { display: contents; }
 .fuji-cake {
     position: relative;
     isolation: isolate;

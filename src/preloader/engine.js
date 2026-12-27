@@ -39,6 +39,7 @@ import turnUrl from './assets/turn.webp';
 const SW = 700, SH = 560;
 const CX = 350, RIM = 262;
 const DURATION = 2;                  // seconds the fill takes at its own pace (taps on a phone make it quicker)
+const LONGEST = 3800;                // ms by the clock, whatever the frame rate: nobody waits longer than this once it has begun
 const HC = 34;                       // coin draw height (stage px)
 const RISE = 7;
 const G = 2700, V0 = 380;            // gravity / initial speed (stage px)
@@ -488,7 +489,7 @@ function tapDrop(n) {
 }
 let master, finishing = false, ticking = false, cb = {}, loadCap = 0, loadStart = 0, dead = false, opened = false;
 const GESTURES = ['pointerup', 'touchend', 'click', 'keydown', 'mouseup'];
-let frameAvg = 16.7, slowRun = 0, ro, onResize, onSndClick, onGesture, resizeT, lastW = 0, lastH = 0;
+let frameAvg = 16.7, slowRun = 0, ro, onResize, onSndClick, onGesture, resizeT, longest, lastW = 0, lastH = 0;
 
 /* how much of the fill the page's real loading allows: fonts and the load event unlock it in steps,
    and a timeout guarantees it never waits on something that will not come */
@@ -563,10 +564,11 @@ function lift(t, quick = 1) {
    .to(host, { clipPath: 'inset(0% 0% 100% 0%)', duration: .85 * quick, ease: 'expo.inOut' }, 'open+=.05');
 }
 
-/* whoever has seen enough: the curtain goes up from wherever the filling is */
+/* whoever has seen enough: the curtain goes up from wherever the filling is.
+   A device too slow to keep up is let through the same way, after LONGEST. */
 export function skipPreloader() {
   if (dead || finishing || play) return;
-  finishing = true; holding = false; SFX.humStop(); master && master.kill();
+  finishing = true; holding = false; clearTimeout(longest); SFX.humStop(); master && master.kill();
   if (tapEl) gsap.to(tapEl, { opacity: 0, duration: .15, overwrite: true });
   lift(ending().addLabel('open', 0), .7); reveal();
 }
@@ -1389,6 +1391,7 @@ export function mountPreloader(hostEl, callbacks = {}) {
           .fromTo(glow, { opacity: .3, scale: 1 }, { opacity: .5, scale: 1.06, duration: 1.6, yoyo: true, repeat: -1, ease: 'sine.inOut' }, 1.0)
           .to(prog, { v: 1, duration: DURATION, ease: 'power1.inOut' }, .1);
     fillTw = master.getChildren(false, true, false).find((t) => t.targets && t.targets()[0] === prog) || null;
+    longest = setTimeout(skipPreloader, LONGEST);
     if (tapEl) master.fromTo(tapEl, { opacity: 0, scale: .85 }, { opacity: 1, scale: 1, duration: .5, ease: 'power2.out' }, 1.0);
     if (!lowFx) master.to(cam, { scale: 1.1, duration: DURATION + 1.6, ease: 'power1.inOut' }, .2);   // slow push-in (skipped on phones: it re-rasters every layer)
     return true;
@@ -1400,7 +1403,7 @@ export function destroyPreloader() {
   try { master && master.kill(); gsap.killTweensOf([layer, glow, glowGold, host, hudEls, cam, prog]); } catch (e) { /* ok */ }
   if (ticking) { gsap.ticker.remove(tick); gsap.ticker.remove(playTick); ticking = false; }
   play = null;
-  ro && ro.disconnect(); clearTimeout(resizeT);
+  ro && ro.disconnect(); clearTimeout(resizeT); clearTimeout(longest);
   GESTURES.forEach((n) => removeEventListener(n, onGesture, true));
   if (tapEl) { host.removeEventListener('pointerdown', onTapDown); host.removeEventListener('pointerup', onTapUp); host.removeEventListener('pointercancel', onTapUp); host.removeEventListener('pointerleave', onTapUp); tapEl.remove(); tapEl = null; }
   SFX.dispose();

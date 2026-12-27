@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useEnhanced } from '../hooks/dom.js';
 import { useLang, useT } from '../i18n.js';
-import { MOVING, REPLIES, BAKERY, HOLIDAYS, EMOJI, moving, still, emoji } from '../data/fujiline.js';
+import { MOVING, REPLIES, BAKERY, HOLIDAYS, EMOJI, moving, movingAvif, still, emoji } from '../data/fujiline.js';
 
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -16,7 +16,12 @@ function useStickerName() {
 /* An animated picture cannot be paused, so the still of it is shown instead. */
 function Sticker({ item, on, ...rest }) {
     const t = useT();
-    return <img src={on ? moving(item.file) : still(item.file)} alt={t(item.alt)} width="440" height="371" decoding="async" {...rest} />;
+    return (
+        <picture className="fuji-sticker">
+            {on ? <source type="image/avif" srcSet={movingAvif(item.file)} /> : null}
+            <img src={on ? moving(item.file) : still(item.file)} alt={t(item.alt)} width="440" height="371" decoding="async" {...rest} />
+        </picture>
+    );
 }
 
 /* ---------- Eight at a time, moving ---------- */
