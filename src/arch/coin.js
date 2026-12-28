@@ -59,14 +59,20 @@ const RIDGES = `
   uniform sampler2D ridges; varying vec3 o; varying vec2 up; varying float ro;
   const float STEP=6.2831853/90.;
   float tile(float a){ float x=asin(clamp(cos(a)*up.x+sin(a)*up.y,-1.,1.))/STEP+10.; return 19.-abs(mod(x,38.)-19.); }
+  // ridge number j, at p of the way across it
+  vec3 ridge(float x,float j,float p,vec2 gx,vec2 gy){
+    float mid=(j+.5)*STEP-ro; if(cos(mid)*up.y<sin(mid)*up.x) p=1.-p;
+    float t=tile(mid), i=floor(t); p=clamp(p,.015,.985);
+    return mix(textureGrad(ridges,vec2(x,(i+p)/20.),gx,gy).rgb,textureGrad(ridges,vec2(x,(i+1.+p)/20.),gx,gy).rgb,smoothstep(.36,.64,t-i));
+  }
   vec3 rim(vec2 u){
-    float a=atan(o.y,o.x), cell=(a+ro)/STEP, p=fract(cell), mid=(floor(cell)+.5)*STEP-ro;
+    float a=atan(o.y,o.x), cell=(a+ro)/STEP, p=fract(cell), j=floor(cell);
     float r2=dot(o.xy,o.xy)*STEP*20.;
     vec2 gx=vec2(dFdx(u.x),(o.x*dFdx(o.y)-o.y*dFdx(o.x))/r2), gy=vec2(dFdy(u.x),(o.x*dFdy(o.y)-o.y*dFdy(o.x))/r2);
     if(u.x>.8) return mix(textureGrad(ridges,vec2(u.x,tile(a)/20.),gx,gy).rgb,vec3(.95,.77,.36),.5);      // the plain bevel beside them
-    if(cos(mid)*up.y<sin(mid)*up.x) p=1.-p;
-    float t=tile(mid), i=floor(t);
-    return mix(textureGrad(ridges,vec2(u.x,(i+p)/20.),gx,gy).rgb,textureGrad(ridges,vec2(u.x,(i+1.+p)/20.),gx,gy).rgb,smoothstep(.3,.7,t-i));
+    vec3 c=ridge(u.x,j,p,gx,gy);
+    float side=p<.5?-1.:1., near=min(p,1.-p)/max(20.*length(vec2(gx.y,gy.y)),1e-5);       // px to the next ridge: the joint is shared
+    return near<1.?mix(c,ridge(u.x,j+side,p<.5?1.:0.,gx,gy),.5-.5*near):c;
   }`;
 
 /* Letters struck into the face: the slope of their walls in red and green, their
@@ -83,22 +89,24 @@ const STRUCK = `
   }`;
 
 /* Puts the coins into a scene. Resolves to null if it was taken away while the artwork loaded.
-   fine: drawn to be seen close to. struck: PG on both faces, for a fine coin. */
-export async function makeCoins(renderer, scene, gone = () => false, { fine = false, struck = false } = {}) {
+   fine: drawn to be seen close to. struck: PG on both faces, for a fine coin.
+   light: the way across the screen a fine rim's light runs. shade: whether there is a wall for shadows.
+   panel: whether a flat panel stands among the coins, to pass before and behind (setPanel) */
+export async function makeCoins(renderer, scene, gone = () => false, { fine = false, struck = false, light = [0, 1], shade = true, panel = false } = {}) {
   const texture = async (src) => { const i = new Image(); i.src = src; await i.decode(); const t = new T.Texture(i); t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; return t; };
   const [faceTex, edgeTex, struckTex] = await Promise.all([texture(fine ? largeUrl : faceUrl), texture(fine ? ridgesUrl : edgeUrl), struck && texture(struckUrl)]);
   if (gone()) return null;
   const coins = new T.InstancedMesh(coinGeometry(fine), new T.ShaderMaterial({
     defines: { ...(fine && { FINE: 1 }), ...(struck && { STRUCK: 1 }) },
-    uniforms: fine ? { face: { value: faceTex }, ridges: { value: edgeTex }, relief: { value: struckTex || null } } : { face: { value: faceTex }, edge: { value: edgeTex } },
+    uniforms: fine ? { face: { value: faceTex }, ridges: { value: edgeTex }, relief: { value: struckTex || null }, axis: { value: new T.Vector2(...light) } } : { face: { value: faceTex }, edge: { value: edgeTex } },
     vertexShader: `attribute float front; attribute float side; varying vec2 u; varying vec3 n; varying vec3 w; varying float e;
       #ifdef FINE
-      attribute float roll; varying vec3 o; varying vec2 up; varying float ro; varying vec3 tx; varying vec3 ty;
+      attribute float roll; uniform vec2 axis; varying vec3 o; varying vec2 up; varying float ro; varying vec3 tx; varying vec3 ty;
       #endif
       void main(){ u=uv; e=side; mat3 m=mat3(instanceMatrix); n=normalize(m*normal); vec4 q=instanceMatrix*vec4(position,1.); w=normalize(m*vec3(position.xy,0.)+vec3(0.,0.,1e-3))*length(position.xy);
         gl_Position=projectionMatrix*viewMatrix*q; gl_Position.z-=front*.01*gl_Position.w;
         #ifdef FINE
-        o=position; ro=roll; tx=normalize(m[0]); ty=normalize(m[1]); up=vec2(tx.y,ty.y);
+        o=position; ro=roll; tx=normalize(m[0]); ty=normalize(m[1]); up=vec2(dot(tx.xy,axis),dot(ty.xy,axis));
         #endif
       }`,
     fragmentShader: `uniform sampler2D face,edge; varying vec2 u; varying vec3 n; varying vec3 w; varying float e;
@@ -135,16 +143,32 @@ export async function makeCoins(renderer, scene, gone = () => false, { fine = fa
   const shadowGeo = new T.InstancedBufferGeometry();
   shadowGeo.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
   shadowGeo.setIndex([0, 1, 2, 0, 2, 3]); shadowGeo.setAttribute('a', sA); shadowGeo.setAttribute('b', sB);
-  const shadows = new T.Mesh(shadowGeo, new T.ShaderMaterial({
-    transparent: true, depthWrite: false,
+  const shadowStuff = (onPanel) => new T.ShaderMaterial({
+    transparent: true, depthWrite: false, defines: onPanel ? { PANEL: 1 } : {}, uniforms: onPanel ? { box: { value: box }, at: { value: 0 } } : {},
     vertexShader: `attribute vec4 a; attribute vec3 b; varying vec2 p; varying vec4 s;
+      #ifdef PANEL
+      uniform float at; varying vec2 on;
+      #endif
       void main(){ vec2 e=a.zw+b.y; p=position.xy*e; s=vec4(a.zw,b.yz);
         float c=cos(b.x),n=sin(b.x); vec2 q=vec2(c*p.x-n*p.y,n*p.x+c*p.y)+a.xy;
-        gl_Position=projectionMatrix*viewMatrix*vec4(q,0.,1.); }`,
+        #ifdef PANEL
+        on=q; gl_Position=projectionMatrix*viewMatrix*vec4(q,at,1.);
+        #else
+        gl_Position=projectionMatrix*viewMatrix*vec4(q,0.,1.);
+        #endif
+      }`,
     fragmentShader: `varying vec2 p; varying vec4 s;
-      void main(){ vec2 o=s.xy+s.z; float q=length(p/o), m=min(s.x,s.y); float v=1.-smoothstep(max(0.,(m-s.z)/(m+s.z)),1.,q);
+      #ifdef PANEL
+      uniform vec4 box; varying vec2 on;
+      #endif
+      void main(){
+        #ifdef PANEL
+        if(abs(on.x-box.x)>box.z||abs(on.y-box.y)>box.w) discard;
+        #endif
+        vec2 o=s.xy+s.z; float q=length(p/o), m=min(s.x,s.y); float v=1.-smoothstep(max(0.,(m-s.z)/(m+s.z)),1.,q);
         gl_FragColor=vec4(.24,0.,.045,v*s.w); }`,
-  }));
+  });
+  const box = new T.Vector4(), shadows = new T.Mesh(shadowGeo, shadowStuff(false)); shadows.visible = shade;
   shadows.frustumCulled = false; shadows.renderOrder = -1; scene.add(shadows);
 
   /* ---------- Glints ----------
@@ -168,15 +192,29 @@ export async function makeCoins(renderer, scene, gone = () => false, { fine = fa
   glints.frustumCulled = false; glints.renderOrder = 1; scene.add(glints);
   const SUN = new T.Vector3(-.34, .5, 1).normalize();
 
+  /* ---------- The panel ----------
+     The page draws it, words and all, under the coins. Here it is only its place in
+     depth: nothing is painted, but a coin behind it is hidden, a coin in front throws
+     a shadow on it, and one on its way through is cut exactly where it goes in. */
+  let screen = null, onPanel = null, pA, pB;
+  if (panel) {
+    screen = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ colorWrite: false })); screen.renderOrder = -2; scene.add(screen);
+    pA = new T.InstancedBufferAttribute(new Float32Array(MAX * 4), 4); pB = new T.InstancedBufferAttribute(new Float32Array(MAX * 3), 3);
+    const geo = new T.InstancedBufferGeometry(); geo.setAttribute('position', shadowGeo.getAttribute('position')); geo.setIndex(shadowGeo.getIndex()); geo.setAttribute('a', pA); geo.setAttribute('b', pB);
+    onPanel = new T.Mesh(geo, shadowStuff(true)); onPanel.frustumCulled = false; onPanel.renderOrder = -1; scene.add(onPanel);
+  }
+
   /* ---------- One coin put in its place ---------- */
   const X = new T.Vector3(1, 0, 0), Y = new T.Vector3(0, 1, 0), Zv = new T.Vector3(0, 0, 1), M = new T.Matrix4(), P = new T.Vector3(), SC = new T.Vector3(), ex = new T.Vector3(), ey = new T.Vector3(), ez = new T.Vector3();
   const LX = .03, LY = -.32;         // where the light throws a shadow, per px of height
   return {
-    set count(n) { coins.count = shadowGeo.instanceCount = glintGeo.instanceCount = n; },
-    /* k: { i, x, y, z, q, layer, glint, roll }, D: its diameter, dt: seconds since the last frame,
+    set count(n) { coins.count = shadowGeo.instanceCount = glintGeo.instanceCount = n; if (panel) onPanel.geometry.instanceCount = n; },
+    /* its middle, its size, and how far it stands from the wall */
+    setPanel(x, y, w, h, z) { screen.position.set(x, y, z); screen.scale.set(w, h, 1); box.set(x, y, w / 2, h / 2); onPanel.material.uniforms.at.value = z + .5; },
+    /* k: { i, x, y, z, q, layer, glint, roll, grow, dull }, D: its diameter, dt: seconds since the last frame,
        B: the size of coin its glint is made for, so a huge coin has a small star */
     place(k, D, dt, B = D) {
-      const r = D / 2;
+      const r = D / 2 * k.grow;
       front.array[k.i] = k.layer; roll.array[k.i] = k.roll; P.set(k.x, k.y, k.z); SC.setScalar(r); M.compose(P, k.q, SC); coins.setMatrixAt(k.i, M);
 
       ex.copy(X).applyQuaternion(k.q); ey.copy(Y).applyQuaternion(k.q); ez.copy(Zv).applyQuaternion(k.q);
@@ -185,15 +223,19 @@ export async function makeCoins(renderer, scene, gone = () => false, { fine = fa
       const hit = clamp((.6 * hl + .8 * hz - .972) / .026, 0, 1), want = hit * hit * (3 - 2 * hit);
       k.glint += (want - k.glint) * (1 - Math.exp(-dt * 16));                // eased, so a fast spin shimmers rather than strobes
       P.copy(ex).multiplyScalar(hx / hl * .955).addScaledVector(ey, hy / hl * .955).addScaledVector(ez, d * HALF).multiplyScalar(r);
-      gA.setXYZW(k.i, k.x + P.x, k.y + P.y, k.z + P.z, Math.min(r, B * .73) * (.42 + .4 * k.glint)); gB.setXY(k.i, k.glint, k.layer);
+      gA.setXYZW(k.i, k.x + P.x, k.y + P.y, k.z + P.z, Math.min(r, B * .73) * (.42 + .4 * k.glint)); gB.setXY(k.i, k.dull ? 0 : k.glint, k.layer);
       let a = 0, b = 0, c = 0;
       for (const [v, m] of [[ex, r], [ey, r], [ez, r * HALF]]) { const px = (v.x + v.z * LX) * m, py = (v.y + v.z * LY) * m; a += px * px; b += px * py; c += py * py; }
       const t = (a + c) / 2, g = Math.sqrt(Math.max(0, (a - c) * (a - c) / 4 + b * b)), e1 = Math.sqrt(t + g), e2 = Math.sqrt(Math.max(1, t - g));
-      const soft = r * .1 + k.z * .25, o = k.i;
-      sA.setXYZW(o, k.x + k.z * LX, k.y + k.z * LY, e1, e2);
-      sB.setXYZ(o, .5 * Math.atan2(2 * b, a - c), soft, .34 * clamp(1.3 - k.z / D * .32, .4, 1) * clamp(.45 + e2 / soft * .55, 0, 1));
+      const cast = (A, B, high, much) => {       // on whatever is that far behind it
+        const soft = r * .1 + high * .25, o = k.i;
+        A.setXYZW(o, k.x + high * LX, k.y + high * LY, e1, e2);
+        B.setXYZ(o, .5 * Math.atan2(2 * b, a - c), soft, .34 * clamp(1.3 - high / D * .32, .4, 1) * clamp(.45 + e2 / soft * .55, 0, 1) * much);
+      };
+      cast(sA, sB, k.z, k.grow);
+      if (panel) { const high = k.z - screen.position.z; cast(pA, pB, Math.max(0, high), clamp((high / r - .15) / .7, 0, 1)); }
     },
     /* once every coin is placed */
-    placed() { coins.instanceMatrix.needsUpdate = front.needsUpdate = roll.needsUpdate = gA.needsUpdate = gB.needsUpdate = sA.needsUpdate = sB.needsUpdate = true; },
+    placed() { coins.instanceMatrix.needsUpdate = front.needsUpdate = roll.needsUpdate = gA.needsUpdate = gB.needsUpdate = sA.needsUpdate = sB.needsUpdate = true; if (panel) pA.needsUpdate = pB.needsUpdate = true; },
   };
 }

@@ -126,18 +126,21 @@ function layout() {
   S = portrait ? Math.min(0.17 * W / 190, 0.15 * H / 150) : 0.095 * H / 150;       // a small jar in a big black space
   if (play) S = jarScale(W, H);                                     // Pour and Clock: the size Gravity Jar has
   if (play && play.box === true) S = Math.max(Math.min(.2 * H, .19 * W), 36) / 166;                 // small in a black space, as it is in the preloader
+  const frame = play && cb.frame ? cb.frame(W, H) : null;             // a card says for itself how large its jar is and where it stands
+  if (frame) S = frame.scale;
   OX = W / 2 - CX * S;
   /* the coin and effect canvases only cover a strip around the jar, not the whole screen, and their
      resolution is capped by total pixels — a big monitor must not mean a big per-frame clear */
   CW = Math.round(play && play.box ? Math.min(W, play.box === 'page' ? 1700 * S : W) : Math.min(W, (play ? 1000 : SW) * S)); CX0 = Math.round((W - CW) / 2);
   DPR = Math.max(1, Math.min(devicePixelRatio || 1, DPRCAP, Math.sqrt((lite ? 1.2e6 : 1.7e6) * (play ? 1.7 : 1) / (CW * H))));
-  if (play && play.box) { const d = devicePixelRatio || 1; DPR = play.box === 'page' ? Math.min(Math.max(d, 1.5), play.lean ? 1.4 : 2, Math.sqrt(2.8e6 / (CW * H))) : Math.min(d < 2 ? d * 2 : d, 3); }      // small and close: drawn at twice what the screen has, so it is sharp on any of them
+  if (play && play.box) { const d = devicePixelRatio || 1; DPR = play.box === 'page' || frame ? Math.min(Math.max(d, 1.5), play.lean ? 1.4 : 2, Math.sqrt(2.8e6 / (CW * H))) : Math.min(d < 2 ? d * 2 : d, 3); }      // small and close: drawn at twice what the screen has, so it is sharp on any of them
   if (play && play.box) { fx = ctx; cvfx.style.display = 'none'; }                    // one picture instead of two on top of each other: half the pixels to move
   for (const c of play && play.box ? [cv] : [cv, cvfx]) { c.width = Math.round(CW * DPR); c.height = Math.round(H * DPR); c.style.left = CX0 + 'px'; c.style.width = CW + 'px'; c.style.height = H + 'px'; }
   OY = (portrait ? H * 0.72 : H * 0.6) - 335 * S;                                  // lower on a phone, so the coins have a long way to fall
   const foot = jarFoot(W, H);
   if (play) OY = foot - FLOORY * S;
   if (play && play.box) OY = (play.box === 'page' ? foot : H * (W < 230 ? .67 : W < 260 ? .76 : H > 300 ? .81 : .85)) - FLOORY * S;                                 // in the menu's box the jar stands low, so its coin has a long way to fall
+  if (frame) OY = frame.foot - FLOORY * S;
   fine = play && play.box ? Math.max(1, .5 / S) : 1;
   for (const el of jarParts) Object.assign(el.style, { left: OX + 'px', top: OY + 'px', width: SW * S + 'px', height: SH * S + 'px' });
   Object.assign(rimGlowEl.style, { left: OX + (CX - 98) * S + 'px', top: OY + (RIM - 20) * S + 'px', width: 196 * S + 'px', height: 44 * S + 'px' });
