@@ -48,12 +48,12 @@ export default function mount(page, signal) {
 
   /* ---------- The ribbon ---------- */
   function pose(c, now) {
-    if (calm.matches) return { time: 3, heat: 0, head: 1, px: 0, py: 0, roll: 0, rock: .05, glint: 1, dial: c.dial, pluck: c.pluck, shake: 0 };
+    if (calm.matches) return { time: 3, heat: 0, head: 1, px: 0, py: 0, roll: 0, rock: .05, glint: 1, dial: c.dial, pluck: c.pluck, shake: 0, code: c.code };
     let t = Math.min(1, Math.max(0, (now - c.from) / (c.coin ? ROLL : RUN))), head = c.seen ? (c.coin ? .12 + .88 * ease(t) : .04 + .96 * ease(t)) : .04;
     if (c.coin && now < c.from && c.back) { t = 1 - mild(Math.min(1, (now - c.back) / BACK)); head = .12 + .88 * t; }
     if (c.cell.id === 'coin-arch') { const way = (c.spin % 2 + 2) % 2, k = way < 1 ? way : 2 - way; t = 1; head = c.seen ? .10 + .90 * mild(Math.min(1, Math.max(0, k * 1.16 - .08))) : .1; }      // over the arch and back, for as long as it is looked at
     const swing = c.time * .8;                                                                              // it rocks where it stands, and flashes once each time over
-    return { time: c.time, heat: c.heat, head, px: c.px, py: c.py, roll: head * 26, rock: .13 * Math.sin(swing) * t, glint: Math.cos(swing) > 0 ? Math.exp(-(((Math.sin(swing) - .5) / .34) ** 2)) * (.35 + .65 * t) : 0, dial: c.dial, pluck: c.pluck, shake: now / 1000 };
+    return { time: c.time, heat: c.heat, head, px: c.px, py: c.py, roll: head * 26, rock: .13 * Math.sin(swing) * t, glint: Math.cos(swing) > 0 ? Math.exp(-(((Math.sin(swing) - .5) / .34) ** 2)) * (.35 + .65 * t) : 0, dial: c.dial, pluck: c.pluck, shake: now / 1000, code: c.code };
   }
   function paint(c, now) {
     const s = pose(c, now), sharp = Math.min(devicePixelRatio || 1, 2);
@@ -88,13 +88,13 @@ export default function mount(page, signal) {
     slow += (gap - slow) * .06; if (slow > 23 && most > 2) { most -= 1; slow = 17; } else if (slow < 17.5 && most < 12) most += .02;
     const dt = gap / 1000, k = 1 - Math.exp(-dt * 5), shown = open ? [open] : cards.filter((c) => c.near);
     for (const c of shown) { c.heat += ((c.over ? 1 : 0) - c.heat) * k; c.px += (c.tx - c.px) * k; c.py += (c.ty - c.py) * k; c.time += dt * (1 + 2.2 * c.heat); if (c.seen) c.spin += dt / 3.1; if (c.pluck) for (let i = 0; i < 26; i++) c.pluck[i] *= Math.exp(-dt * 1.8); }
-    turning(shown, dt, now);
+    turning(shown, dt, now); spell(dt); if (!open) roll(now, dt);
     listen(shown, now, dt);
     const first = shown.filter((c) => c.over || !c.live || now - c.from < ROLL + 200), rest = shown.filter((c) => !first.includes(c)), n = Math.max(1, Math.floor(most) - first.length);
     first.forEach((c) => paint(c, now)); for (let i = 0; i < Math.min(n, rest.length); i++) paint(rest[next++ % rest.length], now);
     letters(now);
   }
-  const all = () => cards.forEach((c) => { if (ribbon) paint(c, 0); });
+  const all = () => { cards.forEach((c) => { if (ribbon) paint(c, 0); }); roll(0, 1); };
   const start = () => { cancelAnimationFrame(raf); if (calm.matches) { cards.forEach((c) => { c.seen = true; c.el.classList.add('is-in'); }); all(); } else { then = performance.now(); raf = requestAnimationFrame(frame); } };
   on(calm, 'change', start); on(window, 'resize', () => { if (calm.matches) all(); });
   import('./ribbon.js').then((m) => m.makeRibbon()).then((r) => { if (signal.aborted) return r.destroy(); ribbon = r; cards.forEach((c) => { if (c.seen) c.from = performance.now(); }); return start(); })
@@ -109,13 +109,77 @@ export default function mount(page, signal) {
 
   /* ---------- Play: the ridges are strings ---------- */
   play.pluck = new Float32Array(26); let last = -1;
-  const strike = (n, v) => { play.pluck[n] = 1; SFX.pluck(NOTES[n], v, n / 13 - 1); if (calm.matches && ribbon) { paint(play, 0); play.pluck[n] = 0; } };
+  const strike = (n, v) => { play.pluck[n] = 1; SFX.pluck(NOTES[n], v, n / 13 - 1); note(n); if (calm.matches && ribbon) { paint(play, 0); play.pluck[n] = 0; } };
   const strum = (e) => {
     if (!ribbon) return; const b = play.art[0].el.getBoundingClientRect(), n = ribbon.ridge('sweep', pose(play, performance.now()), play.art[0].crop, b.width, b.height, (e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height);
     if (n >= 0 && n !== last) { if (last < 0) strike(n, .6); else { const way = Math.sign(n - last), many = Math.min(6, Math.abs(n - last)); for (let i = many - 1; i >= 0; i--) strike(n - way * i, .35 + .1 * many); } }
     last = n;
   };
   on(play.el, 'pointermove', strum); on(play.slot, 'pointermove', (e) => { if (!play.el.contains(e.target)) strum(e); }); on(play.el, 'pointerdown', (e) => { last = -1; strum(e); }); on(play.el, 'pointerleave', () => { last = -1; });
+
+  /* A tune, kept as two letters a note: which ridge, and how long since the last in steps of 60 ms. It is short enough to be an address */
+  const [recBtn, hearBtn, sendBtn] = ['rec', 'hear', 'send'].map((k) => page.querySelector(`[data-${k}]`)), asked0 = new URLSearchParams(location.search);
+  let tune = /^([a-z][0-9a-z]){1,64}$/.test(asked0.get('tune') || '') ? asked0.get('tune') : '', taping = false, lastNote = 0, playing = [];
+  const share = async (btn, url, was) => { try { if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ url }); else { await navigator.clipboard.writeText(url); btn.textContent = 'Copied'; } } catch (e) { if (e.name !== 'AbortError') btn.textContent = 'Not copied'; } setTimeout(() => { btn.textContent = was; }, 1600); };
+  const link = (key, value, id) => `${location.origin}${location.pathname}?${key}=${encodeURIComponent(value)}#${id}`;
+  const quiet = () => { playing.forEach(clearTimeout); playing = []; };
+  const tuned = () => { recBtn.textContent = taping ? 'Stop' : tune ? 'Record again' : 'Record'; hearBtn.hidden = sendBtn.hidden = taping || !tune; };
+  function note(n) { if (!taping) return; const now = performance.now(), gap = lastNote ? Math.min(35, Math.round((now - lastNote) / 60)) : 0; lastNote = now; tune += String.fromCharCode(97 + n) + gap.toString(36); if (tune.length >= 128) { taping = false; tuned(); } }
+  on(recBtn, 'click', () => { quiet(); taping = !taping; if (taping) { tune = ''; lastNote = 0; } tuned(); });
+  on(hearBtn, 'click', () => { quiet(); let at = 60; for (let i = 0; i < tune.length; i += 2) { const n = tune.charCodeAt(i) - 97; at += parseInt(tune[i + 1], 36) * 60; playing.push(setTimeout(() => strike(n, .6), at)); } });
+  on(sendBtn, 'click', () => share(sendBtn, link('tune', tune, 'play'), 'Copy link'));
+  tuned();
+
+  /* ---------- Your name ----------
+     Two ridges a letter, each one of six widths, between a plain ridge at either end; a short name is said again until they are used up. */
+  const who = page.querySelector('[data-who]'), named = of.get(who.closest('.card')), WIDTHS = [.28, .55, 1, 1.8, 3, 4.6]; named.pluck = new Float32Array(26);
+  const letterOf = (ch) => { const n = ch.toUpperCase().charCodeAt(0) - 65; return n >= 0 && n < 26 ? n : ch.codePointAt(0) % 30; };
+  const lettersIn = () => { const l = [...who.value.normalize('NFC')].filter((ch) => ch.trim()); return l.length ? l.slice(0, 12) : [' ']; };
+  function widths() { const l = lettersIn(), w = [1]; for (let i = 0; i < 12; i++) { const n = letterOf(l[i % l.length]); w.push(WIDTHS[Math.floor(n / 6)] , WIDTHS[n % 6]); } w.push(1); const all = w.reduce((a, b) => a + b, 0); let at = 0; return Float32Array.from([0, ...w.map((v) => (at += v / all))]); }
+  let goal = widths(); named.code = Float32Array.from(goal);
+  function spell(dt) { const k = 1 - Math.exp(-dt * 9); for (let i = 0; i < 27; i++) named.code[i] += (goal[i] - named.code[i]) * k; }
+  const say1 = (i, ch) => { for (let j = i % 12; j < 12; j += lettersIn().length) { named.pluck[1 + j * 2] = 1; named.pluck[2 + j * 2] = 1; } SFX.pluck(NOTES[6 + letterOf(ch) % 15], .6, i / 8 - .6); };
+  function rename(sound) { who.setAttribute('value', who.value); goal = widths(); if (calm.matches) { named.code = Float32Array.from(goal); if (ribbon) paint(named, 0); } const l = lettersIn(); if (sound && who.value) say1(l.length - 1, l[l.length - 1]); }
+  on(who, 'input', () => rename(true));
+  on(page.querySelector('[data-hear-name]'), 'click', () => { quiet(); lettersIn().forEach((ch, i) => playing.push(setTimeout(() => say1(i, ch), 60 + i * 190))); });
+  on(page.querySelector('[data-send-name]'), 'click', (e) => share(e.currentTarget, link('name', who.value.trim(), 'your-name'), 'Copy link'));
+  if (asked0.get('name')) { who.value = [...asked0.get('name')].slice(0, 12).join(''); rename(false); named.code = Float32Array.from(goal); }
+
+  /* ---------- One roll ----------
+     The same ribbon runs the length of the page, behind the cards, and is seen between them. The coin keeps
+     level with the reader: going down it pays the ribbon out, going back up it takes it in. */
+  const long = page.querySelector('[data-long]'), pen = long.getContext('2d'); let way = [], reach = 0, coinAt = 0, drawnAt = -1;
+  const SCREEN = 900;                                     // px of ribbon that count as one length of light
+  function survey() {
+    const top = scrollY, W = innerWidth, pts = [], rows = []; way = [];
+    cards.forEach((c) => { const b = c.slot.getBoundingClientRect(), y = b.top + top, last = rows[rows.length - 1]; if (last && Math.abs(last[0] - y) < 40) last[1] = Math.max(last[1], b.bottom + top); else rows.push([y, b.bottom + top]); });
+    const head = rows[0][0], foot = page.querySelector('.end').getBoundingClientRect(), one = W < 640;
+    if (one) pts.push([W * 1.12, head * .34], [W * .90, head * .46], [W * .84, head * .70], [W * .78, head * .95]); else pts.push([W * 1.06, -head * .10], [W * .70, head * .16], [W * .60, head * .52], [W * .66, head * .86]);
+    rows.forEach(([a, b], i) => { const x = W * (i % 2 ? (one ? .80 : .875) : (one ? .56 : .27)), next = rows[i + 1]; pts.push([W * (i % 2 ? .62 : .5), (a + b) / 2]); if (next) pts.push([x, (b + next[0]) / 2]); });
+    const fy = foot.top + top; pts.push([W * (one ? .70 : .60), fy + foot.height * .10], [W * (one ? .52 : .47), fy + foot.height * .36], [W * (one ? .62 : .58), fy + foot.height * .60]);
+    const curve = (t) => { const n = pts.length - 1, q = Math.min(n - 1e-6, t * n), i = Math.floor(q), f = q - i, g = (k) => pts[Math.max(0, Math.min(n, k))], a = g(i - 1), b = g(i), c = g(i + 1), d = g(i + 2); return [0, 1].map((j) => .5 * (2 * b[j] + (c[j] - a[j]) * f + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * f * f + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * f * f * f)); };
+    let was = null, len = 0, kept = -99; for (let i = 0; i <= 4000; i++) { const p = curve(i / 4000); if (was) len += Math.hypot(p[0] - was[0], p[1] - was[1]); was = p; if (len - kept >= 22) { kept = len; way.push([p[0], p[1], len]); } }
+    reach = way.length - 1; coinAt = Math.min(coinAt, reach); drawnAt = -1;
+  }
+  const level = () => {                                   // how far along the coin should be, for where the page is
+    const most0 = Math.max(1, document.documentElement.scrollHeight - innerHeight), t = Math.min(1, scrollY / most0), y = scrollY + innerHeight * .46 + t * (way[reach][1] - most0 - innerHeight * .46);
+    if (t > .995) return reach; let a = 0, b = reach; while (a < b) { const m = (a + b) >> 1; if (way[m][1] < y) a = m + 1; else b = m; } return a;
+  };
+  function roll(now, dt) {
+    if (!ribbon || !way.length) return; const to = level(); coinAt += (to - coinAt) * (calm.matches ? 1 : 1 - Math.exp(-dt * 4.2));
+    const W = innerWidth, H = long.clientHeight, by = Math.min(devicePixelRatio || 1, 2, 2200 / W), w = Math.round(W * by), h = Math.round(H * by), end = Math.max(6, Math.floor(coinAt));
+    if (long.width !== w || long.height !== h) { long.width = w; long.height = h; }
+    let i0 = end; while (i0 > 0 && way[i0][1] > scrollY - 260) i0 -= 1; i0 = Math.min(i0, end - 6);
+    let i1 = end; while (i1 > i0 + 6 && way[i1][1] > scrollY + H + 420) i1 -= 1;
+    const unit = Math.max(12, Math.min(23, W * .0155)), far = ribbon.far(unit, H), step0 = Math.max(1, Math.floor((i1 - i0) / 70)), path = [];
+    for (let i = i0; i < i1; i += step0) path.push([way[i][0] / W, (way[i][1] - scrollY) / H, far, .80]);
+    const f = i1 === end ? coinAt - end : 0, a = way[i1], b = way[Math.min(reach, i1 + 1)], tip = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; path.push([tip[0] / W, (tip[1] - scrollY) / H, far, .80]);
+    const from = way[i0][2] / SCREEN, upTo = tip[2] / SCREEN, swing = now / 1250;
+    ribbon.draw(pen, 'page', { path, from, long: upTo - from, head: i1 === end ? upTo : way[end][2] / SCREEN, time: calm.matches ? 3 : now / 1000, heat: 0, px: 0, py: 0, dial: 0, roll: tip[2] / (unit * 2.6), rock: calm.matches ? 0 : .09 * Math.sin(swing), glint: calm.matches ? .8 : Math.cos(swing) > 0 ? Math.exp(-(((Math.sin(swing) - .5) / .34) ** 2)) : 0 });
+  }
+  const plot = new ResizeObserver(() => { survey(); if (calm.matches) roll(0, 1); }); plot.observe(page.querySelector('main'));
+  on(window, 'scroll', () => { if (calm.matches && !open) roll(0, 1); }, { passive: true });
+  on(page.querySelector('[data-rewind]'), 'click', () => window.scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }));
 
   /* ---------- Small change: the coin is a dial ---------- */
   const dial = page.querySelector('[data-dial]'), change = of.get(dial.closest('.card')), amount = page.querySelector('[data-amount]'); let set0 = 35, held = 0;
@@ -153,13 +217,13 @@ export default function mount(page, signal) {
      The card itself is moved into the dialog, so it is never two things at once, and grows from where it was. */
   const show = page.querySelector('.show'), stage = show.querySelector('.show__stage'), name = show.querySelector('[data-name]');
   const fly = (el, a, ms) => { if (calm.matches || !el.animate) return null; const b = el.getBoundingClientRect(); return el.animate([{ transform: `translate(${a.left - b.left}px,${a.top - b.top}px) scale(${a.width / b.width})` }, { transform: 'none' }], { duration: ms, easing: 'cubic-bezier(.2,.8,.2,1)' }); };
-  const put = (c, still) => { stage.append(c.el); c.el.firstElementChild.inert = false; open = c; name.textContent = c.cell.querySelector('.cell__name').textContent; c.seen = true; c.el.classList.add('is-in'); set(c, true); if (c === tossed && !still) setTimeout(toss, 500); history.replaceState(null, '', `#${c.cell.id}`); if (calm.matches && ribbon) paint(c, 0); };
+  const put = (c, still) => { stage.append(c.el); c.el.firstElementChild.inert = false; open = c; name.textContent = c.cell.querySelector('.cell__name').textContent; c.seen = true; c.el.classList.add('is-in'); set(c, true); if (c === tossed && !still) setTimeout(toss, 500); if (!still) history.replaceState(null, '', `${location.pathname}#${c.cell.id}`); if (c === named && !still && matchMedia('(hover: hover)').matches) setTimeout(() => { if (open === named) who.select(); }, 650); if (calm.matches && ribbon) paint(c, 0); };
   const home = (c) => { c.slot.prepend(c.el); c.el.firstElementChild.inert = true; set(c, false); if (calm.matches && ribbon) paint(c, 0); };
-  function bring(c, still) { const a = c.el.getBoundingClientRect(); show.showModal(); document.documentElement.classList.add('is-open'); put(c); if (!still) fly(c.el, a, 620); }
+  function bring(c, still) { const a = c.el.getBoundingClientRect(); show.showModal(); document.documentElement.classList.add('is-open'); put(c, still); if (!still) fly(c.el, a, 620); }
   function shut() {
-    if (!open) return; const c = open, a = c.el.getBoundingClientRect(); open = null; show.close(); document.documentElement.classList.remove('is-open'); home(c);
+    if (!open) return; quiet(); taping = false; tuned(); const c = open, a = c.el.getBoundingClientRect(); open = null; show.close(); document.documentElement.classList.remove('is-open'); home(c);
     c.slot.scrollIntoView({ block: 'nearest' }); c.cell.classList.add('is-landing'); const f = fly(c.el, a, 480), down = () => c.cell.classList.remove('is-landing'); if (f) f.onfinish = f.oncancel = down; else down();
-    c.slot.querySelector('.slot__open').focus({ preventScroll: true }); if (!c.slot.matches(':hover')) set(c, false); history.replaceState(null, '', location.pathname + location.search);
+    c.slot.querySelector('.slot__open').focus({ preventScroll: true }); if (!c.slot.matches(':hover')) set(c, false); history.replaceState(null, '', location.pathname);
   }
   const saver = show.querySelector('[data-do=save]'); let saving = false;
   async function keep() {
@@ -169,14 +233,14 @@ export default function mount(page, signal) {
   }
   const hush = page.querySelector('[data-sound]'); on(hush, 'click', () => { const off = !SFX.muted; SFX.setMuted(off); hush.textContent = off ? 'Sound off' : 'Sound on'; hush.setAttribute('aria-pressed', String(!off)); });
   function step(by) {
-    const was = open, c = cards[(cards.indexOf(was) + by + cards.length) % cards.length]; home(was); put(c);
+    quiet(); taping = false; tuned(); const was = open, c = cards[(cards.indexOf(was) + by + cards.length) % cards.length]; home(was); put(c);
     if (!calm.matches && c.el.animate) c.el.animate([{ transform: `translateX(${by * 6}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
   }
   cards.forEach((c) => on(c.slot.querySelector('.slot__open'), 'click', () => bring(c)));
   on(show, 'cancel', (e) => { e.preventDefault(); shut(); });
   on(show, 'click', (e) => { const act = e.target.closest('[data-do]'); if (act) ({ save: keep, close: shut, back: () => step(-1), next: () => step(1) })[act.dataset.do](); else if (e.target === show || e.target === stage) shut(); });
-  on(show, 'keydown', (e) => { if (open === play && /^[0-9]$/.test(e.key)) strike(5 + (+e.key + 9) % 10, .7); if (e.target === dial) return; if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); });
+  on(show, 'keydown', (e) => { if (open === play && /^[0-9]$/.test(e.key)) strike(5 + (+e.key + 9) % 10, .7); if (e.target === dial || e.target === who) return; if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); });
   const asked = cards.find((c) => `#${c.cell.id}` === location.hash); if (asked) bring(asked, true);
 
-  signal.addEventListener('abort', () => { cancelAnimationFrame(raf); SFX.roll(0); SFX.dispose(); clearInterval(clock); sight.disconnect(); middle.disconnect(); if (open) { const c = open; open = null; show.close(); home(c); } if (ribbon) ribbon.destroy(); });
+  signal.addEventListener('abort', () => { cancelAnimationFrame(raf); SFX.roll(0); SFX.dispose(); clearInterval(clock); plot.disconnect(); quiet(); sight.disconnect(); middle.disconnect(); if (open) { const c = open; open = null; show.close(); home(c); } if (ribbon) ribbon.destroy(); });
 }

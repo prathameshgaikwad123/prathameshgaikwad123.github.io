@@ -29,7 +29,11 @@ export const PATHS = {
   /* the arch of Coin Arch, with the coin going over it */
   over: { flare: 4.4, soft: 6, coin: true, side: -1, path: circle(16 / 9, .5, .99, .66, .51, .035, 27, 27, .62, 36) },
   /* Small change: the coin is a dial, and this is what it turns. Wherever it is left, it is a true spiral: half a turn at 0, nearly two at 1 */
-  change: { asp: 1.14, flare: 3.4, soft: 6, path: (k) => spiral(1.14, .5, 1.52 - 1.0 * k, 1.3, 1.12 * (.10 / 1.12) ** k, .58, .58 - .60 - 1.36 * k, 5, 15 + 25 * k, .1, 60) },
+  change: { asp: 1.14, flare: 3.4, soft: 6, path: ({ dial: k }) => spiral(1.14, .5, 1.52 - 1.0 * k, 1.3, 1.12 * (.10 / 1.12) ** k, .58, .58 - .60 - 1.36 * k, 5, 15 + 25 * k, .1, 60) },
+  /* Your name: broad enough to read the ridges by */
+  name: { flare: 4.6, soft: 6, path: circle(16 / 9, .60, 1.42, 1.08, .53, .04, 5.6, 12, 0) },
+  /* the one that runs down the page, behind the cards. mount.js says where; its places are shares of the window */
+  page: { flare: 2.3, still: true, coin: true, side: -1, soft: 5, path: (s) => s.path },
   dial: { asp: 1, dial: true, path: [] },
   /* over one line of the words, and behind the others */
   weave: { flare: 2.5, split: .47, path: [[1.3, 1.5, 3.6, 0], [1.08, 1.0, 6, .1], [.80, .80, 10, 0], [.66, .52, 14, -.2], [.72, .24, 19, .2], [.92, .10, 25, .3], [1.25, .02, 32, .2]] },
@@ -42,11 +46,11 @@ export const PATHS = {
 };
 
 /* 'across' is carried with the ribbon's width and divided by it again, or the rails turn saw-toothed where it narrows */
-const VERT = 'attribute vec2 k; attribute float wide; varying vec3 q; void main(){ q=vec3(k.x*wide,wide,k.y); gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }';
+const VERT = 'attribute vec2 k; attribute float wide; varying vec3 q; uniform vec2 part; void main(){ q=vec3(k.x*wide,wide,part.x+k.y*part.y); gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }';
 /* The ribbon is a coin's edge, unrolled: a plain rim down each side, and even ridges
    between them. It is one metal, so its colour is the light on it: deep red in the shade,
    the house red, then blush where it shines. The rims come off the coin gold. */
-const FRAG = `varying vec3 q; uniform float time,heat,seed,head,shake,pluck[26]; uniform vec2 span;
+const FRAG = `varying vec3 q; uniform float time,heat,seed,head,shake,pluck[26],coded,cut[27]; uniform vec2 span;
   float h(float n){ return fract(sin(n*127.1+3.7)*43758.5453); }
   vec3 metal(float i){
     vec3 c=mix(vec3(.09,.002,.014),vec3(.44,.012,.055),smoothstep(0.,.28,i)); c=mix(c,vec3(.80,.045,.14),smoothstep(.22,.50,i));
@@ -54,14 +58,16 @@ const FRAG = `varying vec3 q; uniform float time,heat,seed,head,shake,pluck[26];
   void main(){ vec2 u=vec2(q.x/q.y,q.z);
     if(u.y<span.x||u.y>span.y) discard;
     const float RIM=.055; float N=26., side=min(u.x,1.-u.x), across=(u.x-RIM)/(1.-2.*RIM);
-    float x=across*N, w=fwidth(x), n=floor(x), p=fract(x), hit=pluck[int(clamp(n,0.,25.))];
+    float x=across*N, w=fwidth(x), n=floor(x), p=fract(x);
+    float broad=0.; if(coded>.5){ n=0.; for(int i=1;i<26;i++) n+=step(cut[i],across); float a=cut[int(n)], b=cut[int(n)+1]; p=clamp((across-a)/(b-a),0.,1.); w=w/N/(b-a); broad=(b-a)*N; }      // ridges of different widths: a name
+    float hit=pluck[int(clamp(n,0.,25.))];
     p=clamp(p+hit*.30*sin(shake*(46.+n*3.))*sin(u.y*31.4),0.,1.);                 // a ridge that has been struck trembles like a string
     // broad light lying over the whole bend, so neighbours are lit alike
     float bend=.5+.5*sin(u.x*3.4+u.y*9.-time*.22), fold=.5+.5*sin(u.x*7.5-u.y*15.+time*.31+1.7);
     float i=.17+.40*bend*bend+.24*fold*bend;
     // and one runner on some of the ridges, going away from us
     float run=fract(u.y*(1.+h(n+2.)*.7)-time*.11*(.5+h(n+9.)*.8)+h(n+5.)), comet=smoothstep(.25,.86,run)*smoothstep(1.,.95,run)*step(.45,h(n+13.));
-    i+=comet*(.42+.25*heat);
+    if(coded>.5) i=.10+.30*bend+.13*comet+.62*smoothstep(.5,2.6,broad); else i+=comet*(.42+.25*heat);            // in a name the broad ones shine and the thin ones do not, so it can be read
     // a ridge is round: bright on one shoulder, dark in the groove
     float round=sqrt(max(0.,1.-pow(p*2.-1.,2.))), lamp=smoothstep(.95,.1,abs(p-.34)*2.2), far=smoothstep(.12,.6,w);
     i*=mix(.40+.52*round+.36*lamp,.92,far); i*=mix(smoothstep(0.,max(w*1.3,.10),min(p,1.-p)),.94,far);
@@ -124,7 +130,7 @@ export async function makeRibbon() {
   const pos = new Float32Array((STEPS + 1) * 6), src = new Float32Array(pos.length), ix = [], C = ACROSS + 1, all = (STEPS + 1) * C, mesh = new Float32Array(all * 3), k = new Float32Array(all * 2);
   for (let i = 0; i <= STEPS; i++) for (let j = 0; j < C; j++) { const n = i * C + j; k[n * 2] = j / ACROSS; k[n * 2 + 1] = i / STEPS; if (i < STEPS && j < ACROSS) ix.push(n, n + 1, n + C, n + 1, n + C + 1, n + C); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(mesh, 3)); g.setAttribute('k', new T.BufferAttribute(k, 2)); g.setAttribute('wide', new T.BufferAttribute(new Float32Array(all), 1)); g.setIndex(ix);
-  const mat = new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, side: T.DoubleSide, uniforms: { time: { value: 0 }, heat: { value: 0 }, seed: { value: 0 }, shake: { value: 0 }, pluck: { value: new Float32Array(26) }, head: { value: 1 }, span: { value: new T.Vector2(0, 1) } } });
+  const mat = new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, side: T.DoubleSide, uniforms: { time: { value: 0 }, heat: { value: 0 }, seed: { value: 0 }, part: { value: new T.Vector2(0, 1) }, coded: { value: 0 }, cut: { value: new Float32Array(27) }, shake: { value: 0 }, pluck: { value: new Float32Array(26) }, head: { value: 1 }, span: { value: new T.Vector2(0, 1) } } });
   const band = new T.Mesh(g, mat); band.frustumCulled = false; scene.add(band);
   const coin = makeCoin(face, edge), star = makeStar(); coin.scale.setScalar(RADIUS); star.renderOrder = 2; scene.add(coin, star);
 
@@ -133,17 +139,17 @@ export async function makeRibbon() {
 
   /* the ribbon as it lies at one moment. s: { time, head, px, py } */
   function lay(o, asp, s) {
-    const path = typeof o.path === 'function' ? o.path(s.dial) : o.path, L = path.length - 1;
-    let c = curves.get(o); if (!c) { c = new T.CatmullRomCurve3(path.map(V), false, 'centripetal'); curves.set(o, c); }
+    const path = typeof o.path === 'function' ? o.path(s) : o.path, L = path.length - 1;
+    let c = curves.get(o); if (!c || c.points.length !== path.length) { c = new T.CatmullRomCurve3(path.map(V), false, 'centripetal'); curves.set(o, c); }
     path.forEach(([x, y, d], i) => {
-      const u = i / L, free = o.loose ? o.loose[i] : Math.sin(Math.PI * u), t = s.time * .55 + u * 6;
+      const u = i / L, free = o.still ? 0 : o.loose ? o.loose[i] : Math.sin(Math.PI * u), t = s.time * .55 + u * 6;
       const X0 = x + free * (.010 * Math.sin(t) + .045 * s.px), Y0 = y + free * (.012 * Math.cos(t * .83) + .045 * s.py);
       c.points[i].set((X0 * 2 - 1) * FOV * asp * d, (1 - Y0 * 2) * FOV * d, -d);
     });
     for (let i = 0; i <= STEPS; i++) {
       const u = i / STEPS, q = Math.min(L - 1e-4, u * L), a = Math.floor(q), f = q - a, e = f * f * (3 - 2 * f);
       c.getPoint(u, P); c.getTangent(u, D); X.crossVectors(P, D).normalize().applyAxisAngle(D, path[a][3] * (1 - e) + path[a + 1][3] * e);
-      const w = .5 * (1 + o.flare * Math.pow(Math.max(0, s.head - u), 1.6));                // it opens out as it is left behind
+      const w = .5 * (1 + o.flare * Math.pow(Math.min(1, Math.max(0, s.head - (s.from || 0) - u * (s.long || 1))), 1.6));                // it opens out as it is left behind
       const n = i * 6; pos[n] = P.x - X.x * w; pos[n + 1] = P.y - X.y * w; pos[n + 2] = P.z - X.z * w; pos[n + 3] = P.x + X.x * w; pos[n + 4] = P.y + X.y * w; pos[n + 5] = P.z + X.z * w;
     }
     /* even out each edge, or the inside of a bend folds over itself */
@@ -168,7 +174,7 @@ export async function makeRibbon() {
     star.position.copy(coin.position).addScaledVector(O, RADIUS * .96).addScaledVector(N, RADIUS * HALF); star.scale.setScalar(RADIUS * (.62 + .5 * want)); star.material.uniforms.g.value = want;
   }
   function stand(o, s) {                          // the coin, on the end of it
-    const q = Math.min(STEPS, Math.max(4, s.head * STEPS)), i = Math.min(STEPS - 1, Math.floor(q)), f = q - i;
+    const q = Math.min(STEPS, Math.max(4, (s.head - (s.from || 0)) / (s.long || 1) * STEPS)), i = Math.min(STEPS - 1, Math.floor(q)), f = q - i;
     middle(i, P).lerp(middle(i + 1, O), f); middle(i - 3, D).sub(P).negate().normalize();
     const n = i * 6; X.set(pos[n + 3] - pos[n], pos[n + 4] - pos[n + 1], pos[n + 5] - pos[n + 2]); X.addScaledVector(D, -X.dot(D)).normalize();
     U.crossVectors(X, D); if (U.dot(P) * (o.side || 1) > 0) { U.negate(); X.negate(); }
@@ -197,7 +203,7 @@ export async function makeRibbon() {
      zoom, x, y: the view is cropped as background-size and background-position would crop it.
      part: 'front' or 'back' of a path with a split */
   function draw(ctx, name, s, { zoom = 1, x = .5, y = .5, part } = {}) {
-    const o = PATHS[name], w = ctx.canvas.width, h = ctx.canvas.height, asp = o.asp || 16 / 9;
+    const o = PATHS[name], w = ctx.canvas.width, h = ctx.canvas.height, asp = o.still ? w / h : o.asp || 16 / 9;
     if (!w || !h) return;
     if (canvas.width < w || canvas.height < h) r.setSize(Math.max(canvas.width, w), Math.max(canvas.height, h), false);
     band.visible = !o.dial;
@@ -205,6 +211,7 @@ export async function makeRibbon() {
     else if (part !== 'front') { lay(o, asp, s); if (o.coin) stand(o, s); }
     look(asp, w, h, zoom, x, y);
     mat.uniforms.time.value = s.time; mat.uniforms.heat.value = s.heat; mat.uniforms.seed.value = o.coin ? 1 : 0; mat.uniforms.head.value = s.head; mat.uniforms.shake.value = s.shake || 0;
+    mat.uniforms.part.value.set(s.from || 0, s.long || 1); mat.uniforms.coded.value = s.code ? 1 : 0; if (s.code) mat.uniforms.cut.value.set(s.code);
     for (let i = 0; i < 26; i++) mat.uniforms.pluck.value[i] = s.pluck ? s.pluck[i] : 0;
     mat.uniforms.span.value.set(part === 'back' ? o.split : 0, part === 'front' ? Math.min(o.split + .004, s.head) : s.head);
     coin.visible = Boolean(o.coin || o.dial) && (!part || (s.head < o.split) === (part === 'front'));
@@ -212,5 +219,5 @@ export async function makeRibbon() {
     r.setViewport(0, 0, w, h); r.setScissor(0, 0, w, h); r.clear(); r.render(scene, cam);
     ctx.clearRect(0, 0, w, h); ctx.drawImage(canvas, 0, canvas.height - h, w, h, 0, 0, w, h);
   }
-  return { draw, ridge, destroy() { r.dispose(); r.forceContextLoss(); } };
+  return { draw, ridge, far: (px, h) => h / (2 * FOV * px), destroy() { r.dispose(); r.forceContextLoss(); } };
 }

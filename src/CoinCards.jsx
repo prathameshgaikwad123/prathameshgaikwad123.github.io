@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-/* Coin Cards (play/coin-cards.html): one coin's edge, unrolled, in twelve cards.
+/* Coin Cards (play/coin-cards.html): one coin's edge, unrolled, in thirteen cards.
    This file is what is on each card. cards/mount.js moves it, cards/ribbon.js draws it. */
 
 /* Where the ribbon goes. The picture behind it is the same view, for before it is running
@@ -87,12 +87,24 @@ const CARDS = [
         ),
     },
     {
+        id: 'your-name', name: 'Your name', wide: 'full',
+        body: (
+            <>
+                <Art view="name" />
+                <p className="small name__hint">Every letter is two ridges.<br />Every name rolls its own ribbon.</p>
+                <label className="name"><span className="visually-hidden">Your name</span><input type="text" maxLength="12" defaultValue="Prathamesh" autoComplete="off" autoCapitalize="words" spellCheck="false" data-who /></label>
+                <div className="name__do"><button type="button" className="btn" data-hear-name>Hear it</button><button type="button" className="btn btn--dark" data-send-name>Copy link</button></div>
+            </>
+        ),
+    },
+    {
         id: 'play', name: 'Play', wide: 'half',
         body: (
             <>
                 <Art view="sweep" y={0.3} />
                 <p className="big">{[...'Play'].map((l, i) => <span key={i} data-letter>{l}</span>)}</p>
                 <p className="small play__hint">Every ridge is a string.<br />Run your hand across.</p>
+                <div className="tune"><button type="button" className="btn" data-rec>Record</button><button type="button" className="btn btn--dark" data-hear hidden>Play it back</button><button type="button" className="btn btn--dark" data-send hidden>Copy link</button></div>
             </>
         ),
     },
@@ -165,6 +177,7 @@ export default function CoinCards() {
 
     return (
         <div ref={page}>
+            <canvas className="long" aria-hidden="true" data-long />
             <header className="top">
                 <a href="/play/coin-arch"><span aria-hidden="true">← </span>Coin Arch</a>
                 <button type="button" data-sound aria-pressed="true">Sound on</button>
@@ -186,6 +199,7 @@ export default function CoinCards() {
                     ))}
                 </ul>
             </main>
+            <footer className="end"><p>That was one roll.</p><button type="button" data-rewind>Roll it back <span aria-hidden="true">↑</span></button></footer>
             <dialog className="show" aria-label="Card">
                 <div className="show__bar">
                     <button type="button" data-do="close">Close</button>
