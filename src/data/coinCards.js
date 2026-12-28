@@ -6,16 +6,13 @@
            same picture at any width. */
 export const CARDS = [
     {
-        id: '2027',
-        title: '2027',
-        ground: 'red',
-        words: {},
-        year: true,
-        after: '2027-after',         /* its picture once the year is over */
-        press: 'Scratch the card',
-        alt: 'A red scratch card with 2026 across it as large as it will go, a gold coin for the nought. Where the red has been scratched off, 2027 is moving underneath in molten gold and white.',
-        /* where the coin goes and how large it is: scripts/year-numbers.py */
-        scene: { act: 'scratch', size: 0.3160, at: [0.3742, 0.5], medal: { room: [0.8, 0.05, 0.1], studio: 1.75, sides: 'rays' }, enter: true },
+        id: 'find-me',
+        title: 'Find me',
+        ground: 'black',
+        words: { big: 'Find me.', small: 'Move the light' },
+        press: 'Flare the light',
+        alt: 'A gold coin wider than the card, almost lost in the dark. One small light moves over it, and the words Find me show black against the gold wherever it falls.',
+        scene: { act: 'lamp', size: 1.22, at: [0.5, 0.5], shade: false, medal: { room: [0, 0, 0], studio: 0, lamp: 3, plain: true }, enter: true },
     },
     {
         id: 'call-it',
@@ -36,15 +33,6 @@ export const CARDS = [
         press: 'Shove the coin',
         alt: 'The words Excuse me, filling a white card in black. A large gold coin has pushed its way into the middle of them, and the letters lean out of its way.',
         scene: { act: 'shove', size: 0.4, at: [0.63, 0.6], medal: { room: [0.55, 0.48, 0.38], studio: 1.75 }, letters: '.card__letter', enter: true },
-    },
-    {
-        id: 'find-me',
-        title: 'Find me',
-        ground: 'black',
-        words: { big: 'Find me.', small: 'Move the light' },
-        press: 'Flare the light',
-        alt: 'A gold coin wider than the card, almost lost in the dark. One small light moves over it, and the words Find me show black against the gold wherever it falls.',
-        scene: { act: 'lamp', size: 1.22, at: [0.5, 0.5], shade: false, medal: { room: [0, 0, 0], studio: 0, lamp: 3, sides: 'rays' }, enter: true },
     },
 ];
 

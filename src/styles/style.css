@@ -4371,7 +4371,7 @@ html:has(> .coinjar-page) { overflow: hidden; scrollbar-gutter: auto; }     /* o
 .cards__title h1 { margin: 0; font: italic 500 clamp(3rem, 8vw, 7.5rem)/1 'Playfair Display', Georgia, serif; letter-spacing: -.01em; color: #111; text-align: left; }
 .cards__title p { margin: .9em 0 0; text-align: left; color: #111; }
 .cards__grid { list-style: none; margin: 0; padding: 0 var(--gutter); display: grid; gap: clamp(1.5rem, 3vw, 3rem) clamp(1rem, 2vw, 2rem); }
-@media (min-width: 48rem) { .cards__grid { grid-template-columns: 1fr 1fr; } .tile:is(:first-child, :last-child) { grid-column: 1 / -1; } }
+@media (min-width: 48rem) { .cards__grid { grid-template-columns: 1fr 1fr; } .tile:first-child { grid-column: 1 / -1; } }
 .tile { position: relative; margin: 0; }
 .tile__open { display: block; width: 100%; padding: 0; border: 0; background: none; color: #111; font: inherit; text-align: left; cursor: pointer; }
 .tile__frame, .still { display: block; position: relative; aspect-ratio: 16 / 9; }
@@ -4476,9 +4476,6 @@ html:has(> .coinjar-page) { overflow: hidden; scrollbar-gutter: auto; }     /* o
 .card__panel { position: absolute; left: 31.2%; top: 13.05%; width: 37.6%; height: 73.5%; background: #f6f6f4; box-shadow: 0 .8cqw 2.2cqw rgba(70, 0, 14, .38); }
 .card__panel .card__big { left: 3.2cqw; bottom: 3.2cqw; font-size: 5.8cqw; color: #111; }
 .card--through-the-panel .card__coin { inset: 13% 4% 40%; border-radius: 6px; }
-/* 2027: a scratch card. All of it is drawn (arch/foil.js), so its small line is over the canvas. */
-.card.card--2027 .card__small { top: auto; bottom: 4.2cqw; z-index: 1; color: #fff; pointer-events: none; font-variant-numeric: tabular-nums; }
-.card.card--2027 .card__coin { inset: 10% 3%; border-radius: 6px; }
 /* The three with a struck coin (arch/hand.js): the phrase is as wide as the card */
 .card--find-me .card__stage { cursor: none; }
 .card--find-me .card__big { left: 3.2cqw; bottom: auto; top: 50%; translate: 0 -54%; z-index: 1; font-size: 24cqw; letter-spacing: 0; color: #000; pointer-events: none; }

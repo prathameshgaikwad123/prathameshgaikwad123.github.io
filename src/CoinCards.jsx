@@ -5,38 +5,6 @@ import JarClock from './components/JarClock.jsx';
 import { useReducedMotion } from './hooks/dom.js';
 import useThrow from './hooks/useThrow.js';
 
-/* 2027: the card knows what day it is. The new year is the visitor's own, by their clock.
-   With ?midnight in the address it is always about to be, to see it happen. */
-const NEW_YEAR = new Date(2027, 0, 1).getTime();
-let ahead = null;
-const yearLeft = () => {
-    if (ahead === null) ahead = /[?&]midnight\b/.test(location.search) ? NEW_YEAR - 13000 - Date.now() : 0;
-    return NEW_YEAR - Date.now() - ahead;
-};
-const some = (n, what) => `${n} ${what}${n === 1 ? '' : 's'}`;
-function toGo(ms) {
-    const s = Math.ceil(ms / 1000), m = Math.floor(s / 60), h = Math.floor(m / 60), d = Math.floor(h / 24);
-    if (s <= 60) return some(s, 'second');
-    if (h < 1) return some(m, 'minute');
-    return d < 1 ? `${some(h, 'hour')}, ${some(m % 60, 'minute')}` : `${some(d, 'day')}, ${some(h % 24, 'hour')}`;
-}
-
-/* its small line: what to do, and why it will not stay */
-function YearLine({ said }) {
-    const [ms, setMs] = useState(null);
-    useEffect(() => {
-        const read = () => setMs(yearLeft());
-        read();
-        const t = setInterval(read, 250);
-        return () => clearInterval(t);
-    }, []);
-    if (ms === null) return 'Scratch it off';
-    if (ms <= 0) return 'Happy new year.';
-    if (said === 'new') return 'Happy new year. A little early.';
-    if (said === 'back' || ms < 60000) return `Not yet. ${toGo(ms)} to go.`;
-    return 'Scratch it off';
-}
-
 /* a large phrase, a line at a time: each rises from behind its own edge */
 const Lines = ({ of }) => [].concat(of).map((line) => <span className="card__line" key={line}><span>{line}</span></span>);
 
@@ -54,7 +22,7 @@ function Card({ card, live, sound, quick, onIn, hold }) {
         const leave = new AbortController();
         /* the words are measured and drawn in their own type from the first frame */
         Promise.all([card.scene.act ? import('./arch/hand.js') : import('./arch/arch.js'), document.fonts ? document.fonts.ready : null])
-            .then(([m]) => (m.mountCoin || m.mountArch)(stage.current, { ...card.scene, ...(quick && { enter: undefined }), onSay: setSaid, left: yearLeft, signal: leave.signal }))
+            .then(([m]) => (m.mountCoin || m.mountArch)(stage.current, { ...card.scene, ...(quick && { enter: undefined }), onSay: setSaid, signal: leave.signal }))
             .then((a) => { if (!leave.signal.aborted) { arch.current = a; if (hold) hold.current = a; setState('in'); } })
             .catch(() => { if (!leave.signal.aborted) setState('failed'); });
         return () => {
@@ -71,7 +39,7 @@ function Card({ card, live, sound, quick, onIn, hold }) {
 
     const press = () => { if (arch.current && !arch.current.busy) arch.current.bounce(); };
     const { small } = card.words;
-    const big = said && card.says ? card.says[said] : card.words.big;
+    const big = said ? card.says[said] : card.words.big;
 
     return (
         <article className={`card card--${card.id} card--${card.ground} is-${state}${quick ? ' is-quick' : ''}`} aria-label={card.title}>
@@ -86,12 +54,11 @@ function Card({ card, live, sound, quick, onIn, hold }) {
                 )) : null}
                 {card.panel ? <div className="card__panel"><p className="card__big"><Lines of={card.panel} /></p></div> : null}
                 {small ? <p className="card__small">{small}</p> : null}
-                {card.year ? <p className="card__small"><YearLine said={said} /></p> : null}
                 {card.labels ? <p className="card__labels">{card.labels.map((l, n) => <span key={l} style={{ '--n': n }}>{l}</span>)}</p> : null}
                 {card.id === 'arch-title'
                     ? <button type="button" className="card__big" aria-label={card.press} onClick={press}><Lines of={big} /></button>
                     : null}
-                {big && card.id !== 'arch-title' ? <p className={`card__big${said && card.says ? ` is-said is-${said}` : ''}`} aria-live={card.says ? 'polite' : undefined}><Lines of={big} /></p> : null}
+                {big && card.id !== 'arch-title' ? <p className={`card__big${said ? ` is-said is-${said}` : ''}`} aria-live={card.says ? 'polite' : undefined}><Lines of={big} /></p> : null}
                 {card.letters ? <p className="card__letters" aria-hidden="true">{card.letters.map((line) => <span className="card__row" key={line}>{[...line].map((l, n) => <span className="card__letter" key={n}>{l}</span>)}</span>)}</p> : null}
                 {card.jar ? <JarCard live={live} sound={sound} press={card.press} onState={setState} /> : null}
                 {/* the coins, for the keyboard: a pointer takes hold of the real ones */}
@@ -155,15 +122,13 @@ function JarCard({ live, sound, press, onState }) {
 
 /* The pictures of the settled cards: scripts/coin-card-stills.mjs takes them from the cards themselves. */
 const STILLS = import.meta.glob('./arch/assets/cards/*.webp', { eager: true, query: '?url', import: 'default' });
-const still = (name) => STILLS[`./arch/assets/cards/${name}.webp`];
+const still = (card) => STILLS[`./arch/assets/cards/${card.id}.webp`];
 
 /* A card as a picture. The time on the clock card is never a picture: it is always the real one. */
 function Still({ card, alt = '', lazy }) {
-    const [turned, setTurned] = useState(false);
-    useEffect(() => { if (card.after) setTurned(yearLeft() <= 0); }, [card]);
     return (
         <span className="still">
-            <img src={still(turned ? card.after : card.id)} alt={alt} width="1200" height="675" loading={lazy ? 'lazy' : undefined} draggable="false" />
+            <img src={still(card)} alt={alt} width="1200" height="675" loading={lazy ? 'lazy' : undefined} draggable="false" />
             {card.jar ? <span className="card__time" aria-hidden="true"><JarClock on still /></span> : null}
         </span>
     );
@@ -314,7 +279,7 @@ function Tile({ card, n, away, alive, onOpen, onOver, set }) {
 
 const fromHash = () => CARDS.find((c) => `#${c.id}` === window.location.hash) || null;
 
-/* Coin Cards: four coins to put a hand on, as a grid of pictures. One opens at full size, live,
+/* Coin Cards: three coins to put a hand on, as a grid of pictures. One opens at full size, live,
    at its own address. Never more than one engine: the card that is open, or else the one
    under the mouse. */
 export default function CoinCards() {
@@ -405,7 +370,7 @@ export default function CoinCards() {
                 <main id="main">
                     <div className="cards__title">
                         <h1>Coin Cards</h1>
-                        <p>One coin, four things to do with it.</p>
+                        <p>One coin, three things to do with it.</p>
                     </div>
                     <ul className="cards__grid">
                         {CARDS.map((c, n) => (
