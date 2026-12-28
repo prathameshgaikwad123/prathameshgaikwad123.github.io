@@ -215,6 +215,12 @@ export async function mountCoin(stage, { act, size, at = [.5, .5], medal, shade 
     draw(0);
     const ro = new ResizeObserver(() => { resize(); draw(0); }); ro.observe(stage); undo.push(() => ro.disconnect(), () => cancelAnimationFrame(raf), () => type.forEach((c) => { c.el.style.transform = ''; }));
     raf = requestAnimationFrame((t) => { then = t; raf = requestAnimationFrame(frame); });
-    return { bounce: () => play.press(), destroy: clear, get busy() { return held; } };
+    /* the coin as it stands, at another size. It has to be read before this returns: the
+       canvas is wiped once the browser has shown it. */
+    function picture(w, h, read) {
+      const ratio = renderer.getPixelRatio(); renderer.setPixelRatio(1); renderer.setSize(w, h, false); draw(0);
+      try { read(canvas); } finally { renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); draw(0); }
+    }
+    return { picture, bounce: () => play.press(), destroy: clear, get busy() { return held; } };
   }
 }

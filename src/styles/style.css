@@ -4351,6 +4351,11 @@ html:has(> .coinjar-page) { overflow: hidden; scrollbar-gutter: auto; }     /* o
 .play--arch .play__top .coinjar__btn:not(:hover) { background: none; border-color: rgba(255, 255, 255, .5); }
 .play--arch .playnav a:not([aria-current]):not(:hover) { color: rgba(255, 255, 255, .86); }
 .play--arch .coinjar__btn:focus-visible { outline-color: #fff; }
+/* beside the hint on a wide screen; above it on a phone, where there is no room beside */
+.coinarch__cards { position: absolute; z-index: 1; right: max(var(--gutter), env(safe-area-inset-right)); bottom: calc(max(1.75rem, 5vh, env(safe-area-inset-bottom)) - .7rem); display: inline-flex; align-items: center; gap: .35em; min-height: 2.75rem; color: #fff; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, .5); text-decoration-thickness: 1px; text-underline-offset: .35em; }
+.coinarch__cards:hover { text-decoration-color: #fff; }
+.coinarch__cards:focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: 4px; }
+@media (max-width: 47.99rem) { .coinarch__cards { left: 0; right: 0; width: max-content; margin-inline: auto; bottom: calc(max(1.75rem, 5vh, env(safe-area-inset-bottom)) + 2rem); } }
 @media (prefers-reduced-motion: reduce) { .arch__coins { animation: none; } }
 
 /* Coin Cards — play/coin-cards.html. A card is always 16:9 and everything on it is a share of
@@ -4384,6 +4389,9 @@ html:has(> .coinjar-page) { overflow: hidden; scrollbar-gutter: auto; }     /* o
 .opened__room { position: absolute; inset: 0; background: #ecebe9; }
 .opened__top { position: relative; flex: none; }
 .opened__steps { display: flex; align-items: center; gap: .75rem; }
+.opened__tools { display: flex; gap: .5rem; }
+.opened__save { min-width: 7.25rem; }
+.cards__btn:disabled { opacity: .45; pointer-events: none; }
 .opened__steps p { margin: 0; min-width: 15rem; text-align: center; font-size: .875rem; line-height: 1.3; }
 .opened__steps p span { color: rgba(0, 0, 0, .62); margin-right: .4em; font-variant-numeric: tabular-nums; }
 .opened__main { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; container-type: size; }
@@ -4396,7 +4404,7 @@ html:has(> .coinjar-page) { overflow: hidden; scrollbar-gutter: auto; }     /* o
 }
 
 .card { position: relative; width: 100%; aspect-ratio: 16 / 9; }
-.card__stage { position: absolute; inset: 0; overflow: hidden; container-type: inline-size; touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.card__stage { position: absolute; inset: 0; overflow: hidden; overflow: clip; container-type: inline-size; touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .card__stage.is-over { cursor: grab; }
 .card__stage.is-held { cursor: grabbing; }
 .card .arch__coins { animation: none; }
@@ -4476,13 +4484,16 @@ html:has(> .coinjar-page) { overflow: hidden; scrollbar-gutter: auto; }     /* o
 .card--find-me .card__coin { inset: 4%; border-radius: 6px; }
 .card--call-it .card__big { left: 0; right: 0; bottom: auto; top: 3cqw; text-align: center; font-size: 30.5cqw; letter-spacing: 0; }
 .card--call-it .card__big.is-tails { font-size: 38cqw; top: -1.2cqw; }
-.card--call-it .card__coin { inset: auto auto -15cqw 26.5cqw; width: 47cqw; height: 47cqw; }
+.card--call-it .card__coin { inset: auto auto 0 27.5cqw; width: 45cqw; height: 34cqw; border-radius: 6px; }
+.card--call-it .card__coin:focus-visible { border-radius: 6px; outline-offset: -4px; }
 .card__letters { position: absolute; left: 3.4cqw; top: -1.6cqw; font: italic 500 30.4cqw/1 'Playfair Display', Georgia, serif; color: #0b0b0b; white-space: nowrap; pointer-events: none; }
 .card__row { display: block; margin-bottom: -4.4cqw; text-align: left; }
 .card__letter { display: inline-block; will-change: transform; }
 .card--excuse-me .card__small { top: auto; bottom: 4.2cqw; left: auto; right: 5.5cqw; z-index: 1; pointer-events: none; }
-@container (max-width: 27rem) { .opened .card--excuse-me .card__small { bottom: 1.4cqw; right: 2.4cqw; } }
+@container (max-width: 27rem) { .opened .card--excuse-me:not(.is-saving) .card__small { bottom: 1.4cqw; right: 2.4cqw; } }
 .card--excuse-me .card__coin { inset: 24% 17% auto auto; width: 40cqw; height: 40cqw; }
+/* while its picture is taken (arch/save.js) */
+.card.is-saving { --least: 0px; }
 .card__failed { position: absolute; inset: auto 5.5cqw 5.5cqw; text-align: center; font-size: max(var(--least, 11px), 1.55cqw); color: #fff; }
 .card--split .card__failed { left: 55cqw; }
 

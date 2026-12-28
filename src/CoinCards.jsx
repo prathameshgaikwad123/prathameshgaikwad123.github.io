@@ -11,7 +11,7 @@ const Lines = ({ of }) => [].concat(of).map((line) => <span className="card__lin
 /* One card, live. The scene is arch/arch.js, or the jar's own engine on the card that
    has the jar; the ground, the words and where they sit are the card's own, sized by
    its width (style.css, "Coin Cards"). quick: already settled, with no entrance. */
-function Card({ card, live, sound, quick, onIn }) {
+function Card({ card, live, sound, quick, onIn, hold }) {
     const stage = useRef(null);
     const arch = useRef(null);
     const [said, setSaid] = useState(null);             /* the toss: 'up', then 'heads' or 'tails' */
@@ -23,14 +23,15 @@ function Card({ card, live, sound, quick, onIn }) {
         /* the words are measured and drawn in their own type from the first frame */
         Promise.all([card.scene.act ? import('./arch/hand.js') : import('./arch/arch.js'), document.fonts ? document.fonts.ready : null])
             .then(([m]) => (m.mountCoin || m.mountArch)(stage.current, { ...card.scene, ...(quick && { enter: undefined }), onSay: setSaid, signal: leave.signal }))
-            .then((a) => { if (!leave.signal.aborted) { arch.current = a; setState('in'); } })
+            .then((a) => { if (!leave.signal.aborted) { arch.current = a; if (hold) hold.current = a; setState('in'); } })
             .catch(() => { if (!leave.signal.aborted) setState('failed'); });
         return () => {
             leave.abort();
             arch.current = null;
+            if (hold) hold.current = null;
             SFX.dispose();
         };
-    }, [live, card, quick]);
+    }, [live, card, quick, hold]);
 
     useEffect(() => { if (state === 'in' && onIn) onIn(); }, [state, onIn]);
 
@@ -149,6 +150,10 @@ function Opened({ card, how, tileOf, closing, onGone, onClose, onStep, sound, on
     const shut = useRef(null);
     const last = useRef(card);
     const [live, setLive] = useState(false);
+    const coin = useRef(null);
+    const [ready, setReady] = useState(null);           /* the card whose coin is there to be saved */
+    const [saving, setSaving] = useState('');
+    const isIn = useCallback(() => setReady(card), [card]);
     const [cover, setCover] = useState(how === 'tile' ? card : null);      /* the picture lying over the card */
 
     const leaving = useRef(false);
@@ -214,6 +219,21 @@ function Opened({ card, how, tileOf, closing, onGone, onClose, onStep, sound, on
         return () => { off = true; clearTimeout(late); cancelAnimationFrame(step); };
     }, [closing]);
 
+    const save = async () => {
+        if (!coin.current || saving === 'Saving…') return;
+        setSaving('Saving…');
+        try {
+            const { saveCard } = await import('./arch/save.js');
+            await saveCard(frame.current.querySelector('.card'), coin.current, card.ground, `coin-cards-${card.id}`);
+            setSaving('Saved');
+        } catch (e) { setSaving('Not saved'); }
+    };
+    useEffect(() => {
+        if (!saving || saving === 'Saving…') return undefined;
+        const t = setTimeout(() => setSaving(''), 1800);
+        return () => clearTimeout(t);
+    }, [saving]);
+
     const n = CARDS.indexOf(card);
     return (
         <div className="opened" role="dialog" aria-modal="true" aria-label={card.title}>
@@ -225,11 +245,14 @@ function Opened({ card, how, tileOf, closing, onGone, onClose, onStep, sound, on
                     <p aria-live="polite"><span>{n + 1} of {CARDS.length}</span> {card.title}</p>
                     <button type="button" className="cards__btn" aria-label={`Next card: ${CARDS[(n + 1) % CARDS.length].title}`} onClick={() => onStep(1)}>→</button>
                 </div>
-                <button type="button" className="cards__btn" aria-pressed={sound} onClick={onSound}>{sound ? 'Sound on' : 'Sound off'}</button>
+                <div className="opened__tools">
+                    <button type="button" className="cards__btn opened__save" disabled={ready !== card || !live} onClick={save}><span aria-live="polite">{saving || 'Save image'}</span></button>
+                    <button type="button" className="cards__btn" aria-pressed={sound} onClick={onSound}>{sound ? 'Sound on' : 'Sound off'}</button>
+                </div>
             </header>
             <div className="opened__main" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
                 <div className="opened__frame" ref={frame}>
-                    <Card key={card.id} card={card} live={live} sound={sound} />
+                    <Card key={card.id} card={card} live={live} sound={sound} onIn={isIn} hold={coin} />
                     {cover ? <div className="opened__veil" ref={veil}><Still card={cover} /></div> : null}
                 </div>
             </div>
