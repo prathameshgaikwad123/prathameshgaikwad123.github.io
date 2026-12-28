@@ -34,7 +34,7 @@ The cake is Fuji-san. It insisted on going first.
 ### before you go
 
 poke the cake · walk up to the banner · point at my face · open the books, all four<br>
-pull a coin · [toss one, throw one, find one in the dark](https://prathameshg.vercel.app/play/coin-cards) · [turn gravity upside down](https://prathameshg.vercel.app/play/gravity-jar) · [watch a minute land](https://prathameshg.vercel.app/play/coin-clock)
+pull a coin · [turn gravity upside down](https://prathameshg.vercel.app/play/gravity-jar) · [watch a minute land](https://prathameshg.vercel.app/play/coin-clock)
 
 <br>
 

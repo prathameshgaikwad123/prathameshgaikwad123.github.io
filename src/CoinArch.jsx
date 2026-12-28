@@ -42,7 +42,6 @@ export default function CoinArch({ live, sound }) {
                     {failed ? 'The coins could not load. This page needs WebGL.' : 'Pull any coin, then let go'}
                 </p>
             </div>
-            <a className="coinarch__cards" href="/play/coin-cards">Coin Cards<span aria-hidden="true"> →</span></a>
         </main>
     );
 }

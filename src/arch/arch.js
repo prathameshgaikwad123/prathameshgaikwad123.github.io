@@ -4,14 +4,16 @@
    turning. Every coin hangs from its own place by its own elastic: pull one
    and it stretches, let go and it springs back, and no other coin moves.
 
-   Three.js draws them (coin.js), and is loaded on demand from CoinArch.jsx, so no other
+   Three.js draws them, and is loaded on demand from CoinArch.jsx, so no other
    page pays for it. The motion is worked out here rather than by a physics
    engine: a spring per coin is all it is, and it stays smooth at any frame
    rate. Units are CSS pixels, with the origin in the middle and y upwards. */
 
 import * as T from 'three';
 import { SFX } from '../preloader/sfx.js';
-import { MAX, makeCoins } from './coin.js';
+
+import faceUrl from './assets/coin-face.webp';
+import edgeUrl from './assets/coin-edge.webp';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -39,49 +41,8 @@ const sound = {
   twang(v, pan) { SFX.twang(v, at(pan)); SFX.tink(v, at(pan)); },
 };
 
-/* ---------- Layouts: where each coin's place is ----------
-   Given the stage and the size of a coin: how many coins, and for s from 0 to 1
-   where that place is and how far the line leans there. Coins travel along a
-   line that has a length; without one they stay where they are. */
-const LAYOUTS = {
-  arch(W, H, D, { bow, gap }) {
-    const c = W / 2 + D * 1.3, S = bow ? H * bow.drop : Math.min(c * (W < H ? .62 : .5), H * .4);
-    const R = (c * c + S * S) / (2 * S), TH = Math.asin(Math.min(1, c / R)), top = H * (bow ? bow.top : W < H ? .16 : .19), len = R * 2 * TH;
-    const lean = (s) => (s * 2 - 1) * TH;
-    return { n: clamp(Math.round(len / (D * gap)), 6, MAX), len, lean, x: (s) => R * Math.sin(lean(s)), y: (s) => top - R * (1 - Math.cos(lean(s))) };
-  },
-  single: () => ({ n: 1, len: 0, lean: () => 0, x: () => 0, y: () => 0 }),
-  row: (W, H, D, { count, span }) => ({ n: clamp(count, 1, MAX), len: 0, lean: () => 0, x: (s) => (s - .5) * W * span, y: () => 0 }),
-};
-
-/* Resolves to the arch, or to null if it was taken away while loading. Rejects when WebGL is not available.
-
-   layout  'arch', 'single' (one coin, in the middle) or 'row' (evenly spaced, side by side)
-   count   how many coins a row has, and span how much of the stage's width it takes
-   gap     from one coin of the arch to the next, in coins
-   size    a coin's diameter as a share of the stage's width; left out, it suits a whole page
-   crop    { scale, x, y }: the finished picture enlarged about its middle, then moved right
-           and down by a share of the stage's width and height
-   bow     { top, drop }: how far above the middle the arch reaches, and how far its ends hang
-           below that, as shares of the stage's height
-   pose    { lean, tilt, turn, sway, roll, rush, follow }: a coin that keeps one attitude, in radians,
-           rather than spinning. It sways by so much, its ridges roll at so much a second
-           (and arrive rolling that many times faster), and
-           it turns up to so much towards the pointer
-   spin    'chart': each coin a fixed step further round than the last, all turning together.
-           'once': with a pose, one slow turn, then still for a few seconds
-   float   how much the coins bob: 1 is Coin Arch's, 0 is not at all
-   through a selector: the scene is seen only through these parts of the stage, so a coin can
-           only be taken hold of there. The page cuts the canvas to match
-   panel   { x, y, w, h, deep }: a flat panel standing among the coins, its middle and size as
-           shares of the stage. The line weaves through it by so much of the stage's width:
-           before it in two places, behind it in its middle and at its sides
-   enter   how the coins arrive: 'drop' (from above, the middle ones first), 'roll' (in from
-           the right), 'spin' (up from below, turning twice), 'run' (along the line, from its
-           start), 'both' (along it from both ends), 'grow' (one by one, turning up in place)
-           or 'bounce' (dropped: it bounces once and stops)
-   fine, struck, light, shade    see coin.js */
-export async function mountArch(stage, { onPull = () => {}, signal, layout = 'arch', count = 6, size, bow, gap = 1.36, span = 1, pose, spin, float = 1, through, panel, enter, fine, struck, light, shade, crop: { scale = 1, x: cropX = 0, y: cropY = 0 } = {} } = {}) {
+/* Resolves to the arch, or to null if it was taken away while loading. Rejects when WebGL is not available. */
+export async function mountArch(stage, { onPull = () => {}, signal } = {}) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const undo = [], gone = () => signal && signal.aborted;
   const on = (el, type, fn, opt) => { el.addEventListener(type, fn, opt); undo.push(() => el.removeEventListener(type, fn, opt)); };
@@ -97,20 +58,106 @@ export async function mountArch(stage, { onPull = () => {}, signal, layout = 'ar
     const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
     undo.push(() => { renderer.dispose(); renderer.forceContextLoss(); });
     renderer.setClearColor(0, 0);
-    const scene = new T.Scene(), camera = new T.PerspectiveCamera(30, 1, 100, 6000);
+    const scene = new T.Scene(), CAM = 2600, camera = new T.PerspectiveCamera(30, 1, 100, 6000);
 
-    let CAM = 2600;          // how far away the eye is
+    /* ---------- One coin, radius 1, face towards +z ---------- */
+    const HALF = 0.14, REED = 0.095;
+    /* The surface is the Coin Jar artwork itself: the face un-tilted into a flat
+       disc, the ridges taken from the side view. The side view was lit from above,
+       so it is laid on by height, and the ridges keep that light as the coin turns. */
+    function coinGeometry() {
+      const F = .975;                                        // radius the face artwork covers
+      const prof = [[0, .118], [.4, .118], [.735, .118], [.765, .112], [.8, .136], [.83, HALF], [F, HALF]];
+      const seg = 128, pos = [], nor = [], uv = [], side = [], idx = [];
+      const ring = (r, z, nr, nz, edge, across) => {
+        for (let j = 0; j <= seg; j++) {
+          const th = j / seg * TAU, c = Math.cos(th), s = Math.sin(th);
+          pos.push(r * c, r * s, z); nor.push(nr * c, nr * s, nz); side.push(edge);
+          if (edge) uv.push(across, .5 + s * .497); else uv.push(.5 + c * r / F * .492, .5 + s * r / F * .492);
+        }
+      };
+      const strip = (from, rows, flip) => {
+        for (let i = 0; i < rows - 1; i++) for (let j = 0; j < seg; j++) {
+          const a = from + i * (seg + 1) + j, b = a + seg + 1;
+          flip ? idx.push(a, a + 1, b, b, a + 1, b + 1) : idx.push(a, b, a + 1, b, b + 1, a + 1);
+        }
+      };
+      let at = 0; const add = (rows, flip) => { strip(at, rows, flip); at += rows * (seg + 1); };
+      for (const d of [1, -1]) { for (const [r, z] of prof) ring(r, z * d, 0, d, 0, 0); add(prof.length, d < 0); }
+      for (const d of [1, -1]) { ring(F, HALF * d, .6, .8 * d, 1, .985); ring(1, REED * d, .95, .3 * d, 1, .81); add(2, d < 0); }
+      ring(1, REED, 1, 0, 1, .79); ring(1, -REED, 1, 0, 1, .01); add(2, false);
+      const g = new T.BufferGeometry();
+      g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
+      g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setAttribute('side', new T.Float32BufferAttribute(side, 1)); g.setIndex(idx);
+      return g;
+    }
+    const texture = async (src) => { const i = new Image(); i.src = src; await i.decode(); const t = new T.Texture(i); t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; return t; };
+    const [faceTex, edgeTex] = await Promise.all([texture(faceUrl), texture(edgeUrl)]);
+    if (gone()) return null;
+    const MAX = 40;
+    const coins = new T.InstancedMesh(coinGeometry(), new T.ShaderMaterial({
+      uniforms: { face: { value: faceTex }, edge: { value: edgeTex } },
+      vertexShader: `attribute float front; attribute float side; varying vec2 u; varying vec3 n; varying vec3 w; varying float e;
+        void main(){ u=uv; e=side; mat3 m=mat3(instanceMatrix); n=normalize(m*normal); vec4 q=instanceMatrix*vec4(position,1.); w=normalize(m*vec3(position.xy,0.)+vec3(0.,0.,1e-3))*length(position.xy);
+          gl_Position=projectionMatrix*viewMatrix*q; gl_Position.z-=front*.01*gl_Position.w; }`,
+      fragmentShader: `uniform sampler2D face,edge; varying vec2 u; varying vec3 n; varying vec3 w; varying float e;
+        void main(){ vec3 N=normalize(n); vec3 c=e>.5?texture2D(edge,u).rgb:texture2D(face,u).rgb;
+          // a soft light sweeps each face as it turns through the angle that catches it
+          vec3 S=normalize(N+w*.16);
+          float a=pow(max(dot(S,normalize(vec3(-.42,.3,1.))),0.),42.), b=pow(max(dot(S,normalize(vec3(.62,.12,1.))),0.),70.);
+          float lit=(1.-e)*(a*.5+b*.4);
+          c*=mix(mix(vec3(.96,.88,.78),vec3(1.02),smoothstep(0.,.7,N.z)),vec3(1.02),e);
+          c=mix(c,vec3(1.,.945,.7),clamp(lit,0.,1.)*.62);
+          gl_FragColor=vec4(min(c,1.),1.); }`,
+    }), MAX);
+    const front = new T.InstancedBufferAttribute(new Float32Array(MAX), 1); coins.geometry.setAttribute('front', front);
+    coins.frustumCulled = false; scene.add(coins);
 
-    const coins = await makeCoins(renderer, scene, gone, { fine, struck, light, shade, panel: !!panel });
-    if (!coins) return null;
+    /* ---------- Shadows. A tilted disc casts an ellipse, so each one is worked
+       out exactly and softened with its distance from the wall. ---------- */
+    const sA = new T.InstancedBufferAttribute(new Float32Array(MAX * 4), 4), sB = new T.InstancedBufferAttribute(new Float32Array(MAX * 3), 3);
+    const shadowGeo = new T.InstancedBufferGeometry();
+    shadowGeo.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
+    shadowGeo.setIndex([0, 1, 2, 0, 2, 3]); shadowGeo.setAttribute('a', sA); shadowGeo.setAttribute('b', sB);
+    const shadows = new T.Mesh(shadowGeo, new T.ShaderMaterial({
+      transparent: true, depthWrite: false,
+      vertexShader: `attribute vec4 a; attribute vec3 b; varying vec2 p; varying vec4 s;
+        void main(){ vec2 e=a.zw+b.y; p=position.xy*e; s=vec4(a.zw,b.yz);
+          float c=cos(b.x),n=sin(b.x); vec2 q=vec2(c*p.x-n*p.y,n*p.x+c*p.y)+a.xy;
+          gl_Position=projectionMatrix*viewMatrix*vec4(q,0.,1.); }`,
+      fragmentShader: `varying vec2 p; varying vec4 s;
+        void main(){ vec2 o=s.xy+s.z; float q=length(p/o), m=min(s.x,s.y); float v=1.-smoothstep(max(0.,(m-s.z)/(m+s.z)),1.,q);
+          gl_FragColor=vec4(.24,0.,.045,v*s.w); }`,
+    }));
+    shadows.frustumCulled = false; shadows.renderOrder = -1; scene.add(shadows);
 
-    /* ---------- The line the coins hang from ----------
+    /* ---------- Glints ----------
+       A small star where the light catches the bevel of the rim. It is not on a
+       timer: it appears when a coin turns through the angle that reflects the light. */
+    const gA = new T.InstancedBufferAttribute(new Float32Array(MAX * 4), 4), gB = new T.InstancedBufferAttribute(new Float32Array(MAX * 2), 2);
+    const glintGeo = new T.InstancedBufferGeometry();
+    glintGeo.setAttribute('position', shadowGeo.getAttribute('position')); glintGeo.setIndex(shadowGeo.getIndex());
+    glintGeo.setAttribute('a', gA); glintGeo.setAttribute('b', gB);
+    const glints = new T.Mesh(glintGeo, new T.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: T.CustomBlending,      // light is added to whatever is behind, page included
+      blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
+      vertexShader: `attribute vec4 a; attribute vec2 b; varying vec2 p; varying float g;
+        void main(){ p=position.xy; g=b.x; gl_Position=projectionMatrix*viewMatrix*vec4(a.xy+p*a.w,a.z,1.); gl_Position.z-=(b.y*.01+.004)*gl_Position.w; }`,
+      fragmentShader: `varying vec2 p; varying float g;
+        void main(){ vec2 q=abs(p); vec2 f=pow(max(1.-q,0.),vec2(2.6));
+          float ray=f.x*exp(-q.y*q.y*1500.)+f.y*exp(-q.x*q.x*1500.), d=dot(p,p);
+          float core=exp(-d*190.), halo=exp(-d*16.)*max(0.,1.-d)*.2;
+          gl_FragColor=vec4((vec3(1.,.97,.86)*(ray*.95+core)+vec3(1.,.74,.3)*halo)*g,0.); }`,
+    }));
+    glints.frustumCulled = false; glints.renderOrder = 1; scene.add(glints);
+    const SUN = new T.Vector3(-.34, .5, 1).normalize();
+
+    /* ---------- The arch ----------
        A fixed curve. Each coin hangs from its own place on it by its own elastic,
        and nothing joins one coin to another: pulling one cannot move the rest. */
-    let W = 1, H = 1, D = 60, Z0 = 60, line = null, N = 0, travel = 0, time = 0, pace = 1, B = 60;
+    let W = 1, H = 1, D = 60, Z0 = 60, R = 1, TH = 1, TOP = 0, LEN = 1, N = 0, travel = 0, time = 0;
     const list = [];
-    const archX = (s) => line.x(s), archY = (s) => line.y(s);
-    const placeOf = (k) => (line.len ? (k.i / N + travel) % 1 : (k.i + .5) / N);
+    const archX = (s) => R * Math.sin((s * 2 - 1) * TH), archY = (s) => TOP - R * (1 - Math.cos((s * 2 - 1) * TH));
     function resize() {
       const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
       const ratio = Math.min(devicePixelRatio || 1, 2);
@@ -119,60 +166,33 @@ export async function mountArch(stage, { onPull = () => {}, signal, layout = 'ar
       if (held) drop();
       W = w; H = h;
       renderer.setPixelRatio(ratio); renderer.setSize(W, H, false);
-      D = size ? W * size : clamp(Math.min(W * .064, H * .125), 50, 116); Z0 = D * (panel ? 1.75 : .95); pace = FEEL.travel * (size ? W / 1440 : 1);      // a small card is the large one, smaller
-      if (size) { CAM = 2600 * W / 1440; camera.near = CAM / 26; camera.far = CAM * 2.4; }
-      camera.aspect = W / H; camera.fov = 2 * Math.atan(H / 2 / CAM) * 180 / Math.PI; camera.position.z = CAM + Z0;
-      camera.zoom = scale; if (cropX || cropY) camera.setViewOffset(W, H, -cropX * W, -cropY * H, W, H);
-      camera.updateProjectionMatrix();
-      B = size ? Math.min(D, W * .08) * float : D;       // what it floats and lifts by: a very large coin moves no further than a small one
-      line = LAYOUTS[layout](W, H, D, { count, bow, gap, span });
-      if (panel) coins.setPanel(panel.x * W, -panel.y * H, panel.w * W, panel.h * H, Z0);
-      const n = line.n;
+      D = clamp(Math.min(W * .064, H * .125), 50, 116); Z0 = D * .95;
+      camera.aspect = W / H; camera.fov = 2 * Math.atan(H / 2 / CAM) * 180 / Math.PI; camera.position.z = CAM + Z0; camera.updateProjectionMatrix();
+      const c = W / 2 + D * 1.3, S = Math.min(c * (W < H ? .62 : .5), H * .4);
+      R = (c * c + S * S) / (2 * S); TH = Math.asin(Math.min(1, c / R)); TOP = H * (W < H ? .16 : .19); LEN = R * 2 * TH;
+      const n = clamp(Math.round(LEN / (D * 1.36)), 6, MAX);
       const fresh = n !== N;
       if (fresh) {
         N = n; list.length = 0;
-        for (let i = 0; i < N; i++) list.push({ i, s: 0, x: 0, y: 0, z: Z0, vx: 0, vy: 0, vz: 0, turn: 0, w: 0, lx: 0, ly: 0, lvx: 0, lvy: 0, lift: 0, seed: Math.random() * TAU, late: false, glint: 0, layer: 0, grip: 1, roll: 0, grow: 1, hidden: false, dull: false, wait: 0, age: 9, q: new T.Quaternion() });
+        for (let i = 0; i < N; i++) list.push({ i, s: 0, x: 0, y: 0, z: Z0, vx: 0, vy: 0, vz: 0, turn: 0, w: 0, lx: 0, ly: 0, lvx: 0, lvy: 0, lift: 0, seed: Math.random() * TAU, late: false, glint: 0, layer: 0, grip: 1, q: new T.Quaternion() });
       }
-      list.forEach((k, i) => { if (fresh) { k.s = placeOf(k); seat(k); } else { k.x = archX(k.s) + was[i][0]; k.y = archY(k.s) + was[i][1]; } });
-      coins.count = N;
+      list.forEach((k, i) => { if (fresh) { k.s = (k.i / N + travel) % 1; seat(k); } else { k.x = archX(k.s) + was[i][0]; k.y = archY(k.s) + was[i][1]; } });
+      coins.count = N; shadowGeo.instanceCount = glintGeo.instanceCount = N;
     }
-    function seat(k) { k.late = false; k.grip = 1; k.layer = 0; k.x = archX(k.s); k.y = archY(k.s) + (calm.matches ? 0 : B * .075 * Math.sin(time * 1.25 - k.i * .85)); k.z = Z0; k.lift = 0; k.vx = k.vy = k.vz = 0; }
-
-    /* how far before the panel (or behind it, less than nothing) the line passes at x */
-    function weave(x) {
-      const a = Math.abs(x - panel.x * W) / (panel.w * W * .54);
-      return panel.deep * W * (a > 1 ? -1 : -Math.cos(a * TAU));
-    }
-
-    /* ---------- Arriving ---------- */
-    let lag = 0;             // how much of the line the coins still have to run
-    const ARRIVE = 1.5;      // seconds a coin is steadied for, so it lands rather than swings
-    function arrive() {
-      if (enter === 'run' || enter === 'both') lag = 1;
-      for (const k of list) {
-        k.age = 0;
-        if (enter === 'drop') { k.wait = Math.round(Math.abs(k.i - (N - 1) / 2)) * .04; k.y = H * .5 / scale + D; }
-        if (enter === 'roll') { k.wait = .28; k.x += Math.max(W * .62, (W + D) * .56 - cropX * W); }
-        if (enter === 'grow') { k.wait = .1 + k.i * .11; k.grow = 0; }
-        if (enter === 'bounce') { k.wait = .1; k.y += H; }
-        if (enter === 'spin') { k.wait = .05; k.y -= H * .5 + D * .6; }
-      }
-    }
+    function seat(k) { k.late = false; k.grip = 1; k.layer = 0; k.x = archX(k.s); k.y = archY(k.s) + (calm.matches ? 0 : D * .075 * Math.sin(time * 1.25 - k.i * .85)); k.z = Z0; k.lift = 0; k.vx = k.vy = k.vz = 0; }
 
     /* ---------- Hand ---------- */
     let held = null, over = null, moved = 0, pid = null, mouse = null;
     const hand = { x: 0, y: 0, ox: 0, oy: 0, hx: 0, hy: 0 };
-    const toWorld = (e) => { const r = stage.getBoundingClientRect(); return [(e.clientX - r.left - W / 2 - cropX * W) / scale, (H / 2 - (e.clientY - r.top) + cropY * H) / scale]; };
-    const open = (e) => !through || !!e.target.closest(through);
+    const toWorld = (e) => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left - W / 2, H / 2 - (e.clientY - r.top)]; };
     function coinAt(x, y, touch) {
-      if (lag) return null;
-      let best = null, bd = Math.max(D * .62, (touch ? 38 : 30) / scale);
-      for (const k of list) { if (k.hidden) continue; const f = CAM / (CAM + Z0 - k.z), d = Math.hypot(k.x * f - x, k.y * f - y); if (d < bd) { bd = d; best = k; } }
+      let best = null, bd = Math.max(D * .62, touch ? 38 : 30);
+      for (const k of list) { const f = CAM / (CAM + Z0 - k.z), d = Math.hypot(k.x * f - x, k.y * f - y); if (d < bd) { bd = d; best = k; } }
       return best;
     }
     on(stage, 'pointerdown', (e) => {
       sound.wake();
-      if (held || e.button || !open(e)) return;
+      if (held || e.button) return;
       const [x, y] = toWorld(e), k = coinAt(x, y, e.pointerType !== 'mouse'); if (!k) return;
       e.preventDefault(); stage.setPointerCapture(e.pointerId); pid = e.pointerId;
       k.layer = 0; k.layer = 1 + Math.max(...list.map((o) => o.layer)); if (k.layer > 60) k.layer = 60;
@@ -183,7 +203,7 @@ export async function mountArch(stage, { onPull = () => {}, signal, layout = 'ar
     on(stage, 'pointermove', (e) => {
       const [x, y] = toWorld(e);
       if (held && e.pointerId === pid) { moved += Math.hypot(x - hand.x, y - hand.y); hand.x = x; hand.y = y; return; }
-      if (e.pointerType === 'mouse') { mouse = open(e) ? [x, y] : null; if (!mouse) { over = null; stage.classList.remove('is-over'); } }
+      if (e.pointerType === 'mouse') mouse = [x, y];
     });
     on(stage, 'pointerleave', () => { mouse = over = null; stage.classList.remove('is-over'); });
     on(stage, 'contextmenu', (e) => e.preventDefault());
@@ -203,10 +223,9 @@ export async function mountArch(stage, { onPull = () => {}, signal, layout = 'ar
     function step(dt) {
       time += dt;
     
-      if (!calm.matches && line.len) travel = (travel + dt * pace / line.len) % 1;      // the loop never waits for the hand
-      if (lag) lag = (1 - clamp((time - .35) / 1.35, 0, 1)) ** 3;
-      else for (const k of list) {
-        const s = placeOf(k);
+      if (!calm.matches) travel = (travel + dt * FEEL.travel / LEN) % 1;      // the loop never waits for the hand
+      for (const k of list) {
+        const s = (k.i / N + travel) % 1;
         if (s < k.s - .5 && !k.late) {
           // its place has gone round to the start; a coin still out on its elastic leaves by the near side first
           k.s = s; if (k === held || Math.hypot(k.x - archX(1), k.y - archY(1)) > D) k.late = true; else seat(k);
@@ -223,45 +242,32 @@ export async function mountArch(stage, { onPull = () => {}, signal, layout = 'ar
         k.x += dt * k.vx; k.y += dt * k.vy;
       }
 
-      const slack = Math.max(FEEL.slack, D * 2), wind = FEEL.wind * Math.min(1, 200 / D);      // a very large coin is a heavy one
-      const hold = FEEL.hold ** 2, drag = 2 * FEEL.coinDamp * FEEL.hold * (calm.matches ? 2.5 : 1), live = calm.matches ? 0 : 1, high = B * .9;
+      const hold = FEEL.hold ** 2, drag = 2 * FEEL.coinDamp * FEEL.hold * (calm.matches ? 2.5 : 1), live = calm.matches ? 0 : 1;
       for (const k of list) {
-        if (k.wait > 0) { k.wait -= dt; if (enter === 'drop') k.x = archX(k.s); continue; }
-        if (lag) {                             // still on its way along the line
-          const s = placeOf(k), side = Math.sign(s - .5) || 1; k.s = enter === 'run' ? s - lag * 1.08 : s + side * lag * .66;
-          k.x = archX(k.s); k.y = archY(k.s) + B * .075 * Math.sin(time * 1.25 - k.i * .85); k.vx = pace; k.vy = k.vz = 0; k.z = Z0 + (panel ? weave(k.x) : 0); continue;
-        }
-        if (k === held) k.age = 9;
-        k.age += dt; const landing = k.age < ARRIVE && k !== held;
-        if (enter === 'grow' && k.grow < 1) k.grow = k.age > .6 ? 1 : 1 - (1 - k.age / .6) ** 3;
-        if (enter === 'bounce' && k.age < .84) {
-          const a = k.age / .44, b = (k.age - .44) / .4; k.y = archY(k.s) + (a < 1 ? (H * .5 + D) * (1 - a * a) : H * .13 * 4 * b * (1 - b)); k.vy = 0; continue;
-        }
         // size of the swing, which fades evenly: distance alone drops to zero each time a coin passes its place
         const sp = Math.hypot(k.vx, k.vy), swing = Math.hypot(k.x - archX(k.s), k.y - archY(k.s), sp / FEEL.hold), away = clamp((swing / D - .25) / .9, 0, 1);
         if (k !== held && swing < D * .25) k.layer = 0;
-        const lift = k === held ? high : Math.max(high * away * away * (3 - 2 * away), k === over && !held ? B * .28 : 0);
+        const lift = k === held ? D * .9 : Math.max(D * .9 * away * away * (3 - 2 * away), k === over && !held ? D * .28 : 0);
         k.lift += (lift - k.lift) * (1 - Math.exp(-dt * 9));
         if (k !== held) {
           k.grip = Math.min(1, k.grip + dt / FEEL.letGo); const grip = k.grip * k.grip * (3 - 2 * k.grip);
-          const bob = live * B * .075, t = time * 1.25 - k.i * .85;
+          const bob = live * D * .075, t = time * 1.25 - k.i * .85;
           const dx = archX(k.s) + bob * .35 * Math.cos(t * .8 + k.seed) - k.x, dy = archY(k.s) + bob * Math.sin(t) + FEEL.gravity / hold - k.y;
-          const m = 1 / Math.sqrt(1 + (dx * dx + dy * dy) / (slack * slack));    // a hard pull flies back rather than snapping
-          const c = drag * (.25 + .75 * m) * (landing ? (enter === 'drop' ? 1.5 : 2.4) : 1);
-          const th = line.lean(k.s), go = calm.matches || k.late || !line.len ? 0 : pace;       // drag is against its moving place, so it never trails behind
+          const m = 1 / Math.sqrt(1 + (dx * dx + dy * dy) / (FEEL.slack * FEEL.slack));    // a hard pull flies back rather than snapping
+          const c = drag * (.25 + .75 * m);
+          const th = (k.s * 2 - 1) * TH, go = calm.matches || k.late ? 0 : FEEL.travel;       // drag is against its moving place, so it never trails behind
           k.vx += dt * grip * (hold * m * dx - c * (k.vx - go * Math.cos(th))); k.vy += dt * grip * (hold * m * dy - c * (k.vy + go * Math.sin(th)) - FEEL.gravity);
           k.x += dt * k.vx; k.y += dt * k.vy;
         }
-        const zt = Z0 + (panel ? (k === held || away > .4 ? panel.deep * W : weave(k.x)) : 0) + k.lift + live * B * .06 * Math.sin(time * .9 + k.seed);
+        const zt = Z0 + k.lift + live * D * .06 * Math.sin(time * .9 + k.seed);
         k.vz += dt * (220 * (zt - k.z) - 28 * k.vz); k.z += dt * k.vz;
 
         // turning: moving fast winds a coin up; afterwards it eases back into step with the rest
-        const push = Math.sign(k.w || k.vx || 1) * (landing && pose ? 0 : wind) * Math.tanh(Math.max(0, sp - 90) * .0011);
+        const push = Math.sign(k.w || k.vx || 1) * FEEL.wind * Math.tanh(Math.max(0, sp - 90) * .0011);
         if (Math.abs(push) > Math.abs(k.w)) k.w += (push - k.w) * (1 - Math.exp(-dt * 7));
         const slow = Math.exp(-Math.abs(k.w) / 2.2);
         k.w += dt * (-(1.5 + 3.2 * slow) * k.w + 3.5 * slow * -Math.sin(2 * k.turn)); k.turn += dt * k.w;
 
-        if (pose) k.roll += dt * (live * (pose.roll || 0) * (1 + (pose.rush || 0) * Math.exp(-k.age * 2.4)) + k.vx / (D / 2));
         // leaning into its own speed
         const kx = -.42 * Math.tanh(k.vy * .0009), ky = .42 * Math.tanh(k.vx * .0009);
         k.lvx += dt * (190 * (kx - k.lx) - 24 * k.lvx); k.lvy += dt * (190 * (ky - k.ly) - 24 * k.lvy); k.lx += dt * k.lvx; k.ly += dt * k.lvy;
@@ -270,37 +276,32 @@ export async function mountArch(stage, { onPull = () => {}, signal, layout = 'ar
     }
 
     /* ---------- Draw ---------- */
-    const X = new T.Vector3(1, 0, 0), Y = new T.Vector3(0, 1, 0), Zv = new T.Vector3(0, 0, 1), q1 = new T.Quaternion(), q2 = new T.Quaternion();
-    const aim = [0, 0];
-    /* 'chart': they stand at their own angles while they arrive, then all begin to turn */
-    const turned = () => { const t = Math.max(0, time - 1.4); return calm.matches ? 0 : FEEL.spin * .6 * t * t / (t + .8); };
-    /* 'once': a turn of four seconds in every eight */
-    const once = () => { if (calm.matches || time < 2) return 0; const t = Math.min(1, ((time - 2) % 8) / 4); return TAU * t * t * (3 - 2 * t); };
-    /* pose: the coin keeps its attitude */
-    function hang(k, dt) {
-      const { lean = 0, tilt = 0, turn = 0, sway = 0, follow = 0 } = pose, live = calm.matches ? 0 : 1, ease = 1 - Math.exp(-dt * 7);
-      const to = live && mouse && !held ? [clamp((mouse[0] - k.x) / (W / 2), -1, 1), clamp((mouse[1] - k.y) / (H / 2), -1, 1)] : [0, 0];
-      aim[0] += (to[0] - aim[0]) * ease; aim[1] += (to[1] - aim[1]) * ease;
-      const spun = enter === 'spin' ? -4 * Math.PI * (1 - Math.min(1, k.age / 1.35)) ** 3 : 0;
-      k.q.multiply(q1.setFromAxisAngle(X, -aim[1] * follow)); k.q.multiply(q1.setFromAxisAngle(Y, aim[0] * follow));
-      k.q.multiply(q1.setFromAxisAngle(Zv, lean)); k.q.multiply(q1.setFromAxisAngle(X, tilt + live * sway * .35 * Math.sin(time * .5 + 1)));
-      k.q.multiply(q1.setFromAxisAngle(Y, turn + live * sway * Math.sin(time * .7) + spun + k.turn + (spin === 'once' ? once() : 0) + (enter === 'bounce' ? 3 * (1 - Math.min(1, k.age / .84)) ** 2 : 0)));
-    }
+    const X = new T.Vector3(1, 0, 0), Y = new T.Vector3(0, 1, 0), Zv = new T.Vector3(0, 0, 1), q1 = new T.Quaternion(), q2 = new T.Quaternion(), M = new T.Matrix4(), P = new T.Vector3(), SC = new T.Vector3(), ex = new T.Vector3(), ey = new T.Vector3(), ez = new T.Vector3();
+    const LX = .03, LY = -.32;         // where the light throws a shadow, per px of height
     function draw(dt = 0) {
       for (const k of list) {
-        if (panel) {
-          const back = k.z < Z0, dx = Math.abs(k.x - panel.x * W) - panel.w * W / 2, dy = Math.abs(k.y + panel.y * H) - panel.h * H / 2;
-          k.hidden = back && dx < 0 && dy < 0; k.dull = back && dx < D && dy < D;       // no hand can reach it, and no star shines through the paper
-        }
-        const roll = clamp(-line.lean(k.s), -1.1, 1.1) * .85;
-        k.q.setFromAxisAngle(X, k.lx); k.q.multiply(q1.setFromAxisAngle(Y, k.ly)); if (pose) { hang(k, dt); coins.place(k, D, dt, B || W * .06); continue; }
-        if (spin === 'chart') { k.q.multiply(q1.setFromAxisAngle(X, .05)); k.q.multiply(q1.setFromAxisAngle(Y, -k.i * FEEL.phase - turned() + k.turn + (1 - k.grow) * 1.6)); coins.place(k, D, dt, W * .06); continue; }
-        k.q.multiply(q1.setFromAxisAngle(Zv, roll));
-        k.q.multiply(q2.setFromAxisAngle(X, .2 + (size && calm.matches ? 0 : .07) * Math.sin(time * .7 + k.seed)));
+        const r = D / 2;
+        const roll = clamp((1 - k.s * 2) * TH, -1.1, 1.1) * .85;
+        k.q.setFromAxisAngle(X, k.lx); k.q.multiply(q1.setFromAxisAngle(Y, k.ly)); k.q.multiply(q1.setFromAxisAngle(Zv, roll));
+        k.q.multiply(q2.setFromAxisAngle(X, .2 + .07 * Math.sin(time * .7 + k.seed)));
         k.q.multiply(q2.setFromAxisAngle(Y, k.i * FEEL.phase + time * FEEL.spin * (calm.matches ? 0 : 1) + k.turn));
-        coins.place(k, D, dt);
+        front.array[k.i] = k.layer; P.set(k.x, k.y, k.z); SC.setScalar(r); M.compose(P, k.q, SC); coins.setMatrixAt(k.i, M);
+
+        ex.copy(X).applyQuaternion(k.q); ey.copy(Y).applyQuaternion(k.q); ez.copy(Zv).applyQuaternion(k.q);
+        // the point of the visible rim that faces the light most squarely, and how squarely
+        const d = ez.z < 0 ? -1 : 1, hx = SUN.dot(ex), hy = SUN.dot(ey), hz = SUN.dot(ez) * d, hl = Math.hypot(hx, hy) || 1;
+        const hit = clamp((.6 * hl + .8 * hz - .972) / .026, 0, 1), want = hit * hit * (3 - 2 * hit);
+        k.glint += (want - k.glint) * (1 - Math.exp(-dt * 16));                // eased, so a fast spin shimmers rather than strobes
+        P.copy(ex).multiplyScalar(hx / hl * .955).addScaledVector(ey, hy / hl * .955).addScaledVector(ez, d * HALF).multiplyScalar(r);
+        gA.setXYZW(k.i, k.x + P.x, k.y + P.y, k.z + P.z, r * (.42 + .4 * k.glint)); gB.setXY(k.i, k.glint, k.layer);
+        let a = 0, b = 0, c = 0;
+        for (const [v, m] of [[ex, r], [ey, r], [ez, r * HALF]]) { const px = (v.x + v.z * LX) * m, py = (v.y + v.z * LY) * m; a += px * px; b += px * py; c += py * py; }
+        const t = (a + c) / 2, g = Math.sqrt(Math.max(0, (a - c) * (a - c) / 4 + b * b)), e1 = Math.sqrt(t + g), e2 = Math.sqrt(Math.max(1, t - g));
+        const soft = r * .1 + k.z * .25, o = k.i;
+        sA.setXYZW(o, k.x + k.z * LX, k.y + k.z * LY, e1, e2);
+        sB.setXYZ(o, .5 * Math.atan2(2 * b, a - c), soft, .34 * clamp(1.3 - k.z / D * .32, .4, 1) * clamp(.45 + e2 / soft * .55, 0, 1));
       }
-      coins.placed();
+      coins.instanceMatrix.needsUpdate = front.needsUpdate = gA.needsUpdate = gB.needsUpdate = sA.needsUpdate = sB.needsUpdate = true;
       renderer.render(scene, camera);
     }
 
@@ -314,14 +315,12 @@ export async function mountArch(stage, { onPull = () => {}, signal, layout = 'ar
       draw(dt);
     }
     const refit = () => { resize(); draw(); };      // redrawn at once: resizing a canvas blanks it
-    resize(); if (enter && !calm.matches) arrive();
-    if (size && calm.matches) { for (let i = 0; i < 480; i++) step(1 / 120); draw(1); } else draw();      // with motion reduced a card is settled before it is seen
-    on(window, 'resize', refit);
+    refit(); on(window, 'resize', refit);
     const ro = new ResizeObserver(refit); ro.observe(stage); undo.push(() => ro.disconnect(), () => cancelAnimationFrame(raf));
     raf = requestAnimationFrame((t) => { then = t; raf = requestAnimationFrame(frame); });
     return {
       /* the word pressed: the whole arch hops, most in the middle */
-      bounce() { for (const k of list) k.vy += (calm.matches ? 120 : 760) * Math.exp(-(((k.s - .5) / .3) ** 2)); if (pose) for (const k of list) k.w += 7; sound.twang(.5, 0); },
+      bounce() { for (const k of list) k.vy += (calm.matches ? 120 : 760) * Math.exp(-(((k.s - .5) / .3) ** 2)); sound.twang(.5, 0); },
       destroy: clear,
       /* "Play" can sit under a coin: a pull that ends over it is not a press */
       get busy() { return !!(eatClick || held); },
