@@ -4356,25 +4356,46 @@ html:has(> .coinjar-page) { overflow: hidden; scrollbar-gutter: auto; }     /* o
 /* Coin Cards — play/coin-cards.html. A card is always 16:9 and everything on it is a share of
    its width (cqw), so a small card is the large one, smaller. The scene is arch/arch.js. */
 .cards-page { background: #ecebe9; }
-html:has(> .cards-page) { overflow: hidden; scrollbar-gutter: auto; }
-.cards { position: fixed; inset: 0; display: flex; flex-direction: column; background: #ecebe9; color: #111; -webkit-tap-highlight-color: transparent; }
-.cards__top { flex: none; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem 1rem; padding: max(1rem, env(safe-area-inset-top)) max(var(--gutter), env(safe-area-inset-left)) 1rem; }
-.cards__btn { min-height: 2.75rem; padding: 0 1rem; display: inline-flex; align-items: center; gap: .4em; white-space: nowrap; border: 1px solid rgba(0, 0, 0, .3); border-radius: .5rem; background: none; color: #111; font: inherit; font-size: .875rem; text-decoration: none; cursor: pointer; transition: background-color .2s, color .2s; }
-.cards__btn:hover { background: #111; color: #fff; }
-.cards__nav { display: flex; }
-.cards__nav a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 .75rem; font-size: .875rem; color: rgba(0, 0, 0, .66); text-decoration: none; }
-.cards__nav a:hover, .cards__nav a[aria-current] { color: #000; }
-.cards__nav a[aria-current] { text-decoration: underline; text-underline-offset: .4em; text-decoration-thickness: 1px; }
-.cards__btn:focus-visible, .cards__nav a:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
-.cards__main { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; container-type: size; }
-.cards__name { display: none; }
+.is-card-open:has(> .cards-page) { overflow: hidden; }
+.cards { min-height: 100svh; color: #111; padding-bottom: max(4rem, env(safe-area-inset-bottom)); -webkit-tap-highlight-color: transparent; }
+.cards__top { display: flex; justify-content: space-between; align-items: center; gap: .5rem 1rem; padding: max(1rem, env(safe-area-inset-top)) max(var(--gutter), env(safe-area-inset-left)) 1rem; }
+.cards__btn { min-height: 2.75rem; min-width: 2.75rem; padding: 0 1rem; display: inline-flex; align-items: center; justify-content: center; gap: .4em; white-space: nowrap; border: 1px solid rgba(0, 0, 0, .3); border-radius: .5rem; background: none; color: #111; font: inherit; font-size: .875rem; text-decoration: none; cursor: pointer; transition: background-color .2s, color .2s; }
+@media (hover: hover) { .cards__btn:hover { background: #111; color: #fff; } }
+.cards__btn:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+.cards__title { padding: clamp(1.5rem, 5vw, 4.5rem) var(--gutter) clamp(1.5rem, 3.4vw, 3rem); }
+.cards__title h1 { margin: 0; font: italic 500 clamp(3rem, 8vw, 7.5rem)/1 'Playfair Display', Georgia, serif; letter-spacing: -.01em; color: #111; text-align: left; }
+.cards__title p { margin: .9em 0 0; text-align: left; color: #111; }
+.cards__grid { list-style: none; margin: 0; padding: 0 var(--gutter); display: grid; gap: clamp(1.5rem, 3vw, 3rem) clamp(1rem, 2vw, 2rem); }
+@media (min-width: 48rem) { .cards__grid { grid-template-columns: 1fr 1fr; } }
+.tile { position: relative; margin: 0; }
+.tile__open { display: block; width: 100%; padding: 0; border: 0; background: none; color: #111; font: inherit; text-align: left; cursor: pointer; }
+.tile__frame, .still { display: block; position: relative; aspect-ratio: 16 / 9; }
+.tile__frame.is-away { visibility: hidden; }
+.still { overflow: hidden; container-type: inline-size; }
+.still img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.tile__name { display: block; padding-top: .7rem; font-size: .9375rem; line-height: 1.3; }
+.tile__name span { display: inline-block; min-width: 1.4em; color: rgba(0, 0, 0, .62); font-variant-numeric: tabular-nums; }
+.tile__open:focus-visible { outline: 2px solid #111; outline-offset: 5px; }
+/* over the picture, once its coins are there. The small type is a miniature here, not kept at a size to read. */
+.tile__live { position: absolute; inset: 0 0 auto; aspect-ratio: 16 / 9; pointer-events: none; opacity: 0; container-type: size; --least: 0px; }
+.tile__live.is-shown { opacity: 1; transition: opacity .3s ease-out; }
+
+.opened { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; color: #111; -webkit-tap-highlight-color: transparent; }
+.opened__room { position: absolute; inset: 0; background: #ecebe9; }
+.opened__top { position: relative; flex: none; }
+.opened__steps { display: flex; align-items: center; gap: .75rem; }
+.opened__steps p { margin: 0; min-width: 15rem; text-align: center; font-size: .875rem; line-height: 1.3; }
+.opened__steps p span { color: rgba(0, 0, 0, .62); margin-right: .4em; font-variant-numeric: tabular-nums; }
+.opened__main { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; container-type: size; }
+.opened__frame { position: relative; width: min(100cqw, 100cqh * 16 / 9); transform-origin: 0 0; }
+.opened__veil { position: absolute; inset: 0; pointer-events: none; }
 @media (max-width: 47.99rem) {
-    .cards__nav { order: 3; width: 100%; justify-content: space-between; }
-    .cards__nav a { padding: 0; min-width: 2rem; justify-content: center; }
-    .cards__name { display: block; order: 4; width: 100%; margin: 0; text-align: center; font-size: .875rem; line-height: 1.2; }
+    .opened__top { flex-wrap: wrap; }
+    .opened__steps { order: 3; width: 100%; justify-content: space-between; }
+    .opened__steps p { min-width: 0; }
 }
 
-.card { position: relative; width: min(100cqw, 100cqh * 16 / 9); aspect-ratio: 16 / 9; }
+.card { position: relative; width: 100%; aspect-ratio: 16 / 9; }
 .card__stage { position: absolute; inset: 0; overflow: hidden; container-type: inline-size; touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .card__stage.is-over { cursor: grab; }
 .card__stage.is-held { cursor: grabbing; }
@@ -4387,7 +4408,7 @@ html:has(> .cards-page) { overflow: hidden; scrollbar-gutter: auto; }
 .card--grey .card__stage { background: #dbdad6; }
 .card p { margin: 0; }
 .card__big { position: absolute; left: 5.5cqw; bottom: 8.4cqw; padding: 0; border: 0; background: none; color: #111; font: italic 500 8cqw/1 'Playfair Display', Georgia, serif; letter-spacing: -.01em; text-align: left; white-space: nowrap; }
-.card__small { position: absolute; left: 5.5cqw; top: 5.2cqw; font-size: max(11px, 1.55cqw); line-height: 1.1; text-align: left; color: #111; }
+.card__small { position: absolute; left: 5.5cqw; top: 5.2cqw; font-size: max(var(--least, 11px), 1.55cqw); line-height: 1.1; text-align: left; color: #111; }
 :is(.card--red, .card--black) :is(.card__big, .card__small) { color: #fff; }
 /* the edge a line rises from behind: room for the tails of italic letters, taken back outside */
 .card__line { display: block; overflow: hidden; padding: .1em .16em .3em; margin: -.1em -.16em -.3em; }
@@ -4410,12 +4431,12 @@ html:has(> .cards-page) { overflow: hidden; scrollbar-gutter: auto; }
 .card__poster + .card__poster { left: 51.9%; }
 .card__poster:not(.card__poster + .card__poster) { background: linear-gradient(170deg, #cf1631, #cb132f 55%, #a90e2a); }
 .card__poster:not(.card__poster + .card__poster) :is(.card__big, .card__small) { color: #fff; }
-.card__poster .card__big { left: 2.4cqw; bottom: max(4.7cqw, 2.8cqw + 12px); font-size: 5.8cqw; }
-.card__poster .card__small { left: 2.4cqw; top: auto; bottom: 1.6cqw; font-size: max(11px, 1.3cqw); }
+.card__poster .card__big { left: 2.4cqw; bottom: max(4.7cqw, 2.8cqw + var(--least, 11px) * 1.1); font-size: 5.8cqw; }
+.card__poster .card__small { left: 2.4cqw; top: auto; bottom: 1.6cqw; font-size: max(var(--least, 11px), 1.3cqw); }
 /* on a phone the address does not fit across a poster: two lines, broken at its dot */
 @container (max-width: 27rem) {
-    .card__poster .card__small { width: min-content; }
-    .card__poster .card__big { bottom: calc(2.8cqw + 24px); }
+    .opened .card__poster .card__small { width: min-content; }
+    .opened .card__poster .card__big { bottom: calc(2.8cqw + 24px); }
 }
 .card--two-posters .arch__coins { clip-path: polygon(16.9% 11.1%, 48.1% 11.1%, 48.1% 50%, 51.9% 50%, 51.9% 11.1%, 83.1% 11.1%, 83.1% 88.9%, 51.9% 88.9%, 51.9% 50%, 48.1% 50%, 48.1% 88.9%, 16.9% 88.9%); }
 .card--two-posters .card__coin { inset: 11.1% 16.9%; border-radius: 0; }
@@ -4437,7 +4458,7 @@ html:has(> .cards-page) { overflow: hidden; scrollbar-gutter: auto; }
 .card__time .jarclock__digit + .jarclock__digit { margin-left: -.05em; }
 /* 7 Turn chart */
 .card--turn-chart .card__big { bottom: 5.7cqw; font-size: 6.7cqw; }
-.card__labels { position: absolute; left: 5%; width: 90%; top: 65.2%; display: grid; grid-template-columns: repeat(6, 1fr); text-align: center; font-size: max(11px, 1.5cqw); line-height: 1.1; color: #111; }
+.card__labels { position: absolute; left: 5%; width: 90%; top: 65.2%; display: grid; grid-template-columns: repeat(6, 1fr); text-align: center; font-size: max(var(--least, 11px), 1.5cqw); line-height: 1.1; color: #111; }
 .card--turn-chart .card__coin { inset: 32% 4% 38%; border-radius: 6px; }
 /* 9 Quiet */
 .card--quiet .card__big { bottom: 25.3cqw; font-size: 6.5cqw; }
@@ -4447,33 +4468,33 @@ html:has(> .cards-page) { overflow: hidden; scrollbar-gutter: auto; }
 .card__panel { position: absolute; left: 31.2%; top: 13.05%; width: 37.6%; height: 73.5%; background: #f6f6f4; box-shadow: 0 .8cqw 2.2cqw rgba(70, 0, 14, .38); }
 .card__panel .card__big { left: 3.2cqw; bottom: 3.2cqw; font-size: 5.8cqw; color: #111; }
 .card--through-the-panel .card__coin { inset: 13% 4% 40%; border-radius: 6px; }
-.card__failed { position: absolute; inset: auto 5.5cqw 5.5cqw; text-align: center; font-size: max(11px, 1.55cqw); color: #fff; }
+.card__failed { position: absolute; inset: auto 5.5cqw 5.5cqw; text-align: center; font-size: max(var(--least, 11px), 1.55cqw); color: #fff; }
 .card--split .card__failed { left: 55cqw; }
 
 /* Arriving: ground, coin, large words, small line. The coin's own part is in arch.js. */
 @media (prefers-reduced-motion: no-preference) {
-    .js .card.is-waiting .card__line > span { transform: translateY(125%); }
-    .js .card.is-waiting .card__small { opacity: 0; }
-    .js .card--split.is-waiting .card__stage::before { clip-path: inset(0 0 0 100%); }
-    .js .card.is-waiting .card__labels span { opacity: 0; }
-    .js .card.is-waiting .card__poster { transform: translateY(135%); }
-    .js .card.is-waiting .card__panel { transform: translateY(130%); }
-    .js .card.is-waiting .card__hole { clip-path: circle(4.7cqw); opacity: 0; }
-    .js .card.is-waiting :is(.card__jar, .card__time) { opacity: 0; }
-    .card.is-in .card__poster { animation: card-up .85s cubic-bezier(.2, .8, .2, 1) backwards; }
-    .card.is-in .card__poster + .card__poster { animation-delay: .09s; }
-    .card.is-in .card__panel { animation: card-up .85s cubic-bezier(.2, .8, .2, 1) backwards; }
-    .card.is-in .card__hole { animation: card-open 1.2s cubic-bezier(.5, 0, .15, 1) .15s backwards; }
-    .card--coin-window.is-in .arch__coins { animation: card-see 1.2s cubic-bezier(.5, 0, .15, 1) .15s backwards; }
-    .card.is-in .card__jar { animation: card-light 1s ease-out backwards; }
-    .card.is-in .card__time { animation: card-light .7s ease-out 1s backwards; }
-    .card.is-in .card__labels span { animation: card-small .5s ease-out calc(.25s + var(--n, 0) * .11s) backwards; }
-    .card.is-in .card__line > span { animation: card-rise .95s cubic-bezier(.2, .75, .2, 1) .45s backwards; }
-    .card.is-in .card__small { animation: card-small .65s ease-out .95s backwards; }
-    .card--split.is-in .card__stage::before { animation: card-wipe .8s cubic-bezier(.3, .5, .2, 1) backwards; }
-    .card.is-in .card__line + .card__line > span { animation-delay: .55s; }
-    .card--quiet.is-in .card__line > span { animation-delay: .75s; }
-    .card--turn-chart.is-in .card__line > span { animation-delay: .7s; }
+    .js .card.is-waiting:not(.is-quick) .card__line > span { transform: translateY(125%); }
+    .js .card.is-waiting:not(.is-quick) .card__small { opacity: 0; }
+    .js .card--split.is-waiting:not(.is-quick) .card__stage::before { clip-path: inset(0 0 0 100%); }
+    .js .card.is-waiting:not(.is-quick) .card__labels span { opacity: 0; }
+    .js .card.is-waiting:not(.is-quick) .card__poster { transform: translateY(135%); }
+    .js .card.is-waiting:not(.is-quick) .card__panel { transform: translateY(130%); }
+    .js .card.is-waiting:not(.is-quick) .card__hole { clip-path: circle(4.7cqw); opacity: 0; }
+    .js .card.is-waiting:not(.is-quick) :is(.card__jar, .card__time) { opacity: 0; }
+    .card.is-in:not(.is-quick) .card__poster { animation: card-up .85s cubic-bezier(.2, .8, .2, 1) backwards; }
+    .card.is-in:not(.is-quick) .card__poster + .card__poster { animation-delay: .09s; }
+    .card.is-in:not(.is-quick) .card__panel { animation: card-up .85s cubic-bezier(.2, .8, .2, 1) backwards; }
+    .card.is-in:not(.is-quick) .card__hole { animation: card-open 1.2s cubic-bezier(.5, 0, .15, 1) .15s backwards; }
+    .card--coin-window.is-in:not(.is-quick) .arch__coins { animation: card-see 1.2s cubic-bezier(.5, 0, .15, 1) .15s backwards; }
+    .card.is-in:not(.is-quick) .card__jar { animation: card-light 1s ease-out backwards; }
+    .card.is-in:not(.is-quick) .card__time { animation: card-light .7s ease-out 1s backwards; }
+    .card.is-in:not(.is-quick) .card__labels span { animation: card-small .5s ease-out calc(.25s + var(--n, 0) * .11s) backwards; }
+    .card.is-in:not(.is-quick) .card__line > span { animation: card-rise .95s cubic-bezier(.2, .75, .2, 1) .45s backwards; }
+    .card.is-in:not(.is-quick) .card__small { animation: card-small .65s ease-out .95s backwards; }
+    .card--split.is-in:not(.is-quick) .card__stage::before { animation: card-wipe .8s cubic-bezier(.3, .5, .2, 1) backwards; }
+    .card.is-in:not(.is-quick) .card__line + .card__line > span { animation-delay: .55s; }
+    .card--quiet.is-in:not(.is-quick) .card__line > span { animation-delay: .75s; }
+    .card--turn-chart.is-in:not(.is-quick) .card__line > span { animation-delay: .7s; }
 }
 @keyframes card-up { from { transform: translateY(135%); } }
 @keyframes card-open { from { clip-path: circle(4.7cqw); } to { clip-path: circle(22.5cqw); } }

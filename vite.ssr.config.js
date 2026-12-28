@@ -11,5 +11,8 @@ export default defineConfig({
         ssr: 'src/prerender.jsx',
         outDir: 'dist-ssr',
         emptyOutDir: true,
+        /* the pictures a page shows are named here as the client build names them */
+        assetsDir: '_build',
+        rollupOptions: { output: { assetFileNames: '_build/[name]-[hash][extname]' } },
     },
 });
