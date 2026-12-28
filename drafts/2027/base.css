@@ -1,3 +1,0 @@
-@font-face{font-family:GS;src:url(../../src/fonts/google-sans-normal-latin.woff2);font-weight:400 700}
-*{margin:0;box-sizing:border-box}body{width:2400px;height:1350px;overflow:hidden;position:relative;font:500 34px/1.25 GS}canvas{position:absolute;inset:0;width:2400px;height:1350px}
-p{position:absolute;z-index:2}.tl{left:80px;top:70px}.tr{right:80px;top:70px;text-align:right}.bl{left:80px;bottom:70px}.br{right:80px;bottom:70px;text-align:right}

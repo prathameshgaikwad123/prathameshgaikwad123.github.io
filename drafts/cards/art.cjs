@@ -1,0 +1,2 @@
+const {chromium}=require('playwright'),fs=require('fs');(async()=>{const b=await chromium.launch(),p=await b.newPage();p.on('pageerror',e=>{console.log(e.message);process.exit(1)});await p.goto('http://localhost:4300/drafts/cards/art.html');await p.waitForFunction(()=>document.title=='done');fs.mkdirSync('art',{recursive:true});
+for(const n of await p.evaluate(()=>Object.keys(V))) fs.writeFileSync(`art/${n}.png`,Buffer.from((await p.evaluate(n=>shoot(n),n)).split(',')[1],'base64'));await b.close()})()
