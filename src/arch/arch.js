@@ -249,7 +249,7 @@ export async function mountArch(stage, { onPull = () => {}, signal, layout = 'ar
         const roll = clamp(-line.lean(k.s), -1.1, 1.1) * .85;
         k.q.setFromAxisAngle(X, k.lx); k.q.multiply(q1.setFromAxisAngle(Y, k.ly)); if (pose) { hang(k, dt); coins.place(k, D, dt, B); continue; }
         k.q.multiply(q1.setFromAxisAngle(Zv, roll));
-        k.q.multiply(q2.setFromAxisAngle(X, .2 + .07 * Math.sin(time * .7 + k.seed)));
+        k.q.multiply(q2.setFromAxisAngle(X, .2 + (size && calm.matches ? 0 : .07) * Math.sin(time * .7 + k.seed)));
         k.q.multiply(q2.setFromAxisAngle(Y, k.i * FEEL.phase + time * FEEL.spin * (calm.matches ? 0 : 1) + k.turn));
         coins.place(k, D, dt);
       }
