@@ -66,7 +66,22 @@ export const SFX = (() => {
     }
     return b;
   }
+  /* a struck string: a burst of noise going round a loop as long as the note, losing its edge each time */
+  const strings = new Map();
+  function string(f) {
+    if (strings.has(f)) return strings.get(f);
+    const sr = ac.sampleRate, n = Math.floor(sr * 1.7), b = ac.createBuffer(1, n, sr), d = b.getChannelData(0), len = Math.max(2, Math.round(sr / f)), keep = f > 1200 ? .990 : .9965;
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * .8;
+    for (let i = len; i < n; i++) d[i] = keep * (.62 * d[i - len] + .38 * d[i - len + 1]);
+    for (let i = 0; i < 400; i++) d[n - 1 - i] *= i / 400;
+    strings.set(f, b); return b;
+  }
   return {
+    pluck(f, v = .6, pan = 0) {
+      if (!live() || voices > cap) return; voices++; setTimeout(() => voices--, 160);
+      const t = ac.currentTime, s = ac.createBufferSource(), g = ac.createGain(); s.buffer = string(f); g.gain.value = .10 + .26 * v; s.connect(g); out(g, clamp(pan, -.8, .8), .3); s.start(t);
+      bell(t, f * 2, { gain: .018 * v, decay: .5, ratios: [1, 2.01], amps: [1, .3], pan, send: .4 });
+    },
     // speed 0..1; call it again as the speed changes, and with 0 to stop
     roll(speed, pan = 0) {
       if (!live()) return; const t = ac.currentTime;
@@ -154,7 +169,7 @@ export const SFX = (() => {
     },
     // hand the audio device back once the tails have rung out
     dispose() {
-      this.humStop(); rolling = rollBuf = null; const a = ac; if (!a) return; ac = null;
+      this.humStop(); rolling = rollBuf = null; strings.clear(); const a = ac; if (!a) return; ac = null;
       setTimeout(() => { try { a.close(); } catch (e) { /* already closed */ } }, 3200);
     },
     // curtain lifts

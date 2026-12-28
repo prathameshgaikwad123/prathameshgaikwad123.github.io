@@ -77,8 +77,12 @@ const CARDS = [
         id: 'calling-card', name: 'Calling card', ground: 'grey',
         body: (
             <>
-                <div className="bcard bcard--back"><Art view="arch" /></div>
-                <div className="bcard bcard--front"><p className="head">Prathamesh<br />Gaikwad</p><p className="small">Brand and digital designer</p></div>
+                <p className="toss__word" data-side>Heads.</p>
+                <div className="toss" data-toss>
+                    <div className="toss__face toss__face--heads"><p className="head">Prathamesh<br />Gaikwad</p><p className="small" data-role>Brand designer</p></div>
+                    <div className="toss__face toss__face--tails"><Art view="arch" /><p className="head">Your<br />call</p></div>
+                </div>
+                <button type="button" className="hit" data-flip aria-label="Toss the card" />
             </>
         ),
     },
@@ -88,6 +92,7 @@ const CARDS = [
             <>
                 <Art view="sweep" y={0.3} />
                 <p className="big">{[...'Play'].map((l, i) => <span key={i} data-letter>{l}</span>)}</p>
+                <p className="small play__hint">Every ridge is a string.<br />Run your hand across.</p>
             </>
         ),
     },
@@ -120,26 +125,22 @@ const CARDS = [
         ),
     },
     {
-        id: 'coin-arch', name: 'Coin Arch', ground: 'blush',
+        id: 'coin-arch', name: 'Coin Arch', ground: 'game',
         body: (
             <>
-                <div className="project">
-                    <div className="project__art"><Art view="arch" /></div>
-                    <div className="project__foot"><div><p className="head">Coin Arch</p><p className="small">Side quest, 3D</p></div><a className="btn" href="/play/coin-arch">Play it</a></div>
-                </div>
+                <Art view="over" />
+                <div className="over"><p className="head">Coin Arch</p><a className="btn btn--light" href="/play/coin-arch">Play it</a></div>
             </>
         ),
     },
     {
-        id: 'small-change', name: 'Small change', ground: 'grey',
+        id: 'small-change', name: 'Small change', ground: 'paper',
         body: (
             <>
-                <div className="bento">
-                    <div className="bento__art"><Art view="tall" y={1} /></div>
-                    <div className="bento__a"><p className="head">Five years of<br />making things move</p><p className="small">Identity, websites, print, motion</p></div>
-                    <div className="bento__b"><p className="small">Nashik, <span data-nashik>India</span></p><p className="head">Here</p></div>
-                    <div className="bento__c"><p className="small">Open to</p><p className="head">Remote</p></div>
-                </div>
+                <div className="change"><Art view="change" /></div>
+                <p className="head change__head">Small change,<br />big difference</p>
+                <div className="dial"><span className="dial__marks" /><span className="dial__dot" /><Art view="dial" /><input type="range" min="0" max="100" defaultValue="35" aria-label="Turn the coin" data-dial /></div>
+                <p className="change__sum"><b data-amount>35</b></p>
             </>
         ),
     },

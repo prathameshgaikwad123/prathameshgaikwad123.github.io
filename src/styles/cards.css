@@ -25,7 +25,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .cell__name { padding-top: 0.7rem; }
 .slot { position: relative; aspect-ratio: 16 / 9; }
 .slot__open { position: absolute; inset: 0; width: 100%; border-radius: 10px; }
-@media (max-width: 64rem) { .cell { grid-column: span 3; } .cell--half { grid-column: 1 / -1; } }
+@media (max-width: 64rem) { .cell { grid-column: span 3; } .cell--half, .cell--full { grid-column: 1 / -1; } }
 @media (max-width: 40rem) { .cell { grid-column: 1 / -1; } }
 
 /* ---------- a card ---------- */
@@ -87,13 +87,37 @@ html.js .is-in .rise > span { transform: none; transition: transform 1s var(--ou
 html.js .phone__note { opacity: 0; translate: 0 5cqw; scale: 0.94; }
 html.js .is-in .phone__note { opacity: 1; translate: none; scale: none; transition: 0.8s var(--out) 1.1s; }
 
-.bcard { width: 43%; aspect-ratio: 1.7; overflow: hidden; border-radius: 0.7cqw; box-shadow: 0 2cqw 4cqw -1.4cqw rgba(60, 0, 15, 0.45); transition: translate 0.8s var(--out), rotate 0.8s var(--out); }
-.bcard--back { left: 14%; top: 12%; background: var(--ink); }
-.bcard--front { right: 14%; bottom: 12%; background: #fff; border-right: 1.5cqw solid var(--red); }
-.bcard .head { position: absolute; left: 2.4cqw; top: 2.2cqw; font-size: 3.4cqw; }
-.bcard .small { position: absolute; left: 2.4cqw; bottom: 2.1cqw; }
-.is-on .bcard--back { translate: -10% 10%; rotate: -4deg; }
-.is-on .bcard--front { translate: 10% -8%; rotate: 3deg; }
+.hit { position: absolute; inset: 0; width: 100%; }
+.on-game { color: #fff; background: radial-gradient(85% 95% at 50% 24%, #d41832, #cb132f 48%, #b30f2b 82%, #a00c27); }
+
+.card__in > .toss__word { left: 3.4cqw; bottom: 1.6cqw; font-weight: 500; font-size: 19cqw; line-height: 1; letter-spacing: -0.065em; }
+.card__in > .toss { left: 40%; top: 13%; width: 49%; aspect-ratio: 1.7; rotate: -7deg; transform-style: preserve-3d; }
+.card--calling-card .card__in { perspective: 130cqw; }
+.toss__face { position: absolute; inset: 0; overflow: hidden; border-radius: 0.9cqw; backface-visibility: hidden; box-shadow: 0 2cqw 4cqw -1.4cqw rgba(60, 0, 15, 0.5); }
+.toss__face--heads { background: #fff; color: var(--ink); border-right: 1.6cqw solid var(--red); }
+.toss__face--tails { background: var(--ink); color: var(--paper); transform: rotateX(180deg); }
+.toss .head { position: absolute; left: 2.8cqw; top: 2.6cqw; font-size: 4.6cqw; }
+.toss__face--tails .head { left: 0; right: 0; top: auto; bottom: 3cqw; text-align: center; font-size: 4cqw; }
+.toss .small { position: absolute; left: 2.8cqw; bottom: 2.4cqw; }
+
+.over { left: 0; right: 0; bottom: 9%; text-align: center; }
+.over .head { font-size: 7cqw; margin-bottom: 2.2cqw; }
+.btn--light { background: #fff; color: var(--red); font-size: 2.2cqw; padding: 1.4cqw 2.6cqw; }
+.btn--light:hover { color: #fff; }
+
+.card__in > .change { inset: 0 0 0 36%; overflow: hidden; background: var(--ink); }
+.card__in > .change__head { left: 3.4cqw; top: 3.4cqw; font-size: 4.5cqw; }
+.card__in > .dial { left: 3.4cqw; bottom: 3.4cqw; width: 23cqw; height: 23cqw; border-radius: 50%; background: #fff; box-shadow: 0 1.6cqw 3.4cqw -1cqw rgba(60, 0, 15, 0.4); }
+.dial__marks { position: absolute; inset: 1.1cqw; border-radius: 50%; background: repeating-conic-gradient(from 225deg, var(--ink) 0 1.2deg, #0000 1.2deg 13.5deg); mask: conic-gradient(from 224deg, #000 272deg, #0000 0), radial-gradient(circle, #0000 9.3cqw, #000 9.4cqw); mask-composite: intersect; }
+.dial__dot { position: absolute; inset: 0; rotate: var(--turn, -40deg); }
+.dial__dot::before { content: ''; position: absolute; left: 50%; top: 0.55cqw; width: 1.9cqw; height: 1.9cqw; margin-left: -0.95cqw; border-radius: 50%; background: var(--red); }
+.dial .art { inset: 2.2cqw; }
+.dial input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+.dial:has(:focus-visible) { outline: 3px solid var(--red); outline-offset: 3px; }
+.card__in > .change__sum { left: 27.4cqw; width: 7.4cqw; bottom: 3.4cqw; text-align: right; }
+.change__sum b { font-weight: 500; font-size: 4.5cqw; line-height: 0.8; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+
+.card__in > .play__hint { right: 3.4cqw; top: 3.2cqw; text-align: right; }
 
 .card__in > .big { left: 1.6cqw; bottom: -7.2cqw; white-space: nowrap; font-weight: 700; font-size: 50cqw; line-height: 0.95; letter-spacing: -0.065em; color: var(--blush); }
 
@@ -116,22 +140,6 @@ html.js .is-in .phone__note { opacity: 1; translate: none; scale: none; transiti
 .ticket__seat { position: absolute; left: 2cqw; top: 2.4cqw; font-size: 2.6cqw; line-height: 1.05; letter-spacing: -0.03em; }
 .ticket__stub .small { left: 2cqw; }
 .is-on .ticket__stub { rotate: 9deg; translate: 2.4cqw -0.6cqw; }
-
-.project { left: 50%; top: 50%; width: 46%; translate: -50% -50%; padding: 1.1cqw; background: #fff; border-radius: 1.8cqw; box-shadow: 0 2cqw 4.6cqw -1.4cqw rgba(90, 0, 20, 0.4); transition: scale 0.8s var(--out); }
-.is-on .project { scale: 1.1; }
-.project__art { position: relative; aspect-ratio: 1.7; overflow: hidden; background: var(--ink); border-radius: 1cqw; }
-.project__foot { display: flex; justify-content: space-between; align-items: center; padding: 1.6cqw 0.9cqw 0.8cqw; }
-.project .head { font-size: 2.8cqw; line-height: 1.15; }
-.project .small { color: #6d6366; font-size: max(1.75cqw, 9px); }
-
-.bento { inset: 6%; display: grid; grid-template: 1fr 1fr / 1.5fr 1fr 1fr; gap: 1.4cqw; transition: grid-template-columns 0.9s var(--out), grid-template-rows 0.9s var(--out); }
-.is-on .bento { grid-template: 1.25fr 1fr / 1fr 1.5fr 1fr; }
-.bento > div { position: relative; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; padding: 1.8cqw; border-radius: 1.8cqw; }
-.bento .head { font-size: 3.5cqw; }
-.bento__art { grid-row: 1 / 3; background: var(--ink); }
-.bento__a { grid-column: 2 / 4; background: #fff; }
-.bento__b { background: var(--red); color: #fff; font-variant-numeric: tabular-nums; }
-.bento__c { background: var(--blush); }
 
 .card__in > .quiet__head { left: 4cqw; top: 3.6cqw; }
 .card--long-run .head { font-size: 5.2cqw; }
