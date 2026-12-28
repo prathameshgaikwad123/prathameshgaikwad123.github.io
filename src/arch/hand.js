@@ -154,7 +154,8 @@ export async function mountCoin(stage, { act, size, at = [.5, .5], medal, shade 
         }
         for (let i = 1; i < type.length; i++) {                                  // letters in a row keep out of each other
           const a = type[i - 1], b = type[i]; if (a.row !== b.row) continue;
-          const rest = b.hx - a.hx, over = rest * .93 - (rest + b.x - a.x); if (over > 0 && Math.abs(a.y - b.y) < a.h * 1.2) { a.fx -= over * 420; b.fx += over * 420; }
+          const rest = b.hx - a.hx, over = rest * .93 - (rest + b.x - a.x), beside = 1 - smooth(.5, 1.4, Math.abs(a.y - b.y) / a.h);      // less the further one has been pushed out of the row
+          if (over > 0) { a.fx -= over * 420 * beside; b.fx += over * 420 * beside; }
         }
         for (const c of type) { const f = Math.exp(-dt * 15); c.vx = (c.vx + dt * c.fx) * f; c.vy = (c.vy + dt * c.fy) * f; c.va = (c.va + dt * c.fa) * f; c.x += dt * c.vx; c.y += dt * c.vy; c.a = clamp(c.a + dt * c.va, -.9, .9); }
       },
