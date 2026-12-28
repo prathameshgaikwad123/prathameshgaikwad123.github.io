@@ -8,72 +8,106 @@
    far away it is; and how much the ribbon is turned from facing us there. */
 
 import * as T from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import faceUrl from './coin-face.webp';
+import faceUrl from '../arch/assets/coin-face.webp';          // the coin is the one in Coin Arch
+import edgeUrl from '../arch/assets/coin-edge.webp';
 
 const STEPS = 360, ACROSS = 8, SOFT = 14;             // slices along the ribbon and across it, and how far each edge is evened out
 const FOV = Math.tan(34 * Math.PI / 360), TAU = Math.PI * 2;
-const RADIUS = 2.5, THICK = .96;
+const RADIUS = 2.6, HALF = .14, REED = .095;
 
 export const PATHS = {
-  fan: { flare: 4.6, path: [[.30, 1.75, 2.4, 0], [.38, 1.05, 4, 0], [.52, .62, 8, .05], [.60, .30, 15, .1], [.58, .05, 26, .1], [.54, -.12, 40, 0]] },
   arch: { flare: 3.2, path: [[-.25, 1.5, 3.6, 0], [.02, .82, 5.5, .1], [.30, .34, 9, .2], [.62, .18, 14, .25], [.88, .34, 19, .2], [.98, .72, 25, .2], [.99, 1.2, 32, 0]] },
   sweep: { flare: 3.2, path: [[1.4, 1.2, 3, 0], [.95, .86, 5, 0], [.55, .70, 8, .1], [.25, .46, 13, .2], [.20, .16, 19, .2], [.45, -.1, 27, 0], [.7, -.3, 34, 0]] },
   tall: { asp: 1000 / 1400, flare: 3.4, path: [[.2, 1.5, 2.6, 0], [.42, 1.02, 4, 0], [.66, .66, 8, .1], [.55, .36, 14, .2], [.30, .14, 21, .15], [.34, -.15, 30, 0]] },
+  /* round once, and off */
+  curl: { asp: 1, flare: 3, path: [[1.3, 1.3, 3.4, 0], [.70, .92, 5.5, 0], [.24, .62, 9, .2], [.42, .22, 14, .3], [.76, .34, 19, .2], [.62, .62, 24, .1], [.2, .3, 32, .1], [-.2, .1, 40, 0]] },
+  /* over one line of the words, and behind the others */
+  weave: { flare: 2.5, split: .47, path: [[1.3, 1.5, 3.6, 0], [1.08, 1.0, 6, .1], [.80, .80, 10, 0], [.66, .52, 14, -.2], [.72, .24, 19, .2], [.92, .10, 25, .3], [1.25, .02, 32, .2]] },
+  /* into the slot, which is the right-hand side of the view */
+  slot: { asp: 1.22, flare: 2.6, coin: true, side: -1, loose: [1, 1, .8, .3, 0, 0], path: [[-.35, 1.35, 4, 0], [.02, .98, 7, 0], [.38, .84, 12, .1], [.72, .64, 18, .3], [1.0, .62, 24, .95], [1.45, .60, 31, .95]] },
   /* these two end in the coin. side: which face of the ribbon it runs on, 1 for ours and -1 for the far one */
-  roll: { flare: 2.4, coin: true, path: [[-.3, 1.25, 4.4, 0], [.05, .94, 7, 0], [.35, .82, 12, .1], [.60, .70, 18, .3], [.72, .50, 25, .8], [.79, .42, 31, 1.0]] },
+  roll: { flare: 2.4, coin: true, side: -1, path: [[-.3, 1.25, 4.4, 0], [.05, .94, 7, 0], [.35, .82, 12, .1], [.60, .70, 18, .3], [.72, .54, 25, .8], [.80, .50, 31, 1.25]] },
   /* through the nought of 2027: in front of the figures up to 'split', behind them after it. Only its ends may stray */
   year: { flare: 1.7, coin: true, soft: 10, split: .597, side: -1, loose: [1, 1, .6, 0, 0, 0, .25, .5], path: [[1.25, 1.45, 4, .1], [.92, 1.0, 6.5, .1], [.62, .86, 10, 0], [.455, .76, 14, -.3], [.394, .52, 18, .1], [.425, .24, 23, .7], [.58, .155, 28, .8], [.76, .235, 36, .9]] },
 };
 
 /* 'across' is carried with the ribbon's width and divided by it again, or the rails turn saw-toothed where it narrows */
 const VERT = 'attribute vec2 k; attribute float wide; varying vec3 q; void main(){ q=vec3(k.x*wide,wide,k.y); gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }';
+/* The ribbon is a coin's edge, unrolled: a plain rim down each side, and even ridges
+   between them. It is one metal, so its colour is the light on it: deep red in the shade,
+   the house red, then blush where it shines. The rims come off the coin gold. */
 const FRAG = `varying vec3 q; uniform float time,heat,seed,head; uniform vec2 span;
   float h(float n){ return fract(sin(n*127.1+3.7)*43758.5453); }
-  // how much there is of each red: mostly the house red, a few hot, very few pale
-  vec3 ink(float n){ float r=h(n);
-    return r<.26?vec3(.30,.012,.045):r<.55?vec3(.80,.045,.13):r<.75?vec3(1.,.13,.17):r<.88?vec3(1.,.42,.36):vec3(1.,.84,.80); }
+  vec3 metal(float i){
+    vec3 c=mix(vec3(.09,.002,.014),vec3(.44,.012,.055),smoothstep(0.,.28,i)); c=mix(c,vec3(.80,.045,.14),smoothstep(.22,.50,i));
+    c=mix(c,vec3(1.,.19,.21),smoothstep(.48,.74,i)); c=mix(c,vec3(1.,.55,.47),smoothstep(.70,.95,i)); return mix(c,vec3(1.,.93,.88),smoothstep(.93,1.3,i)); }
   void main(){ vec2 u=vec2(q.x/q.y,q.z);
     if(u.y<span.x||u.y>span.y) discard;
-    float x=(u.x+.011*sin(u.x*31.+1.)+.007*sin(u.x*57.))*20., w=fwidth(x), n=floor(x), p=fract(x);
-    vec3 c=ink(n);
-    // light running along the rail, away from us
-    float run=fract(u.y*(.9+h(n+2.)*.8)-time*.10*(.45+h(n+9.)*.9)+h(n+5.)), comet=smoothstep(0.,.75,run)*smoothstep(1.,.93,run);
-    // each rail is a ridge: lit on one shoulder, dark on the other
-    float ridge=mix(1.,.72+.42*smoothstep(1.,.05,p),smoothstep(.55,.12,w));
-    float level=(.60+(.62+.25*heat)*comet)*ridge;
-    vec3 lit=c*level*mix(vec3(1.,.42,.42),vec3(1.),smoothstep(.35,1.1,level))+vec3(1.,.55,.45)*pow(comet,5.)*(.36+.3*heat)*ridge;
-    lit+=vec3(1.,.75,.68)*exp(-pow((p-.16)/.07,2.))*.42*comet*smoothstep(.3,.08,w);
-    float e=max(w,.02)*1.2, gap=smoothstep(0.,e,p-.03)*smoothstep(0.,e,.97-p);
-    lit=mix(vec3(.07,.004,.014),lit,mix(gap,.86,smoothstep(.25,.8,w)));
-    lit+=vec3(1.,.5,.4)*.8*exp(-(head-u.y)*34.)*seed;                 // hottest just behind whatever is drawing it
-    lit+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.04;
-    float f=fwidth(u.x)*1.3; gl_FragColor=vec4(lit,smoothstep(0.,f,u.x)*smoothstep(0.,f,1.-u.x));
+    const float RIM=.055; float N=26., side=min(u.x,1.-u.x), across=(u.x-RIM)/(1.-2.*RIM);
+    float x=across*N, w=fwidth(x), n=floor(x), p=fract(x);
+    // broad light lying over the whole bend, so neighbours are lit alike
+    float bend=.5+.5*sin(u.x*3.4+u.y*9.-time*.22), fold=.5+.5*sin(u.x*7.5-u.y*15.+time*.31+1.7);
+    float i=.17+.40*bend*bend+.24*fold*bend;
+    // and one runner on some of the ridges, going away from us
+    float run=fract(u.y*(1.+h(n+2.)*.7)-time*.11*(.5+h(n+9.)*.8)+h(n+5.)), comet=smoothstep(.25,.86,run)*smoothstep(1.,.95,run)*step(.45,h(n+13.));
+    i+=comet*(.42+.25*heat);
+    // a ridge is round: bright on one shoulder, dark in the groove
+    float round=sqrt(max(0.,1.-pow(p*2.-1.,2.))), lamp=smoothstep(.95,.1,abs(p-.34)*2.2), far=smoothstep(.12,.6,w);
+    i*=mix(.40+.52*round+.36*lamp,.92,far); i*=mix(smoothstep(0.,max(w*1.3,.10),min(p,1.-p)),.94,far);
+    vec3 c=metal(i);
+    float rw=fwidth(side); if(side<RIM+rw){
+      float t=side/RIM, r=.42+.40*sin(clamp(t,0.,1.)*3.1416)+.25*bend, gilt=exp(-(head-u.y)*2.6)*seed;
+      vec3 rim=mix(metal(r*.95),mix(vec3(.42,.17,.02),vec3(1.,.80,.36),smoothstep(.3,1.,r)),gilt);
+      c=mix(rim,c,smoothstep(RIM-rw,RIM+rw,side)); c*=mix(1.,.35,smoothstep(rw*1.6+.008,0.,abs(side-RIM))*smoothstep(.05,.012,rw)); }
+    c+=vec3(1.,.5,.3)*.55*exp(-(head-u.y)*38.)*seed;                 // hottest just behind the coin
+    c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.03;
+    float f=fwidth(u.x)*1.3; gl_FragColor=vec4(c,smoothstep(0.,f,u.x)*smoothstep(0.,f,1.-u.x));
   }`;
 
-/* the coin, its axle along z */
-function makeCoin(face, env) {
-  const coin = new T.Group(), h = THICK / 2, b = .03 * RADIUS, N = 90, seg = N * 8, pos = [], col = [], idx = [];
-  const gold = (o) => new T.MeshStandardMaterial({ metalness: .35, roughness: .32, envMap: env, envMapIntensity: .55, ...o });
-  for (const s of [1, -1]) { const m = new T.Mesh(new T.CircleGeometry(RADIUS - b, 128), gold({ map: face })); m.position.z = h * s; if (s < 0) m.rotation.y = Math.PI; coin.add(m); }
-  const rows = [[RADIUS - b, h], [RADIUS, h - b], [RADIUS, h - b - .001], [RADIUS, -h + b + .001], [RADIUS, -h + b], [RADIUS - b, -h]];
-  rows.forEach(([q, z], i) => { for (let j = 0; j <= seg; j++) {
-    const a = j / seg * TAU, cut = i === 2 || i === 3 ? (.5 + .5 * Math.cos(a * N)) ** 2 : 0, r = q * (1 - .02 * cut), c = 1 - .62 * cut;
-    pos.push(r * Math.cos(a), r * Math.sin(a), z); col.push(c, c * .94, c * .8);
-  } });
-  for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < seg; j++) { const a = i * (seg + 1) + j, c = a + seg + 1; idx.push(a, c, a + 1, c, c + 1, a + 1); }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
-  coin.add(new T.Mesh(g, gold({ color: 0xf2b83a, vertexColors: true, side: T.DoubleSide, metalness: .55 })));
-  return coin;
+/* ---------- The coin ----------
+   Coin Arch's: the same artwork, the same shape, the same light that sweeps the face as it
+   turns, and the same star where the rim catches the sun. Its axle is along z. Here it also
+   rolls, and the light on its ridges must keep still while they go by, so it is the ridges
+   that are moved, a ridge at a time, and not the coin. */
+function makeCoin(face, edge) {
+  const F = .975, prof = [[0, .118], [.4, .118], [.735, .118], [.765, .112], [.8, .136], [.83, HALF], [F, HALF]];
+  const seg = 128, pos = [], nor = [], uv = [], side = [], idx = [];
+  const ring = (r, z, nr, nz, e, across) => { for (let j = 0; j <= seg; j++) { const a = j / seg * TAU, c = Math.cos(a), s = Math.sin(a); pos.push(r * c, r * s, z); nor.push(nr * c, nr * s, nz); side.push(e); if (e) uv.push(across, .5 + s * .497); else uv.push(.5 + c * r / F * .492, .5 + s * r / F * .492); } };
+  let at = 0; const add = (rows, flip) => { for (let i = 0; i < rows - 1; i++) for (let j = 0; j < seg; j++) { const a = at + i * (seg + 1) + j, b = a + seg + 1; if (flip) idx.push(a, a + 1, b, b, a + 1, b + 1); else idx.push(a, b, a + 1, b, b + 1, a + 1); } at += rows * (seg + 1); };
+  for (const d of [1, -1]) { for (const [r, z] of prof) ring(r, z * d, 0, d, 0, 0); add(prof.length, d < 0); }
+  for (const d of [1, -1]) { ring(F, HALF * d, .6, .8 * d, 1, .985); ring(1, REED * d, .95, .3 * d, 1, .81); add(2, d < 0); }
+  ring(1, REED, 1, 0, 1, .79); ring(1, -REED, 1, 0, 1, .01); add(2, false);
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setAttribute('side', new T.Float32BufferAttribute(side, 1)); g.setIndex(idx);
+  return new T.Mesh(g, new T.ShaderMaterial({
+    side: T.DoubleSide, uniforms: { face: { value: face }, edge: { value: edge }, roll: { value: 0 } },
+    vertexShader: `attribute float side; varying vec2 u; varying vec3 n; varying vec3 w; varying float e; varying float hand;
+      void main(){ u=uv; e=side; hand=position.x; mat3 m=mat3(modelMatrix); n=normalize(m*normal); w=normalize(m*vec3(position.xy,0.)+vec3(0.,0.,1e-3))*length(position.xy); gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.); }`,
+    fragmentShader: `uniform sampler2D face,edge; uniform float roll; varying vec2 u; varying vec3 n; varying vec3 w; varying float e; varying float hand;
+      void main(){ vec3 N=normalize(n); vec3 c;
+        if(e>.5){ float a=asin(clamp((u.y-.5)/.497,-1.,1.)), by=roll*sign(hand); vec2 gx=dFdx(u), gy=dFdy(u); c=textureGrad(edge,vec2(u.x,.5+.497*sin(clamp(a+by,-1.5707,1.5707))),gx,gy).rgb; }
+        else c=texture2D(face,u).rgb;
+        vec3 S=normalize(N+w*.16);
+        float a=pow(max(dot(S,normalize(vec3(-.42,.3,1.))),0.),42.), b=pow(max(dot(S,normalize(vec3(.62,.12,1.))),0.),70.), lit=(1.-e)*(a*.5+b*.4);
+        c*=mix(mix(vec3(.96,.88,.78),vec3(1.02),smoothstep(0.,.7,N.z)),vec3(1.02),e);
+        c=mix(c,vec3(1.,.945,.7),clamp(lit,0.,1.)*.62);
+        gl_FragColor=vec4(min(c,1.),1.); }`,
+  }));
 }
+const SUN = new T.Vector3(-.34, .5, 1).normalize();
+const makeStar = () => new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
+  transparent: true, depthTest: false, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, uniforms: { g: { value: 0 } },
+  vertexShader: 'varying vec2 p; void main(){ p=position.xy; gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.); }',
+  fragmentShader: `varying vec2 p; uniform float g;
+    void main(){ vec2 q=abs(p); vec2 f=pow(max(1.-q,0.),vec2(2.6)); float ray=f.x*exp(-q.y*q.y*1500.)+f.y*exp(-q.x*q.x*1500.), d=dot(p,p), core=exp(-d*190.), halo=exp(-d*16.)*max(0.,1.-d)*.2;
+      vec3 c=min((vec3(1.,.97,.86)*(ray*.95+core)+vec3(1.,.74,.3)*halo)*g,1.); gl_FragColor=vec4(c,max(c.r,max(c.g,c.b))); }`,
+}));
 
 export async function makeRibbon() {
   const canvas = document.createElement('canvas');
   const r = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
-  const face = await new T.TextureLoader().loadAsync(faceUrl);
-  face.colorSpace = T.SRGBColorSpace; face.anisotropy = 8; face.repeat.set(.984, .984); face.offset.set(.008, .008);
+  const load = async (src) => { const i = new Image(); i.src = src; await i.decode(); const t = new T.Texture(i); t.anisotropy = 8; t.needsUpdate = true; return t; };
+  const [face, edge] = await Promise.all([load(faceUrl), load(edgeUrl)]);
   r.setPixelRatio(1); r.setClearColor(0, 0); r.setScissorTest(true);
-  const pm = new T.PMREMGenerator(r), env = pm.fromScene(new RoomEnvironment(), .03).texture; pm.dispose();
 
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(34, 1, .1, 200);
   const pos = new Float32Array((STEPS + 1) * 6), src = new Float32Array(pos.length), ix = [], C = ACROSS + 1, all = (STEPS + 1) * C, mesh = new Float32Array(all * 3), k = new Float32Array(all * 2);
@@ -81,11 +115,9 @@ export async function makeRibbon() {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(mesh, 3)); g.setAttribute('k', new T.BufferAttribute(k, 2)); g.setAttribute('wide', new T.BufferAttribute(new Float32Array(all), 1)); g.setIndex(ix);
   const mat = new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, side: T.DoubleSide, uniforms: { time: { value: 0 }, heat: { value: 0 }, seed: { value: 0 }, head: { value: 1 }, span: { value: new T.Vector2(0, 1) } } });
   const band = new T.Mesh(g, mat); band.frustumCulled = false; scene.add(band);
-  const coin = makeCoin(face, env); scene.add(coin);
-  scene.add(new T.AmbientLight(0xffffff, .55));
-  const key = new T.DirectionalLight(0xfff0dc, 1.5); key.position.set(-6, 9, 12); const warm = new T.DirectionalLight(0xff2030, 1.6); warm.position.set(3, -4, 6); scene.add(key, warm);
+  const coin = makeCoin(face, edge), star = makeStar(); coin.scale.setScalar(RADIUS); star.renderOrder = 2; scene.add(coin, star);
 
-  const V = () => new T.Vector3(), P = V(), D = V(), X = V(), U = V(), O = V(), basis = new T.Matrix4(), turn = new T.Quaternion(), Z = new T.Vector3(0, 0, 1);
+  const V = () => new T.Vector3(), P = V(), D = V(), X = V(), U = V(), O = V(), basis = new T.Matrix4(), turn = new T.Quaternion(), N = V(), Y = new T.Vector3(0, 1, 0), tip = new T.Vector3(1, 0, 0);
   const curves = new Map();
 
   /* the ribbon as it lies at one moment. s: { time, head, px, py } */
@@ -123,7 +155,13 @@ export async function makeRibbon() {
     middle(i, P).lerp(middle(i + 1, O), f); middle(i - 3, D).sub(P).negate().normalize();
     const n = i * 6; X.set(pos[n + 3] - pos[n], pos[n + 4] - pos[n + 1], pos[n + 5] - pos[n + 2]); X.addScaledVector(D, -X.dot(D)).normalize();
     U.crossVectors(X, D); if (U.dot(P) * (o.side || 1) > 0) { U.negate(); X.negate(); }
-    coin.quaternion.setFromRotationMatrix(basis.makeBasis(D, U, X)).multiply(turn.setFromAxisAngle(Z, -s.roll)); coin.position.copy(P).addScaledVector(U, RADIUS);
+    /* standing, it never quite stops: it rocks a little, and that is what lets the light cross it */
+    coin.quaternion.setFromRotationMatrix(basis.makeBasis(D, U, X)).multiply(turn.setFromAxisAngle(tip, s.rock)).multiply(turn.setFromAxisAngle(Y, s.rock * 1.6));
+    coin.position.copy(P).addScaledVector(U, RADIUS); coin.material.uniforms.roll.value = s.roll % (TAU / 90);
+    /* the star: on the part of the rim that is towards the sun, as it rocks into it */
+    N.set(0, 0, 1).applyQuaternion(coin.quaternion); const face = N.z < 0 ? -1 : 1; N.multiplyScalar(face);
+    O.copy(SUN).addScaledVector(N, -SUN.dot(N)).normalize(); const want = s.glint;
+    star.position.copy(coin.position).addScaledVector(O, RADIUS * .96).addScaledVector(N, RADIUS * HALF); star.scale.setScalar(RADIUS * (.62 + .5 * want)); star.material.uniforms.g.value = want;
   }
 
   /* draw one view, w by h, into a 2D canvas the same size.
@@ -139,6 +177,7 @@ export async function makeRibbon() {
     mat.uniforms.time.value = s.time; mat.uniforms.heat.value = s.heat; mat.uniforms.seed.value = o.coin ? 1 : 0; mat.uniforms.head.value = s.head;
     mat.uniforms.span.value.set(part === 'back' ? o.split : 0, part === 'front' ? Math.min(o.split + .004, s.head) : s.head);
     coin.visible = Boolean(o.coin) && (!part || (s.head < o.split) === (part === 'front'));
+    star.visible = coin.visible;
     r.setViewport(0, 0, w, h); r.setScissor(0, 0, w, h); r.clear(); r.render(scene, cam);
     ctx.clearRect(0, 0, w, h); ctx.drawImage(canvas, 0, canvas.height - h, w, h, 0, 0, w, h);
   }

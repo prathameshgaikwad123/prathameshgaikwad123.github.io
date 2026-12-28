@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-/* Coin Cards (play/coin-cards.html): one ribbon of red light, in twelve layouts.
+/* Coin Cards (play/coin-cards.html): one coin's edge, unrolled, in twelve cards.
    This file is what is on each card. cards/mount.js moves it, cards/ribbon.js draws it. */
 
 /* Where the ribbon goes. The picture behind it is the same view, for before it is running
@@ -13,66 +13,68 @@ const Art = ({ view, zoom = 1, x = 0.5, y = 0.5, part, className = '' }) => (
         data-x={x}
         data-y={y}
         data-part={part}
-        style={{ '--still': `url(/assets/images/cards/${part ? `num${part}` : view}.webp)`, '--zoom': zoom, '--x': `${x * 100}%`, '--y': `${y * 100}%` }}
+        style={{ '--still': `url(/assets/images/cards/${part ? `${view}-${part}` : view}.webp)`, '--zoom': zoom, '--x': `${x * 100}%`, '--y': `${y * 100}%` }}
     />
 );
 const Rise = ({ of }) => of.map((line) => <span className="rise" key={line}><span>{line}</span></span>);
 
 const CARDS = [
     {
-        id: 'new-year', name: 'New year', wide: 'full',
+        id: 'new-year', name: '2027', wide: 'full',
         body: (
             <>
                 <Art view="year" part="back" />
-                <p className="year">{[...'2027'].map((n, i) => <span key={i} style={{ '--n': i }}>{n}</span>)}</p>
+                <p className="year">{[...'2027'].map((n, i) => <span key={i}>{n}</span>)}</p>
                 <Art view="year" part="front" />
             </>
         ),
     },
     {
-        id: 'question-bar', name: 'Question bar', wide: 'half',
+        id: 'insert-coin', name: 'Insert coin', wide: 'half', ground: 'blush',
         body: (
             <>
-                <Art view="fan" />
-                <div className="ask">
-                    <p><span data-type>What are you making next?</span><b className="ask__caret" /></p>
-                    <a href="/#contact" aria-label="Tell me about it"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7" /></svg></a>
+                <div className="slot-face"><p className="head">Insert<br />coin</p><p className="slot-face__sum"><span>Credits</span><b data-credits>00</b></p></div>
+                <div className="slot-way"><Art view="slot" /></div>
+                <span className="slot-gap" />
+            </>
+        ),
+    },
+    {
+        id: 'hello', name: 'Hello', wide: 'half',
+        body: (
+            <>
+                <Art view="weave" part="back" />
+                <p className="hello">I make<br />brands that<br />keep rolling</p>
+                <Art view="weave" part="front" />
+                <p className="small hello__who">Prathamesh Gaikwad<br />Nashik, India</p>
+            </>
+        ),
+    },
+    {
+        id: 'good-hand', name: 'A good hand', ground: 'grey',
+        body: (
+            <>
+                {[['1', 'curl', 'ink'], ['5', 'arch', 'red'], ['10', 'tall', 'paper']].map(([n, view, ground], i) => (
+                    <div className={`pcard pcard--${i} on-${ground}`} key={n}><Art view={view} zoom={i === 1 ? 0.62 : 0.96} x={i === 1 ? 0.12 : 0.5} y={i === 1 ? 0.62 : 0.5} /><b>{n}</b><b>{n}</b></div>
+                ))}
+            </>
+        ),
+    },
+    {
+        id: 'midnight', name: 'Midnight', ground: 'blush',
+        body: (
+            <>
+                <div className="phone">
+                    <Art view="tall" x={0.35} y={1} />
+                    <p className="phone__day" data-day>Friday 1 January</p>
+                    <p className="phone__time" data-time>00:00</p>
+                    <p className="phone__note"><b data-until>Happy new year</b><br />Now make something.</p>
                 </div>
             </>
         ),
     },
     {
-        id: 'split-title', name: 'Split title', wide: 'half', ground: 'paper',
-        body: (
-            <>
-                <p className="head split__head"><Rise of={['Brand and', 'digital design', 'that moves']} /></p>
-                <p className="small split__small">Prathamesh Gaikwad<br />Nashik, India</p>
-                <div className="split__side"><Art view="tall" /></div>
-            </>
-        ),
-    },
-    {
-        id: 'poster-pair', name: 'Poster pair', ground: 'grey',
-        body: (
-            <>
-                <div className="poster poster--dark"><Art view="tall" zoom={1.5} x={0.62} y={1} /><p className="head">Pull<br />one</p></div>
-                <div className="poster poster--red"><Art view="arch" zoom={0.72} x={0.22} y={1.3} /><p className="head">Drop<br />one</p></div>
-            </>
-        ),
-    },
-    {
-        id: 'lock-screen', name: 'Lock screen', ground: 'blush',
-        body: (
-            <div className="phone">
-                <Art view="tall" x={0.35} y={1} />
-                <p className="phone__day" data-day>Friday 1 January</p>
-                <p className="phone__time" data-time>00:00</p>
-                <p className="phone__note"><b data-until>Happy new year</b><br />Now make something.</p>
-            </div>
-        ),
-    },
-    {
-        id: 'business-card', name: 'Business card', ground: 'grey',
+        id: 'calling-card', name: 'Calling card', ground: 'grey',
         body: (
             <>
                 <div className="bcard bcard--back"><Art view="arch" /></div>
@@ -81,7 +83,7 @@ const CARDS = [
         ),
     },
     {
-        id: 'big-type', name: 'Big type', wide: 'half',
+        id: 'play', name: 'Play', wide: 'half',
         body: (
             <>
                 <Art view="sweep" y={0.3} />
@@ -90,49 +92,59 @@ const CARDS = [
         ),
     },
     {
-        id: 'site-hero', name: 'Site hero', wide: 'half', ground: 'grey',
+        id: 'paid-in-full', name: 'Paid in full', wide: 'half', ground: 'red',
         body: (
-            <div className="site">
-                <div className="site__nav"><b>Prathamesh Gaikwad</b><p><a href="/#work">Work</a><a href="/#side-quests">Play</a><a href="/#about">About</a></p></div>
-                <div className="site__page">
-                    <p className="head">Work that keeps<br />on moving</p>
-                    <a className="btn" href="/#work">See the work</a>
-                    <div className="site__art"><Art view="sweep" y={0.62} /></div>
+            <>
+                <Art view="curl" zoom={1} x={0.5} y={0.42} />
+                <div className="receipt">
+                    <p className="receipt__top">Prathamesh Gaikwad<br />Nashik, India</p>
+                    <dl>
+                        {[['Big idea', '1'], ['Second thoughts', '2'], ['Rounds', '3'], ['Templates', '0']].map(([what, n]) => <div key={what}><dt>{what}</dt><dd>{n}</dd></div>)}
+                        <div className="receipt__sum"><dt>Total</dt><dd>1 coin</dd></div>
+                    </dl>
+                    <span className="receipt__bars" />
+                    <p className="receipt__top">Thank you, roll again</p>
                 </div>
-            </div>
+            </>
         ),
     },
     {
-        id: 'ticket', name: 'Ticket', ground: 'red',
+        id: 'admit-one', name: 'Admit one', ground: 'red',
         body: (
-            <div className="ticket">
-                <div className="ticket__main"><p className="head">Admit<br />one</p><p className="small">Side quests<br />Open all hours</p><div className="ticket__art"><Art view="fan" zoom={1.28} x={0.56} y={1} /></div></div>
-                <div className="ticket__stub"><p className="ticket__seat">Row 1<br />Seat 1</p><p className="small">Keep<br />this half</p></div>
-            </div>
+            <>
+                <div className="ticket">
+                    <div className="ticket__main"><p className="head">Admit<br />one</p><p className="small">Side quests<br />Open all hours</p><div className="ticket__art"><Art view="curl" x={0.4} y={0.4} /></div></div>
+                    <div className="ticket__stub"><p className="ticket__seat">Row 1<br />Seat 1</p><p className="small">Keep<br />this half</p></div>
+                </div>
+            </>
         ),
     },
     {
-        id: 'project-card', name: 'Project card', ground: 'blush',
+        id: 'coin-arch', name: 'Coin Arch', ground: 'blush',
         body: (
-            <div className="project">
-                <div className="project__art"><Art view="arch" /></div>
-                <div className="project__foot"><div><p className="head">Coin Arch</p><p className="small">Side quest, 3D</p></div><a className="btn" href="/play/coin-arch">Play it</a></div>
-            </div>
+            <>
+                <div className="project">
+                    <div className="project__art"><Art view="arch" /></div>
+                    <div className="project__foot"><div><p className="head">Coin Arch</p><p className="small">Side quest, 3D</p></div><a className="btn" href="/play/coin-arch">Play it</a></div>
+                </div>
+            </>
         ),
     },
     {
-        id: 'bento', name: 'Bento', ground: 'grey',
+        id: 'small-change', name: 'Small change', ground: 'grey',
         body: (
-            <div className="bento">
-                <div className="bento__art"><Art view="tall" y={1} /></div>
-                <div className="bento__a"><p className="head">Five years of<br />making things move</p><p className="small">Identity, websites, print, motion</p></div>
-                <div className="bento__b"><p className="small">Nashik, <span data-nashik>India</span></p><p className="head">Here</p></div>
-                <div className="bento__c"><p className="small">Open to</p><p className="head">Remote</p></div>
-            </div>
+            <>
+                <div className="bento">
+                    <div className="bento__art"><Art view="tall" y={1} /></div>
+                    <div className="bento__a"><p className="head">Five years of<br />making things move</p><p className="small">Identity, websites, print, motion</p></div>
+                    <div className="bento__b"><p className="small">Nashik, <span data-nashik>India</span></p><p className="head">Here</p></div>
+                    <div className="bento__c"><p className="small">Open to</p><p className="head">Remote</p></div>
+                </div>
+            </>
         ),
     },
     {
-        id: 'quiet-cover', name: 'Quiet cover', wide: 'full', ground: 'paper',
+        id: 'long-run', name: 'Long run', wide: 'full', ground: 'paper',
         body: (
             <>
                 <Art view="roll" />
@@ -152,7 +164,10 @@ export default function CoinCards() {
 
     return (
         <div ref={page}>
-            <header className="top"><a href="/#side-quests">Prathamesh Gaikwad</a></header>
+            <header className="top">
+                <a href="/play/coin-arch"><span aria-hidden="true">← </span>Coin Arch</a>
+                <button type="button" data-sound aria-pressed="true">Sound on</button>
+            </header>
             <main id="main">
                 <div className="intro">
                     <h1>Coin Cards</h1>
@@ -174,7 +189,7 @@ export default function CoinCards() {
                 <div className="show__bar">
                     <button type="button" data-do="close">Close</button>
                     <p aria-live="polite" data-name />
-                    <span><button type="button" data-do="back" aria-label="Previous card">←</button><button type="button" data-do="next" aria-label="Next card">→</button></span>
+                    <span><button type="button" className="show__save" data-do="save" aria-live="polite">Save image</button><button type="button" data-do="back" aria-label="Previous card">←</button><button type="button" data-do="next" aria-label="Next card">→</button></span>
                 </div>
                 <div className="show__stage" />
             </dialog>
