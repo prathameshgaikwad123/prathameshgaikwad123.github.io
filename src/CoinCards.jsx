@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react';
 
 /* Where the ribbon goes. The picture behind it is the same view, for before it is running
    and where there is no WebGL. */
-const Art = ({ view, zoom = 1, x = 0.5, y = 0.5, part, ink, className = '' }) => (
+const Art = ({ view, zoom = 1, x = 0.5, y = 0.5, part, ink, lux, className = '' }) => (
     <span
         className={`art ${className}`}
         data-view={view}
@@ -14,6 +14,7 @@ const Art = ({ view, zoom = 1, x = 0.5, y = 0.5, part, ink, className = '' }) =>
         data-y={y}
         data-part={part}
         data-ink={ink}
+        data-lux={lux}
         style={{ '--still': `url(/assets/images/cards/${part ? `${view}-${part}` : view}.webp)`, '--zoom': zoom, '--x': `${x * 100}%`, '--y': `${y * 100}%` }}
     />
 );
@@ -22,6 +23,7 @@ const Rise = ({ of }) => of.map((line) => <span className="rise" key={line}><spa
 const CARDS = [
     {
         id: 'new-year', name: '2027', wide: 'full',
+        gold: <><Art view="yearGold" part="back" lux="1" /><p className="gold__year">2027</p><Art view="yearGold" part="front" lux="1" /></>,
         ink: <><Art view="year" part="back" ink="deep" /><span className="ink__figures" /><Art view="year" part="front" ink="deep" /></>,
         body: (
             <>
@@ -43,6 +45,7 @@ const CARDS = [
     },
     {
         id: 'hello', name: 'Hello', wide: 'half',
+        gold: <><Art view="helloGold" part="back" lux="1" /><p className="gold__hello">I make<br />brands that<br />keep rolling</p><Art view="helloGold" part="front" lux="1" /><p className="small hello__who">Prathamesh Gaikwad<br />Nashik, India</p></>,
         body: (
             <>
                 <Art view="weave" part="back" />
@@ -194,7 +197,7 @@ export default function CoinCards() {
                     {CARDS.map((c) => (
                         <li key={c.id} id={c.id} className={`cell cell--${c.wide || 'third'}`}>
                             <div className="slot">
-                                <div className={`card card--${c.id} on-${c.ground || 'ink'}`} data-card={c.id}>{c.ink ? <div className="ink" aria-hidden="true">{c.ink}</div> : null}<div className="card__in" inert>{c.body}</div>{c.ink ? <svg className="ink__edge" aria-hidden="true"><circle /><circle /></svg> : null}</div>
+                                <div className={`card card--${c.id} on-${c.ground || 'ink'}`} data-card={c.id}>{c.ink ? <div className="ink" aria-hidden="true">{c.ink}</div> : null}{c.gold ? <div className="gold">{c.gold}</div> : null}<div className="card__in" inert>{c.body}</div>{c.ink ? <svg className="ink__edge" aria-hidden="true"><circle /><circle /></svg> : null}</div>
                                 <button type="button" className="slot__open" aria-label={`Open ${c.name}`} />
                             </div>
                             <p className="cell__name" aria-hidden="true">{c.name}</p>

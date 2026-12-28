@@ -16,13 +16,15 @@ export default function mount(page, signal) {
   const on = (el, type, fn, opt) => el.addEventListener(type, fn, { signal, ...opt });
   /* ?ink: some of the cards lie still, engraved, and come alive in a coin that opens under the hand */
   const inky = /[?&]ink\b/.test(location.search); if (inky) page.classList.add('is-ink'); else page.querySelectorAll('.ink, .ink__edge').forEach((el) => { el.hidden = true; });
+  /* ?gold: some of the cards in the new metal */
+  const golden = /[?&]gold\b/.test(location.search); page.classList.toggle('is-gold', golden); if (!golden) page.querySelectorAll('.gold').forEach((el) => { el.hidden = true; });
   const cards = [...page.querySelectorAll('.card')].map((el) => ({
     el, slot: el.parentElement, cell: el.closest('.cell'), seen: false, near: false, over: false, from: 0, time: 3 + Math.random() * 4,
     heat: 0, px: 0, py: 0, tx: 0, ty: 0, back: 0, dial: .35, spin: 0, coin: Boolean(el.querySelector('[data-view=year],[data-view=roll],[data-view=slot],[data-view=over]')),
-    ink: inky && Boolean(el.querySelector('.ink')), life: 0, cx: .5, cy: .5, laid: 0,
-    art: [...el.querySelectorAll('.art')].filter((a) => inky || !a.dataset.ink).map((a) => ({ el: a, ink: a.dataset.ink, view: a.dataset.view, crop: { zoom: +a.dataset.zoom, x: +a.dataset.x, y: +a.dataset.y, part: a.dataset.part, ink: a.dataset.ink } })),
+    ink: inky && Boolean(el.querySelector('.ink')) && !(golden && el.querySelector('.gold')), life: 0, cx: .5, cy: .5, laid: 0,
+    art: [...el.querySelectorAll('.art')].filter((a) => (inky || !a.dataset.ink) && (el.querySelector('.gold') ? golden === Boolean(a.dataset.lux) : true)).map((a) => ({ el: a, ink: a.dataset.ink, view: a.dataset.view, crop: { zoom: +a.dataset.zoom, x: +a.dataset.x, y: +a.dataset.y, part: a.dataset.part, ink: a.dataset.ink, lux: a.dataset.lux } })),
   }));
-  const of = new Map(cards.map((c) => [c.el, c])); cards.forEach((c) => c.el.classList.toggle('has-ink', c.ink));
+  const of = new Map(cards.map((c) => [c.el, c])); cards.forEach((c) => { c.el.classList.toggle('has-ink', c.ink); c.el.classList.toggle('has-gold', golden && Boolean(c.el.querySelector('.gold'))); });
   let open = null, ribbon = null, raf = 0;
 
   /* The coin comes back the way it went, reeling its ribbon in, and then goes again */
@@ -113,7 +115,7 @@ export default function mount(page, signal) {
   const all = () => { cards.forEach((c) => { if (ribbon) paint(c, 0); }); roll(0, 1); };
   const start = () => { cancelAnimationFrame(raf); if (calm.matches) { cards.forEach((c) => { c.seen = true; c.el.classList.add('is-in'); }); all(); } else { then = performance.now(); raf = requestAnimationFrame(frame); } };
   on(calm, 'change', start); on(window, 'resize', () => { if (calm.matches) all(); });
-  import('./ribbon.js').then((m) => m.makeRibbon()).then((r) => { if (signal.aborted) return r.destroy(); ribbon = r; cards.forEach((c) => { if (c.seen) c.from = performance.now(); }); return start(); })
+  import('./ribbon.js').then((m) => m.makeRibbon({ lux: golden, ink: inky })).then((r) => { if (signal.aborted) return r.destroy(); ribbon = r; cards.forEach((c) => { if (c.seen) c.from = performance.now(); }); return start(); })
     .catch(() => { page.classList.add('is-flat'); cards.forEach((c) => c.el.classList.add('is-in')); });       // the pictures behind it stay
 
   /* ---------- Play: the letters gain weight as the light goes under them ---------- */
@@ -193,7 +195,7 @@ export default function mount(page, signal) {
     for (let i = i0; i < i1; i += step0) path.push([way[i][0] / W, (way[i][1] - scrollY) / H, far, .80]);
     const f = i1 === end ? coinAt - end : 0, a = way[i1], b = way[Math.min(reach, i1 + 1)], tip = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; path.push([tip[0] / W, (tip[1] - scrollY) / H, far, .80]);
     const from = way[i0][2] / SCREEN, upTo = tip[2] / SCREEN, swing = now / 1250;
-    ribbon.draw(pen, 'page', { path, from, long: upTo - from, head: i1 === end ? upTo : way[end][2] / SCREEN, time: calm.matches ? 3 : now / 1000, heat: 0, px: 0, py: 0, dial: 0, roll: tip[2] / (unit * 2.6), rock: calm.matches ? 0 : .09 * Math.sin(swing), glint: calm.matches ? .8 : Math.cos(swing) > 0 ? Math.exp(-(((Math.sin(swing) - .5) / .34) ** 2)) : 0 });
+    ribbon.draw(pen, 'page', { path, from, long: upTo - from, head: i1 === end ? upTo : way[end][2] / SCREEN, time: calm.matches ? 3 : now / 1000, heat: 0, px: 0, py: 0, dial: 0, roll: tip[2] / (unit * 2.6), rock: calm.matches ? 0 : .09 * Math.sin(swing), glint: calm.matches ? .8 : Math.cos(swing) > 0 ? Math.exp(-(((Math.sin(swing) - .5) / .34) ** 2))  : 0 }, { lux: golden });
   }
   const plot = new ResizeObserver(() => { survey(); if (calm.matches) roll(0, 1); }); plot.observe(page.querySelector('main'));
   on(window, 'scroll', () => { if (calm.matches && !open) roll(0, 1); }, { passive: true });
@@ -246,7 +248,7 @@ export default function mount(page, signal) {
   const saver = show.querySelector('[data-do=save]'); let saving = false;
   async function keep() {
     if (saving || !ribbon) return; saving = true; saver.textContent = 'Saving'; const c = open, s = pose(c, performance.now()); if (c.cell.id === 'coin-arch') s.head = 1;
-    try { const m = await import('./save.js'); await m.default(c.el, c.cell.id, (ctx, i) => { const a = c.art.filter((o) => !o.ink)[i]; ribbon.draw(ctx, a.view, s, a.crop); }); saver.textContent = 'Saved'; } catch (e) { saver.textContent = 'Not saved'; }
+    try { const m = await import('./save.js'); await m.default(c.el, c.cell.id + (c.el.classList.contains('has-gold') ? '-gold' : ''), (ctx, i) => { const a = c.art.filter((o) => !o.ink)[i]; ribbon.draw(ctx, a.view, s, a.crop); }); saver.textContent = 'Saved'; } catch (e) { saver.textContent = 'Not saved'; }
     saving = false; setTimeout(() => { if (!saving) saver.textContent = 'Save image'; }, 1800);
   }
   const hush = page.querySelector('[data-sound]'); on(hush, 'click', () => { const off = !SFX.muted; SFX.setMuted(off); hush.textContent = off ? 'Sound off' : 'Sound on'; hush.setAttribute('aria-pressed', String(!off)); });

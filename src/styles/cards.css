@@ -178,6 +178,19 @@ html.js .is-in .phone__note { opacity: 1; translate: none; scale: none; transiti
 .ink__say { position: absolute; left: 3.6cqw; bottom: 3cqw; font: italic 500 max(2.3cqw, 11px)/1.1 'Playfair Display', serif; paint-order: stroke; -webkit-text-stroke: 0.7cqw #f7eddc; }
 .ink__no { position: absolute; right: 3cqw; bottom: 3cqw; font-variant-numeric: tabular-nums; letter-spacing: 0.06em; color: #b0102b; }
 
+/* ---------- red on red, gold behind (?gold) ---------- */
+.gold { display: none; }
+.is-gold .has-gold { background: radial-gradient(85% 95% at 50% 24%, #d41832, #cb132f 48%, #b30f2b 82%, #a00c27); }
+.is-gold .has-gold > .gold { display: block; position: absolute; inset: 0; color: #fff; }
+.is-gold .has-gold > .card__in { display: none; }
+.gold > p { position: absolute; }
+.gold .art::before { content: none; }
+.is-flat .has-gold > .gold { display: none !important; }
+.is-flat .has-gold > .card__in { display: block !important; background: var(--ink); }
+.gold__year { inset: 0; display: flex; justify-content: center; align-items: center; font: italic 500 40cqw/1 'Playfair Display', serif; font-feature-settings: 'lnum'; letter-spacing: -0.02em; translate: 0 -1.6cqw; }
+.gold__hello { left: 3.6cqw; top: 2.4cqw; font: italic 500 13cqw/0.98 'Playfair Display', serif; letter-spacing: -0.025em; white-space: nowrap; }
+.gold > .hello__who { left: 4cqw; bottom: 3.4cqw; }
+
 /* ---------- one card, opened ---------- */
 .show { width: 100vw; height: 100dvh; max-width: none; max-height: none; padding: 0; border: 0; background: none; color: var(--ink); overflow: clip; }
 .show[open] { display: flex; flex-direction: column; }
