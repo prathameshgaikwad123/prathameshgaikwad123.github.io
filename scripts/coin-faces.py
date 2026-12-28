@@ -55,5 +55,3 @@ def strike(name,big,width,words,rays,dy=0):
 A=strike('coin-heads','PG',1.06,'PRATHAMESH GAIKWAD * MADE TO BE PLAYED WITH * ',48)
 B=strike('coin-tails','Play',1.10,'PULL IT * SPIN IT * THROW IT * TOSS IT AGAIN * ',48,.03)
 C=strike('coin-rays','',1,'PRATHAMESH GAIKWAD * MADE TO BE PLAYED WITH * ',48)
-strike('coin-26','26',1.12,'TWENTY TWENTY-SIX * THAT WAS THAT * ',48)
-strike('coin-27','27',1.10,'TWENTY TWENTY-SEVEN * HERE WE GO * ',48,.02)

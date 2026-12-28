@@ -2,8 +2,8 @@
 
    lamp   the coin lies in the dark, and the hand is the light
    toss   the coin is flicked up, turning, and comes down heads or tails
-   year   the coin is the end of a date, struck 26 and 27. It can be turned over, but it
-          only stays over once the year has
+   scratch  the card is a scratch card with a year on it, and the coin is what to scratch it
+            with. The foil grows back until the year on it is over
    shove  the coin lies loose on the card. It slides where it is thrown, and the
           letters it meets are pushed out of its way and come back
 
@@ -13,6 +13,7 @@
 import * as T from 'three';
 import { SFX } from '../preloader/sfx.js';
 import { makeCoins } from './coin.js';
+import { makeFoil } from './foil.js';
 
 const TAU = Math.PI * 2;
 const SPARKS = 80, SHELL = 20;       // the small coins of the fireworks, and how many go up together
@@ -28,8 +29,8 @@ const wake = () => { try { SFX.init(); SFX.resume(); } catch (e) { /* silent is 
    letters  shove: a selector for the letters it can push
    enter    whether it arrives, or is there from the start
    onSay    toss: told 'up' as it leaves, then 'heads' or 'tails'.
-            year: 'new' as it turns over, 'back' when it could not stay, 'old' if it is only let go
-   left     year: how many ms are left of the old one
+            scratch: 'new' when the foil is off, 'back' when it has grown again
+   left     scratch: how many ms are left of the old one
 
    Resolves to the coin, or to null if it was taken away while loading. */
 export async function mountCoin(stage, { act, size, at = [.5, .5], medal, shade = true, letters, enter, signal, onSay = () => {}, left = () => 1 }) {
@@ -48,9 +49,10 @@ export async function mountCoin(stage, { act, size, at = [.5, .5], medal, shade 
     undo.push(() => { renderer.dispose(); renderer.forceContextLoss(); });
     renderer.setClearColor(0, 0);
     const scene = new T.Scene(), camera = new T.PerspectiveCamera(30, 1, 100, 6000);
-    const coins = await makeCoins(renderer, scene, gone, { medal, shade, most: act === 'year' ? 1 + SPARKS : 1 });
-    if (!coins) return null;
-    coins.count = act === 'year' ? 1 + SPARKS : 1;
+    const coins = await makeCoins(renderer, scene, gone, { medal, shade, most: act === 'scratch' ? 1 + SPARKS : 1 });
+    const foil = act === 'scratch' ? await makeFoil(renderer, scene) : null;
+    if (!coins || gone()) return null;
+    coins.count = act === 'scratch' ? 1 + SPARKS : 1;
 
     let W = 1, H = 1, D = 1, CAM = 2600, Z0 = 60, time = 0, held = false, pid = null, mouse = null;
     const home = { x: 0, y: 0 };
@@ -172,69 +174,105 @@ export async function mountCoin(stage, { act, size, at = [.5, .5], medal, shade 
       drop(vx, vy) { k.go = false; const s = Math.hypot(vx, vy), top = W * 3.2, f = s > top ? top / s : 1; k.vx = vx * f; k.vy = vy * f; },
       press() { const a = Math.random() * TAU; k.go = false; k.vx = Math.cos(a) * W * 1.5; k.vy = Math.sin(a) * W; tink(.6, k.x / W); },
     };
-    /* ---------- year ----------
-       k.spin is how far it has been turned: 0 is the old year, half a turn the new. */
-    const bits = act === 'year' ? Array.from({ length: SPARKS }, (_, n) => ({ i: n + 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, d: 1, t: 9, life: 1, wait: 0, a: 0, wa: 0, q: new T.Quaternion(), ax: new T.Vector3(1, 0, 0), layer: 0, glint: 0, roll: 0, grow: 0, dull: false })) : [];
-    const year = { on: false, since: 0, next: 0, shell: 0, dawn: 0, nudge: 3.6, tick: 0, over: false, from: 0, warm: false };
-    const NIGHT = [.10, .12, .22], DAWN = [.80, .05, .10];
+    /* ---------- scratch ----------
+       The coin is the nought of the year, and what the card is scratched with. */
+    const bits = act === 'scratch' ? Array.from({ length: SPARKS }, (_, n) => ({ i: n + 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, d: 1, t: 9, life: 1, wait: 0, a: 0, wa: 0, q: new T.Quaternion(), ax: new T.Vector3(1, 0, 0), layer: 0, glint: 0, roll: 0, grow: 0, dull: false })) : [];
+    const year = { on: false, since: 0, next: 0, shell: 0, over: false, bare: 0, look: 0, tick: 0, path: null, step: 0, px: null, py: null, sound: 0, lift: 0, idle: 0 };
     const shell = (x, y, big) => {                 // a ring of coins thrown out from one place
       const at0 = (year.shell++ % (SPARKS / SHELL)) * SHELL, lean = Math.random() * TAU;
       for (let n = 0; n < SHELL; n++) {
         const b = bits[at0 + n], a = lean + n / SHELL * TAU + (Math.random() - .5) * .3, v = W * (n % 3 ? .46 + Math.random() * .30 : .20 + Math.random() * .2) * big;      // one in three stays nearer the middle
-        Object.assign(b, { x, y, z: Z0 + D * .1, vx: Math.cos(a) * v, vy: Math.sin(a) * v + W * .16, vz: W * (Math.random() * .75 - .08), d: W * (.022 + Math.random() * .034) * big, t: 0, wait: Math.random() * .05, life: 1.7 + Math.random() * .7, a: Math.random() * TAU, wa: 5 + Math.random() * 9 });
+        Object.assign(b, { x, y, z: Z0 + D * .1, vx: Math.cos(a) * v, vy: Math.sin(a) * v + W * .16, vz: W * (Math.random() * .75 - .08), d: W * (.020 + Math.random() * .032) * big, t: 0, wait: Math.random() * .05, life: 1.7 + Math.random() * .7, a: Math.random() * TAU, wa: 5 + Math.random() * 9 });
         b.ax.set(Math.random() - .5, Math.random() - .5, (Math.random() - .5) * .5).normalize();
       }
       tink(.8, x / W); for (let n = 1; n < 4; n++) setTimeout(() => { if (!gone()) tink(.3, x / W + (Math.random() - .5) * .4); }, n * 70);
     };
-    const Year = {
-      place() { k.x = home.x; k.y = home.y; if (!time && left() <= 0) { year.over = true; k.spin = Math.PI; year.on = true; year.dawn = 1; year.next = 1e9; setTimeout(() => { if (!gone()) onSay('new'); }); } },
-      turn(on, why) {
-        if (year.on === on) return; year.on = on; year.since = time; year.next = time + .16; year.nudge = time + 6;
-        onSay(on ? 'new' : why); if (on) SFX.whoosh(); else tink(.5, home.x / W);
+    /* the ways the coin goes by itself, in shares of the card: one scratch as it arrives, and the whole card at midnight */
+    const IN = [[1.2, .10], [.93, .20], [.70, .66], [.60, .80], [.47, .62]], ALL = [[.36, .5], [.10, .18], [.04, .80], [.22, .20], [.24, .84], [.46, .18], [.50, .84], [.68, .18], [.72, .84], [.88, .18], [.96, .82], [.80, .40], [.50, .5]];
+    const Scratch = {
+      place(fresh) {
+        if (!held && !year.path) { k.x = home.x; k.y = home.y; }
+        foil.uniforms.slot.value.set(at[0], 1 - at[1]);
+        if (!fresh) return;
+        if (left() <= 0) { year.over = year.on = true; year.bare = 1; year.next = 1e9; setTimeout(() => { if (!gone()) onSay('new'); }); }
+        else if (enter && !calm) { k.x = (IN[0][0] - .5) * W; k.y = (.5 - IN[0][1]) * H; Scratch.go(IN, 1.5); }
+        else for (let n = 1; n < IN.length - 1; n++) foil.rub(...IN[n - 1], ...IN[n], .17);
+      },
+      go(path, speed) { year.path = path; year.step = 1; year.speed = speed; year.px = null; },
+      open(on, why) {
+        if (year.on === on) return; year.on = on; year.since = time; year.next = time + .12; onSay(on ? 'new' : why || 'back');
+        if (on) SFX.whoosh(); else { tink(.5, home.x / W); }
       },
       step(dt) {
         const gap = left();
-        if (!year.over && gap <= 0) {                                   // it is the new year: over it goes, and there it stays
-          year.over = true; year.on = false; Year.turn(true); year.next = time + .16; try { SFX.complete(); } catch (e) { /* no audio here */ }
+        if (!year.over && gap <= 0) {                                   // it is the new year: the coin does the rest itself, and the foil does not come back
+          year.over = true; if (!year.on) { if (calm) Scratch.open(true); else if (!held) Scratch.go(ALL, 3.4); } try { SFX.complete(); } catch (e) { /* no audio here */ }
         }
         if (!year.over && gap < 10000 && !year.on) { const n = Math.ceil(gap / 1000); if (n !== year.tick) { year.tick = n; k.w += 2.4; tink(.45, home.x / W); } }
-        else if (!calm && !held && !year.on && time > year.nudge) { year.nudge = time + 5.5; k.w += 3.6; }      // it can hardly wait
-        if (!held && year.on && !year.over && time - year.since > (calm ? 1.6 : 2.9)) Year.turn(false, 'back');
+        if (year.on && !year.over && !held && !year.path && time - year.since > (calm ? 2.5 : 5)) { Scratch.open(false); foil.renew(); }
 
-        if (held) {                                                     // turned by the hand, a little stiff
-          const to = year.from + (hand.x - hand.ox) / D * Math.PI * .95; k.w += dt * (300 * (to - k.spin) - 26 * k.w);
-          const side = Math.cos(k.spin) < -.15; if (side !== year.on && Math.abs(Math.cos(k.spin)) > .15) { if (!side && year.over) { /* there is no going back */ } else Year.turn(side, 'old'); }
-        } else if (calm) { k.spin = year.on ? Math.PI : 0; k.w = 0;
-        } else {
-          const half = Math.PI, near = year.on ? (Math.round((k.spin - half) / TAU) * TAU + half) : Math.round(k.spin / TAU) * TAU;
-          k.w += dt * ((year.on ? 95 : 62) * clamp(near - k.spin, -1.6, 1.6) - (year.on ? 9 : 5.2) * k.w);
+        let to = [home.x, home.y], stiff = 11, rub = false;
+        if (held) { to = [hand.x + hand.ox, hand.y + hand.oy]; stiff = 34; rub = true; year.path = null; }
+        else if (year.path) {
+          const [px, py] = year.path[year.step], gx = (px - .5) * W, gy = (.5 - py) * H; const d = Math.hypot(gx - k.x, gy - k.y), v = year.speed * W;
+          if (d < v * dt * 2) { year.step++; if (year.step >= year.path.length) { year.path = null; if (year.over) Scratch.open(true); } }
+          else { const e = 1 - Math.exp(-dt * 26); k.vx += ((gx - k.x) / d * v - k.vx) * e; k.vy += ((gy - k.y) / d * v - k.vy) * e; }
+          k.x += dt * k.vx; k.y += dt * k.vy; rub = true;
         }
-        k.spin += dt * k.w;
-        year.dawn += ((year.on ? 1 : 0) - year.dawn) * (1 - Math.exp(-dt * 5));
+        if (!year.path || held) { k.vx += dt * (stiff * stiff * (to[0] - k.x) - 1.7 * stiff * k.vx); k.vy += dt * (stiff * stiff * (to[1] - k.y) - 1.7 * stiff * k.vy); k.x += dt * k.vx; k.y += dt * k.vy; }
+        year.lift += ((held || year.path ? 1 : 0) - year.lift) * (1 - Math.exp(-dt * 9)); k.z = Z0 + W * .03 * year.lift;
+        k.w += (-k.vx / D * .8 - 0 * k.w) * dt * 6 - k.w * dt * 3.2 - Math.sin(k.spin) * dt * (held || year.path ? 0 : 14); k.spin += dt * k.w * (calm ? 0 : 1);
+
+        if (rub && !year.on) {                                         // the edge that is down is the one that rubs
+          const x = k.x / W + .5, y = .5 - (k.y - D * .16) / H;
+          if (year.px === null) { year.px = x; year.py = y; }
+          const far = Math.hypot((x - year.px) * W, (y - year.py) * H);
+          if (far > W * .006) {
+            foil.rub(year.px, year.py, x, y, .175); year.px = x; year.py = y;
+            for (let n = 0; n < 2; n++) if (Math.random() < .6) flake(k.x + (Math.random() - .5) * D * .7, k.y - D * (.16 + Math.random() * .3));
+            if (time - year.sound > .05) { year.sound = time; tink(.05 + Math.min(.16, far / W * 2), x - .5); }
+          }
+          if (time > year.look) { year.look = time + .2; if (foil.done() > (year.over ? .30 : .64)) Scratch.open(true); }
+        } else year.px = null;
+
+        const bare = year.on ? 1 : 0; year.bare = calm ? bare : bare ? Math.min(1, year.bare + dt / 1.1) : Math.max(0, year.bare - dt / .8);
         if (year.on && !calm && time > year.next) {
-          const first = time - year.since < .4, sky = [[-.34, .17], [.02, .19], [-.18, -.16], [.36, .2], [-.42, -.1]][year.shell % 5];
-          shell(first ? home.x : sky[0] * W, first ? home.y : sky[1] * W, first ? 1.25 : .85);
-          year.next = time + (held ? .5 : .62); if (!held && year.over && time - year.since > 3.4) year.next = time + 3.5 + Math.random() * 3;
+          const sky = [[at[0] - .5, 0], [.30, .16], [-.36, .15], [.05, -.12], [.38, -.10], [-.12, .20]][year.shell % 6];
+          shell(sky[0] * W, sky[1] * W, year.shell % 6 ? .85 : 1.2); year.next = time + .6; if (time - year.since > 3) year.next = year.over ? time + 5 + Math.random() * 4 : 1e9;
         }
         for (const b of bits) {
           if (b.t >= b.life) { b.grow = 0; continue; } if (b.wait > 0) { b.wait -= dt; continue; }
           b.t += dt; const f = Math.exp(-dt * 1.5); b.vx *= f; b.vy = b.vy * f - dt * W * .62; b.vz *= f; b.x += dt * b.vx; b.y += dt * b.vy; b.z = Math.min(b.z + dt * b.vz, CAM * .5); b.a += dt * b.wa;
           b.grow = smooth(0, .12, b.t) * (1 - smooth(b.life - .45, b.life, b.t));
         }
-        const rise = enter && !calm ? 1 - Math.min(1, time / 1.3) : 0; k.y = home.y - (H * .5 + D * .6) * rise ** 3; k.in = -3 * TAU / 2 * 2 * rise ** 3;
+        fall(dt);
       },
       pose() {
-        const c = coins.light.room.value; c.setRGB(...NIGHT.map((v, n) => v + (DAWN[n] - v) * year.dawn), T.LinearSRGBColorSpace);
-        const live = calm ? 0 : 1; turn(X, -.05 + live * .035 * Math.sin(time * .8)); turn(Zv, -.05); turn(Y, k.spin + (k.in || 0) + live * .05 * Math.sin(time * .6));
+        const u = foil.uniforms, live = calm ? 0 : 1; u.time.value = 4 + time * live; u.bare.value = year.bare;
+        const lx = mouse && live ? hand.x / W : 0, ly = mouse && live ? hand.y / H : 0; lamp.x += (lx - lamp.x) * .08; lamp.y += (ly - lamp.y) * .08; u.hand.value.set(lamp.x, lamp.y);
+        const l = year.lift * live; turn(X, .42 * l + clamp(-k.vy / W * .10, -.25, .25) * live - lamp.y * .2); turn(Y, clamp(k.vx / W * .12, -.3, .3) * live + lamp.x * .25 + live * .05 * Math.sin(time * .7)); turn(Zv, k.spin - .08);
         for (const b of bits) { b.q.setFromAxisAngle(b.ax, b.a); coins.place(b, b.d, 1 / 60); }
       },
-      grab: () => Math.hypot(hand.x - k.x, hand.y - k.y) < D * .52,
-      drop() { if (hand.moved < 6) Year.press(); else if (!year.on && !year.over) year.nudge = time + 5; else year.since = Math.max(year.since, time - 1.2); },
-      press() {
-        if (!year.on) { k.w += 9; Year.turn(true); } else if (year.over) { k.w += 20; year.since = time; year.next = time; } else Year.turn(false, 'back');
-      },
+      /* anywhere on the card: the coin comes to the hand */
+      grab: () => !year.path || year.over === false,
+      drop() { if (hand.moved < 6 && !year.on) tink(.4, k.x / W); },
+      press() { if (year.on) { if (!calm) { year.next = time; year.since = time; } } else if (calm) Scratch.open(true); else { Scratch.go(ALL, 3); } },
     };
-    const play = { lamp: Lamp, toss: Toss, shove: Shove, year: Year }[act];
+    /* flecks of foil */
+    const FLECKS = 140, fleck = act === 'scratch' ? Array.from({ length: FLECKS }, () => ({ x: 0, y: 0, vx: 0, vy: 0, t: 9 })) : []; let nextFleck = 0, dust = null;
+    if (act === 'scratch') {
+      const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(new Float32Array(FLECKS * 3), 3)); geo.setAttribute('kind', new T.BufferAttribute(Float32Array.from({ length: FLECKS * 2 }, () => Math.random()), 2));
+      dust = new T.Points(geo, new T.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { big: { value: 1 } },
+        vertexShader: 'attribute vec2 kind; uniform float big; varying vec2 k; varying float a; void main(){ k=kind; a=position.z; gl_Position=projectionMatrix*viewMatrix*vec4(position.xy,1.,1.); gl_PointSize=big*(.35+kind.x)*step(.001,a); }',
+        fragmentShader: 'varying vec2 k; varying float a; void main(){ vec2 p=gl_PointCoord-.5; float t=k.y*6.28+a*5.; p=mat2(cos(t),-sin(t),sin(t),cos(t))*p; if(abs(p.x)>.42||abs(p.y)>.16+.12*k.x) discard; gl_FragColor=vec4(mix(vec3(.82,.09,.2),vec3(1.,.9,.86),step(.62,k.y)),smoothstep(0.,.25,a)); }' }));
+      dust.frustumCulled = false; dust.renderOrder = -2; scene.add(dust);
+    }
+    function flake(x, y) { Object.assign(fleck[nextFleck++ % FLECKS], { x, y, vx: k.vx * .25 + (Math.random() - .5) * W * .3, vy: k.vy * .2 + Math.random() * W * .22, t: 0 }); }
+    function fall(dt) {
+      const p = dust.geometry.attributes.position; dust.material.uniforms.big.value = W * .016 * renderer.getPixelRatio();
+      fleck.forEach((f, n) => { if (f.t < 1.1) { f.t += dt; f.vy -= dt * W * 1.5; f.x += dt * f.vx; f.y += dt * f.vy; } p.setXYZ(n, f.x, f.y, f.t < 1.1 ? 1.1 - f.t : 0); }); p.needsUpdate = true;
+    }
+    const play = { lamp: Lamp, toss: Toss, shove: Shove, scratch: Scratch }[act];
 
     /* ---------- Size ---------- */
     function resize() {
@@ -248,12 +286,12 @@ export async function mountCoin(stage, { act, size, at = [.5, .5], medal, shade 
 
     /* ---------- Hand ---------- */
     const where = (e) => { const r = stage.getBoundingClientRect(); hand.x = e.clientX - r.left - W / 2; hand.y = H / 2 - (e.clientY - r.top); };
-    const over = () => stage.classList.toggle('is-over', act === 'lamp' || play.grab());
+    const over = () => stage.classList.toggle('is-over', act === 'lamp' || act === 'scratch' || play.grab());
     on(stage, 'pointerdown', (e) => {
       wake(); if (held || e.button) return; where(e); if (!play.grab()) return;
       e.preventDefault(); stage.setPointerCapture(e.pointerId); pid = e.pointerId; held = true; hand.moved = 0; hand.trail = [[e.timeStamp, hand.x, hand.y]];
-      if (act === 'year') year.from = k.spin;
-      if (act === 'shove') { hand.ox = k.x - hand.x; hand.oy = k.y - hand.y; k.go = false; k.wait = 0; } else { hand.ox = hand.x; hand.oy = hand.y; }
+      if (act === 'scratch') { const on = Math.hypot(hand.x - k.x, hand.y - k.y) < D * .52; hand.ox = on ? k.x - hand.x : 0; hand.oy = on ? k.y - hand.y : D * .16; year.px = null; }
+      else if (act === 'shove') { hand.ox = k.x - hand.x; hand.oy = k.y - hand.y; k.go = false; k.wait = 0; } else { hand.ox = hand.x; hand.oy = hand.y; }
       stage.classList.add('is-held');
     }, true);
     on(stage, 'pointermove', (e) => {
@@ -279,7 +317,7 @@ export async function mountCoin(stage, { act, size, at = [.5, .5], medal, shade 
     }
     resize();
     if (act === 'toss' && enter && !calm) { Object.assign(fly, { on: true, t: 0, from: 0, by: 4 * Math.PI, long: 1.15, high: .34, side: 0, x: home.x, y: -H * .5 - D * .6, first: true }); k.y = fly.y; }
-    if ((!enter || calm) && act !== 'year') for (let i = 0; i < 2400; i++) { time += 1 / 240; play.step(1 / 240); }        // settled before it is seen
+    if ((!enter || calm) && act !== 'scratch') for (let i = 0; i < 2400; i++) { time += 1 / 240; play.step(1 / 240); }        // settled before it is seen
     draw(0);
     const ro = new ResizeObserver(() => { resize(); draw(0); }); ro.observe(stage); undo.push(() => ro.disconnect(), () => cancelAnimationFrame(raf), () => type.forEach((c) => { c.el.style.transform = ''; }));
     raf = requestAnimationFrame((t) => { then = t; raf = requestAnimationFrame(frame); });

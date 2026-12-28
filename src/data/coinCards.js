@@ -8,13 +8,14 @@ export const CARDS = [
     {
         id: '2027',
         title: '2027',
-        ground: 'black',
-        words: { big: '20' },
-        dawn: true,
-        after: '2027-after',         /* its picture once the year has turned */
-        press: 'Turn the year over',
-        alt: 'The number 20, very large and white on black, and a struck gold coin beside it that ends the date: 26 on one side, 27 on the other.',
-        scene: { act: 'year', size: 0.46, at: [0.745, 0.5], shade: false, medal: { room: [0.1, 0.12, 0.22], studio: 1.35, sides: 'years' }, enter: true },
+        ground: 'red',
+        words: {},
+        year: true,
+        after: '2027-after',         /* its picture once the year is over */
+        press: 'Scratch the card',
+        alt: 'A red scratch card with 2026 across it as large as it will go, a gold coin for the nought. Where the red has been scratched off, 2027 is moving underneath in molten gold and white.',
+        /* where the coin goes and how large it is: scripts/year-numbers.py */
+        scene: { act: 'scratch', size: 0.3160, at: [0.3742, 0.5], medal: { room: [0.8, 0.05, 0.1], studio: 1.75, sides: 'rays' }, enter: true },
     },
     {
         id: 'call-it',

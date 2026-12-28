@@ -12,11 +12,9 @@ import struckUrl from './assets/coin-struck.webp';
 import headsUrl from './assets/coin-heads.webp';
 import tailsUrl from './assets/coin-tails.webp';
 import raysUrl from './assets/coin-rays.webp';
-import oldUrl from './assets/coin-26.webp';
-import newUrl from './assets/coin-27.webp';
 
 /* the two sides of the struck coin */
-const SIDES = { play: [headsUrl, tailsUrl], rays: [raysUrl, raysUrl], years: [oldUrl, newUrl] };
+const SIDES = { play: [headsUrl, tailsUrl], rays: [raysUrl, raysUrl] };
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));

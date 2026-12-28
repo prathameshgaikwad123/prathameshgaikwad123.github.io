@@ -50,7 +50,7 @@ export async function saveCard(card, coin, kind, name) {
   card.classList.add('is-saving');             // small type at its own share of the card, not at the size a phone needs
   const type = typeOn(card.querySelector('.card__stage'));
   card.classList.remove('is-saving');
-  ground(g, card.matches('.is-dawn') ? 'red' : kind);
+  ground(g, kind);
   type.filter((t) => !t.over).forEach((t) => set(g, t));
   coin.picture(W, H, (canvas) => g.drawImage(canvas, 0, 0, W, H));
   type.filter((t) => t.over).forEach((t) => set(g, t));

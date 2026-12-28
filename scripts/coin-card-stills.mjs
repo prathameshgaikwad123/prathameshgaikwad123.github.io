@@ -7,7 +7,7 @@
    not one of the site's own dependencies. The random numbers and the clock are fixed,
    so the same card always gives the same picture. */
 import { createRequire } from 'node:module';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { CARDS } from '../src/data/coinCards.js';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -36,7 +36,7 @@ await mkdir(OUT, { recursive: true });
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 for (const { card, name, day } of SHOTS.filter((s) => !only.length || only.includes(s.card.id))) {
     const wide = card === CARDS[0] || card === CARDS.at(-1);
-    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: wide ? 2 : 1 });      // the first and the last are shown twice as wide
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     if (card.jar) {
         const left = 60 - (Date.now() / 1000) % 60;       /* its first coin falls at once unless the minute is nearly over */
         if (left < 12) await page.waitForTimeout(left * 1000 + 300);
@@ -46,7 +46,12 @@ for (const { card, name, day } of SHOTS.filter((s) => !only.length || only.inclu
     await page.waitForSelector('.opened .card.is-in');
     if (card.jar) await page.waitForTimeout(MOMENT[card.id] * 1000);
     else await page.evaluate((s) => { document.getAnimations().forEach((a) => a.finish()); window.run(Math.round(s * 60)); }, MOMENT[card.id]);
-    const png = await page.locator('.opened .card').screenshot();
+    /* the first and the last are shown twice as wide: theirs is the picture Save image gives */
+    let png;
+    if (wide) {
+        const [file] = await Promise.all([page.waitForEvent('download', { timeout: 90000 }), page.click('.opened__save')]);
+        png = await readFile(await file.path());
+    } else png = await page.locator('.opened .card').screenshot();
     const webp = await page.evaluate(async ([src, wide]) => {
         const img = new Image(); img.src = src; await img.decode();
         const c = document.createElement('canvas'); c.width = wide; c.height = wide * 9 / 16;

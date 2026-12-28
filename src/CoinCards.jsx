@@ -30,11 +30,11 @@ function YearLine({ said }) {
         const t = setInterval(read, 250);
         return () => clearInterval(t);
     }, []);
-    if (ms === null) return 'Turn the year';
+    if (ms === null) return 'Scratch it off';
     if (ms <= 0) return 'Happy new year.';
     if (said === 'new') return 'Happy new year. A little early.';
     if (said === 'back' || ms < 60000) return `Not yet. ${toGo(ms)} to go.`;
-    return 'Turn the year';
+    return 'Scratch it off';
 }
 
 /* a large phrase, a line at a time: each rises from behind its own edge */
@@ -74,7 +74,7 @@ function Card({ card, live, sound, quick, onIn, hold }) {
     const big = said && card.says ? card.says[said] : card.words.big;
 
     return (
-        <article className={`card card--${card.id} card--${card.ground} is-${state}${quick ? ' is-quick' : ''}${said === 'new' ? ' is-dawn' : ''}`} aria-label={card.title}>
+        <article className={`card card--${card.id} card--${card.ground} is-${state}${quick ? ' is-quick' : ''}`} aria-label={card.title}>
             <div className="card__stage" ref={stage}>
                 <p className="visually-hidden">{card.alt}</p>
                 {card.hole ? <div className="card__hole" /> : null}
@@ -85,9 +85,8 @@ function Card({ card, live, sound, quick, onIn, hold }) {
                     </div>
                 )) : null}
                 {card.panel ? <div className="card__panel"><p className="card__big"><Lines of={card.panel} /></p></div> : null}
-                {card.dawn ? <div className="card__dawn" /> : null}
                 {small ? <p className="card__small">{small}</p> : null}
-                {card.dawn ? <p className="card__small"><YearLine said={said} /></p> : null}
+                {card.year ? <p className="card__small"><YearLine said={said} /></p> : null}
                 {card.labels ? <p className="card__labels">{card.labels.map((l, n) => <span key={l} style={{ '--n': n }}>{l}</span>)}</p> : null}
                 {card.id === 'arch-title'
                     ? <button type="button" className="card__big" aria-label={card.press} onClick={press}><Lines of={big} /></button>
