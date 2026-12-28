@@ -12,7 +12,7 @@ async function rules() {
   if (kit) return kit;
   let css = '', font = '';
   for (const sheet of document.styleSheets) for (const rule of sheet.cssRules) {
-    if (rule instanceof CSSFontFaceRule) { const at = /url\(["']?([^"')]+)/.exec(rule.cssText); const url = new URL(at[1], sheet.href || location.href); font = await asData(await (await fetch(url)).blob()); }
+    if (rule instanceof CSSFontFaceRule) { if (!/Google Sans/.test(rule.cssText)) continue; const at = /url\(["']?([^"')]+)/.exec(rule.cssText); const url = new URL(at[1], sheet.href || location.href); font = await asData(await (await fetch(url)).blob()); }
     else css += `${rule.cssText}\n`;
   }
   kit = `@font-face{font-family:'Google Sans';src:url(${font}) format('woff2');font-weight:400 700}\n${css}`;
@@ -23,7 +23,7 @@ export default async function save(card, name, draw) {
   const css = await rules();
   const room = document.createElement('div'); room.style.cssText = `position:fixed;left:-9999px;top:0;width:${W}px;height:${H}px`;
   const copy = card.cloneNode(true); copy.classList.add('is-saving', 'is-live'); copy.classList.remove('is-on'); copy.style.borderRadius = 0; copy.firstElementChild.removeAttribute('inert');
-  copy.querySelectorAll('.art canvas').forEach((c) => c.remove()); room.append(copy); document.body.append(room);
+  copy.querySelectorAll('.art canvas, .ink, .ink__edge').forEach((c) => c.remove()); copy.classList.remove('has-ink'); room.append(copy); document.body.append(room);
   try {
     const waits = [...copy.querySelectorAll('.art')].map((el, i) => {
       const c = document.createElement('canvas'); c.width = Math.round(el.clientWidth * SHARP); c.height = Math.round(el.clientHeight * SHARP); draw(c.getContext('2d'), i);

@@ -10,6 +10,7 @@
 import * as T from 'three';
 import faceUrl from '../arch/assets/coin-face.webp';          // the coin is the one in Coin Arch
 import edgeUrl from '../arch/assets/coin-edge.webp';
+import struckUrl from './coin-struck.webp';                  // how light falls on the PG coin, for when it is engraved
 
 const STEPS = 360, ACROSS = 8, SOFT = 14;             // slices along the ribbon and across it, and how far each edge is evened out
 const FOV = Math.tan(34 * Math.PI / 360), TAU = Math.PI * 2;
@@ -46,12 +47,19 @@ export const PATHS = {
 };
 
 /* 'across' is carried with the ribbon's width and divided by it again, or the rails turn saw-toothed where it narrows */
+const INKS = { red: [.69, .063, .169], deep: [.36, .024, .082] };
+
 const VERT = 'attribute vec2 k; attribute float wide; varying vec3 q; uniform vec2 part; void main(){ q=vec3(k.x*wide,wide,part.x+k.y*part.y); gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }';
 /* The ribbon is a coin's edge, unrolled: a plain rim down each side, and even ridges
    between them. It is one metal, so its colour is the light on it: deep red in the shade,
    the house red, then blush where it shines. The rims come off the coin gold. */
-const FRAG = `varying vec3 q; uniform float time,heat,seed,head,shake,pluck[26],coded,cut[27]; uniform vec2 span;
+const FRAG = `varying vec3 q; uniform float time,heat,seed,head,shake,pluck[26],coded,cut[27],ink,fine; uniform vec3 inked; uniform vec2 span;
   float h(float n){ return fract(sin(n*127.1+3.7)*43758.5453); }
+  /* Lines of ink, as thick as the place is dark. x counts them; where they would come too close to print apart,
+     every other one dies away and its neighbour takes up its ink */
+  float lines(float x,float dark){
+    float g=1./max(fwidth(x),1e-5), lev=max(0.,log2(fine/g)), lo=floor(lev), f=lev-lo, q=x/exp2(lo), odd=mod(floor(q),2.), t=clamp(dark*(1.-.2*min(1.,lev*.5)),.0,.84)*(odd>.5?1.-f:1.+f);
+    float a=max(fwidth(x)/exp2(lo),1e-5); return clamp((.5*t-abs(fract(q)-.5))/a+.5,0.,1.)*smoothstep(0.,.06,t); }
   vec3 metal(float i){
     vec3 c=mix(vec3(.09,.002,.014),vec3(.44,.012,.055),smoothstep(0.,.28,i)); c=mix(c,vec3(.80,.045,.14),smoothstep(.22,.50,i));
     c=mix(c,vec3(1.,.19,.21),smoothstep(.48,.74,i)); c=mix(c,vec3(1.,.55,.47),smoothstep(.70,.95,i)); return mix(c,vec3(1.,.93,.88),smoothstep(.93,1.3,i)); }
@@ -62,6 +70,15 @@ const FRAG = `varying vec3 q; uniform float time,heat,seed,head,shake,pluck[26],
     float broad=0.; if(coded>.5){ n=0.; for(int i=1;i<26;i++) n+=step(cut[i],across); float a=cut[int(n)], b=cut[int(n)+1]; p=clamp((across-a)/(b-a),0.,1.); w=w/N/(b-a); broad=(b-a)*N; }      // ridges of different widths: a name
     float hit=pluck[int(clamp(n,0.,25.))];
     p=clamp(p+hit*.30*sin(shake*(46.+n*3.))*sin(u.y*31.4),0.,1.);                 // a ridge that has been struck trembles like a string
+    if(ink>.5){
+      float b2=.5+.5*sin(u.x*3.2+u.y*11.5-1.1), rd=1.-sqrt(max(0.,1.-pow(p*1.75-.62,2.))), d=.10+.95*rd+.36*(1.-b2)-.12;
+      if(coded>.5) d+=.30*(1.-smoothstep(.4,1.1,broad))-.12*smoothstep(1.4,3.,broad);
+      d=mix(d,.42+.3*(1.-b2),smoothstep(.12,.45,w)); if(hit>.01) d+=hit*.5;
+      float on=side<RIM?0.:lines(across*130.,clamp(d,.06,.84));
+      on=max(on,lines(u.y*620.,max(0.,.36-b2)*2.6)*step(RIM,side));                       // crossed where it turns from the light
+      on=max(on,(1.-smoothstep(.0,1.,min(p,1.-p)/max(w,1e-4)/1.1))*smoothstep(.2,.05,w)*step(RIM,side));
+      float s2=fwidth(side); on=max(on,1.-smoothstep(.6,1.6,abs(side-RIM)/s2)); on=max(on,1.-smoothstep(1.2,2.4,side/s2)); if(side<RIM) on=max(on,lines(u.y*900.,.20));
+      vec3 paper=vec3(.969,.929,.863); float fe=fwidth(u.x)*1.3; gl_FragColor=vec4(mix(paper,inked,on),smoothstep(0.,fe,u.x)*smoothstep(0.,fe,1.-u.x)); return; }
     // broad light lying over the whole bend, so neighbours are lit alike
     float bend=.5+.5*sin(u.x*3.4+u.y*9.-time*.22), fold=.5+.5*sin(u.x*7.5-u.y*15.+time*.31+1.7);
     float i=.17+.40*bend*bend+.24*fold*bend;
@@ -86,7 +103,7 @@ const FRAG = `varying vec3 q; uniform float time,heat,seed,head,shake,pluck[26],
    turns, and the same star where the rim catches the sun. Its axle is along z. Here it also
    rolls, and the light on its ridges must keep still while they go by, so it is the ridges
    that are moved, a ridge at a time, and not the coin. */
-function makeCoin(face, edge) {
+function makeCoin(face, edge, struck) {
   const F = .975, prof = [[0, .118], [.4, .118], [.735, .118], [.765, .112], [.8, .136], [.83, HALF], [F, HALF]];
   const seg = 128, pos = [], nor = [], uv = [], side = [], idx = [];
   const ring = (r, z, nr, nz, e, across) => { for (let j = 0; j <= seg; j++) { const a = j / seg * TAU, c = Math.cos(a), s = Math.sin(a); pos.push(r * c, r * s, z); nor.push(nr * c, nr * s, nz); side.push(e); if (e) uv.push(across, .5 + s * .497); else uv.push(.5 + c * r / F * .492, .5 + s * r / F * .492); } };
@@ -96,13 +113,18 @@ function makeCoin(face, edge) {
   ring(1, REED, 1, 0, 1, .79); ring(1, -REED, 1, 0, 1, .01); add(2, false);
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setAttribute('side', new T.Float32BufferAttribute(side, 1)); g.setIndex(idx);
   return new T.Mesh(g, new T.ShaderMaterial({
-    side: T.DoubleSide, uniforms: { face: { value: face }, edge: { value: edge }, roll: { value: 0 } },
-    vertexShader: `attribute float side; varying vec2 u; varying vec3 n; varying vec3 w; varying float e; varying float hand;
-      void main(){ u=uv; e=side; hand=position.x; mat3 m=mat3(modelMatrix); n=normalize(m*normal); w=normalize(m*vec3(position.xy,0.)+vec3(0.,0.,1e-3))*length(position.xy); gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.); }`,
-    fragmentShader: `uniform sampler2D face,edge; uniform float roll; varying vec2 u; varying vec3 n; varying vec3 w; varying float e; varying float hand;
+    side: T.DoubleSide, uniforms: { face: { value: face }, edge: { value: edge }, struck: { value: struck }, ink: { value: 0 }, fine: { value: 3 }, inked: { value: new T.Color() }, roll: { value: 0 } },
+    vertexShader: `attribute float side; varying vec2 u; varying vec3 n; varying vec3 w; varying float e; varying float hand; varying float back;
+      void main(){ u=uv; e=side; back=sign(position.z); hand=position.x; mat3 m=mat3(modelMatrix); n=normalize(m*normal); w=normalize(m*vec3(position.xy,0.)+vec3(0.,0.,1e-3))*length(position.xy); gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.); }`,
+    fragmentShader: `uniform sampler2D face,edge,struck; uniform float roll,ink,fine; uniform vec3 inked; varying vec2 u; varying vec3 n; varying vec3 w; varying float e; varying float hand; varying float back;
+      float cutIn(float x,float t){ return clamp((.5*t-abs(fract(x)-.5))*fine*1.15+.5,0.,1.); }
       void main(){ vec3 N=normalize(n); vec3 c;
         if(e>.5){ float a=asin(clamp((u.y-.5)/.497,-1.,1.)), by=roll*sign(hand); vec2 gx=dFdx(u), gy=dFdy(u); c=textureGrad(edge,vec2(u.x,.5+.497*sin(clamp(a+by,-1.5707,1.5707))),gx,gy).rgb; }
         else c=texture2D(face,u).rgb;
+        if(ink>.5){
+          float l=e>.5?smoothstep(.12,.85,dot(c,vec3(.4,.45,.15))):texture2D(struck,vec2(.5+(u.x-.5)*back,u.y)).r, d=clamp((1.-l)*1.15-.03,0.,.9); vec2 q=gl_FragCoord.xy/fine/1.15;
+          float on=max(cutIn(q.x*.31+q.y*.95,d),cutIn(q.x*.9-q.y*.44,max(0.,d-.62)*1.5)); if(e<.5) on=max(on,smoothstep(.485,.492,length(u-.5)));
+          gl_FragColor=vec4(mix(vec3(.969,.929,.863),inked,on),1.); return; }
         vec3 S=normalize(N+w*.16);
         float a=pow(max(dot(S,normalize(vec3(-.42,.3,1.))),0.),42.), b=pow(max(dot(S,normalize(vec3(.62,.12,1.))),0.),70.), lit=(1.-e)*(a*.5+b*.4);
         c*=mix(mix(vec3(.96,.88,.78),vec3(1.02),smoothstep(0.,.7,N.z)),vec3(1.02),e);
@@ -123,16 +145,16 @@ export async function makeRibbon() {
   const canvas = document.createElement('canvas');
   const r = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
   const load = async (src) => { const i = new Image(); i.src = src; await i.decode(); const t = new T.Texture(i); t.anisotropy = 8; t.needsUpdate = true; return t; };
-  const [face, edge] = await Promise.all([load(faceUrl), load(edgeUrl)]);
+  const [face, edge, struck] = await Promise.all([load(faceUrl), load(edgeUrl), load(struckUrl)]);
   r.setPixelRatio(1); r.setClearColor(0, 0); r.setScissorTest(true);
 
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(34, 1, .1, 200);
   const pos = new Float32Array((STEPS + 1) * 6), src = new Float32Array(pos.length), ix = [], C = ACROSS + 1, all = (STEPS + 1) * C, mesh = new Float32Array(all * 3), k = new Float32Array(all * 2);
   for (let i = 0; i <= STEPS; i++) for (let j = 0; j < C; j++) { const n = i * C + j; k[n * 2] = j / ACROSS; k[n * 2 + 1] = i / STEPS; if (i < STEPS && j < ACROSS) ix.push(n, n + 1, n + C, n + 1, n + C + 1, n + C); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(mesh, 3)); g.setAttribute('k', new T.BufferAttribute(k, 2)); g.setAttribute('wide', new T.BufferAttribute(new Float32Array(all), 1)); g.setIndex(ix);
-  const mat = new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, side: T.DoubleSide, uniforms: { time: { value: 0 }, heat: { value: 0 }, seed: { value: 0 }, part: { value: new T.Vector2(0, 1) }, coded: { value: 0 }, cut: { value: new Float32Array(27) }, shake: { value: 0 }, pluck: { value: new Float32Array(26) }, head: { value: 1 }, span: { value: new T.Vector2(0, 1) } } });
+  const mat = new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, side: T.DoubleSide, uniforms: { time: { value: 0 }, heat: { value: 0 }, seed: { value: 0 }, part: { value: new T.Vector2(0, 1) }, coded: { value: 0 }, cut: { value: new Float32Array(27) }, ink: { value: 0 }, fine: { value: 3 }, inked: { value: new T.Color() }, shake: { value: 0 }, pluck: { value: new Float32Array(26) }, head: { value: 1 }, span: { value: new T.Vector2(0, 1) } } });
   const band = new T.Mesh(g, mat); band.frustumCulled = false; scene.add(band);
-  const coin = makeCoin(face, edge), star = makeStar(); coin.scale.setScalar(RADIUS); star.renderOrder = 2; scene.add(coin, star);
+  const coin = makeCoin(face, edge, struck), star = makeStar(); coin.scale.setScalar(RADIUS); star.renderOrder = 2; scene.add(coin, star);
 
   const V = () => new T.Vector3(), P = V(), D = V(), X = V(), U = V(), O = V(), basis = new T.Matrix4(), turn = new T.Quaternion(), N = V(), Y = new T.Vector3(0, 1, 0), tip = new T.Vector3(1, 0, 0);
   const curves = new Map();
@@ -202,7 +224,7 @@ export async function makeRibbon() {
   /* draw one view, w by h, into a 2D canvas the same size.
      zoom, x, y: the view is cropped as background-size and background-position would crop it.
      part: 'front' or 'back' of a path with a split */
-  function draw(ctx, name, s, { zoom = 1, x = .5, y = .5, part } = {}) {
+  function draw(ctx, name, s, { zoom = 1, x = .5, y = .5, part, ink } = {}) {
     const o = PATHS[name], w = ctx.canvas.width, h = ctx.canvas.height, asp = o.still ? w / h : o.asp || 16 / 9;
     if (!w || !h) return;
     if (canvas.width < w || canvas.height < h) r.setSize(Math.max(canvas.width, w), Math.max(canvas.height, h), false);
@@ -215,7 +237,8 @@ export async function makeRibbon() {
     for (let i = 0; i < 26; i++) mat.uniforms.pluck.value[i] = s.pluck ? s.pluck[i] : 0;
     mat.uniforms.span.value.set(part === 'back' ? o.split : 0, part === 'front' ? Math.min(o.split + .004, s.head) : s.head);
     coin.visible = Boolean(o.coin || o.dial) && (!part || (s.head < o.split) === (part === 'front'));
-    star.visible = coin.visible;
+    star.visible = coin.visible && !ink;
+    for (const m of [mat, coin.material]) { m.uniforms.ink.value = ink ? 1 : 0; m.uniforms.fine.value = Math.max(3, w * .0021); if (ink) m.uniforms.inked.value.setRGB(...INKS[ink]); }
     r.setViewport(0, 0, w, h); r.setScissor(0, 0, w, h); r.clear(); r.render(scene, cam);
     ctx.clearRect(0, 0, w, h); ctx.drawImage(canvas, 0, canvas.height - h, w, h, 0, 0, w, h);
   }

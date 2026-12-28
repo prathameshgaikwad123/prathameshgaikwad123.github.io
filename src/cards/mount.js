@@ -14,12 +14,15 @@ const NEW_YEAR = new Date(2027, 0, 1);
 
 export default function mount(page, signal) {
   const on = (el, type, fn, opt) => el.addEventListener(type, fn, { signal, ...opt });
+  /* ?ink: some of the cards lie still, engraved, and come alive in a coin that opens under the hand */
+  const inky = /[?&]ink\b/.test(location.search); if (inky) page.classList.add('is-ink'); else page.querySelectorAll('.ink, .ink__edge').forEach((el) => { el.hidden = true; });
   const cards = [...page.querySelectorAll('.card')].map((el) => ({
     el, slot: el.parentElement, cell: el.closest('.cell'), seen: false, near: false, over: false, from: 0, time: 3 + Math.random() * 4,
     heat: 0, px: 0, py: 0, tx: 0, ty: 0, back: 0, dial: .35, spin: 0, coin: Boolean(el.querySelector('[data-view=year],[data-view=roll],[data-view=slot],[data-view=over]')),
-    art: [...el.querySelectorAll('.art')].map((a) => ({ el: a, view: a.dataset.view, crop: { zoom: +a.dataset.zoom, x: +a.dataset.x, y: +a.dataset.y, part: a.dataset.part } })),
+    ink: inky && Boolean(el.querySelector('.ink')), life: 0, cx: .5, cy: .5, laid: 0,
+    art: [...el.querySelectorAll('.art')].filter((a) => inky || !a.dataset.ink).map((a) => ({ el: a, ink: a.dataset.ink, view: a.dataset.view, crop: { zoom: +a.dataset.zoom, x: +a.dataset.x, y: +a.dataset.y, part: a.dataset.part, ink: a.dataset.ink } })),
   }));
-  const of = new Map(cards.map((c) => [c.el, c]));
+  const of = new Map(cards.map((c) => [c.el, c])); cards.forEach((c) => c.el.classList.toggle('has-ink', c.ink));
   let open = null, ribbon = null, raf = 0;
 
   /* The coin comes back the way it went, reeling its ribbon in, and then goes again */
@@ -28,8 +31,9 @@ export default function mount(page, signal) {
   /* ---------- What is on, and what is in sight ---------- */
   const set = (c, over) => {
     if (c.over === over) return; c.over = over; c.el.classList.toggle('is-on', over);
-    if (over) again(c);
+    if (over && !c.ink) again(c);
     if (!over) { c.tx = c.ty = 0; }
+    if (c.ink && calm.matches) { c.life = over ? 1 : 0; if (ribbon) paint(c, 0); }
   };
   const sight = new IntersectionObserver((list) => list.forEach((e) => {
     const c = of.get(e.target); c.near = e.isIntersecting;
@@ -39,7 +43,9 @@ export default function mount(page, signal) {
   const middle = new IntersectionObserver((list) => { if (!matchMedia('(hover: hover)').matches) list.forEach((e) => { const c = of.get(e.target); if (c !== open) set(c, e.isIntersecting); }); }, { rootMargin: '-42% 0px -42% 0px' });
   cards.forEach((c) => {
     sight.observe(c.el); middle.observe(c.el);
-    on(c.slot, 'pointerenter', (e) => { if (e.pointerType === 'mouse') set(c, true); });
+    const here = (e) => { if (!c.ink) return; const b = c.el.getBoundingClientRect(); c.cx = Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)); c.cy = Math.max(0, Math.min(1, (e.clientY - b.top) / b.height)); };
+    on(c.slot, 'pointerenter', (e) => { if (e.pointerType === 'mouse') { if (c.life < .02) here(e); set(c, true); } });
+    on(c.slot, 'pointerleave', here);
     on(c.slot, 'pointerleave', (e) => { if (e.pointerType === 'mouse' && c !== open) set(c, false); });
     on(c.slot, 'focusin', () => set(c, true)); on(c.slot, 'focusout', () => { if (c !== open) set(c, false); });
     const lean = (e) => { const b = c.el.getBoundingClientRect(); c.tx = Math.max(-1, Math.min(1, (e.clientX - b.left) / b.width * 2 - 1)); c.ty = Math.max(-1, Math.min(1, (e.clientY - b.top) / b.height * 2 - 1)); };
@@ -53,11 +59,19 @@ export default function mount(page, signal) {
     if (c.coin && now < c.from && c.back) { t = 1 - mild(Math.min(1, (now - c.back) / BACK)); head = .12 + .88 * t; }
     if (c.cell.id === 'coin-arch') { const way = (c.spin % 2 + 2) % 2, k = way < 1 ? way : 2 - way; t = 1; head = c.seen ? .10 + .90 * mild(Math.min(1, Math.max(0, k * 1.16 - .08))) : .1; }      // over the arch and back, for as long as it is looked at
     const swing = c.time * .8;                                                                              // it rocks where it stands, and flashes once each time over
-    return { time: c.time, heat: c.heat, head, px: c.px, py: c.py, roll: head * 26, rock: .13 * Math.sin(swing) * t, glint: Math.cos(swing) > 0 ? Math.exp(-(((Math.sin(swing) - .5) / .34) ** 2)) * (.35 + .65 * t) : 0, dial: c.dial, pluck: c.pluck, shake: now / 1000, code: c.code };
+    return { time: c.time, heat: c.heat, head, px: c.px, py: c.py, roll: head * 26, rock: .13 * Math.sin(swing) * t * (c.ink ? c.life : 1), glint: Math.cos(swing) > 0 ? Math.exp(-(((Math.sin(swing) - .5) / .34) ** 2)) * (.35 + .65 * t) : 0, dial: c.dial, pluck: c.pluck, shake: now / 1000, code: c.code };
+  }
+  /* the coin-shaped opening: how far, and its ridged edge */
+  function open_(c) {
+    const w = c.el.clientWidth, h = c.el.clientHeight, x = c.cx * w, y = c.cy * h, far = Math.hypot(Math.max(x, w - x), Math.max(y, h - y)) + w * .02, size = far * c.life, st = c.el.style;
+    st.setProperty('--r', `${size.toFixed(1)}px`); st.setProperty('--cx', `${x.toFixed(1)}px`); st.setProperty('--cy', `${y.toFixed(1)}px`);
+    c.el.querySelectorAll('.ink__edge circle').forEach((o) => { o.setAttribute('cx', x); o.setAttribute('cy', y); o.setAttribute('r', size); o.style.opacity = size > 1 ? 1 : 0; });
   }
   function paint(c, now) {
     const s = pose(c, now), sharp = Math.min(devicePixelRatio || 1, 2);
+    if (c.ink) open_(c);
     for (const a of c.art) {
+      if (c.ink && (a.ink ? c.life > .999 : c.life < .001)) continue;
       const w = a.el.clientWidth, h = a.el.clientHeight; if (!w || !h) continue;
       if (!a.ctx) { const cv = document.createElement('canvas'); a.ctx = cv.getContext('2d'); a.el.append(cv); }
       const by = Math.min(sharp, 2000 / w), W = Math.round(w * by), H = Math.round(h * by), cv = a.ctx.canvas;
@@ -87,10 +101,12 @@ export default function mount(page, signal) {
     raf = requestAnimationFrame(frame); const gap = now - then; then = now; if (gap > 250) return;
     slow += (gap - slow) * .06; if (slow > 23 && most > 2) { most -= 1; slow = 17; } else if (slow < 17.5 && most < 12) most += .02;
     const dt = gap / 1000, k = 1 - Math.exp(-dt * 5), shown = open ? [open] : cards.filter((c) => c.near);
-    for (const c of shown) { c.heat += ((c.over ? 1 : 0) - c.heat) * k; c.px += (c.tx - c.px) * k; c.py += (c.ty - c.py) * k; c.time += dt * (1 + 2.2 * c.heat); if (c.seen) c.spin += dt / 3.1; if (c.pluck) for (let i = 0; i < 26; i++) c.pluck[i] *= Math.exp(-dt * 1.8); }
+    for (const c of shown) { c.heat += ((c.over ? 1 : 0) - c.heat) * k; c.px += (c.tx - c.px) * k; c.py += (c.ty - c.py) * k; c.time += dt * (1 + 2.2 * c.heat); if (c.seen) c.spin += dt / 3.1;
+      if (c.ink) { const to = c.over ? 1 : 0; c.life += Math.sign(to - c.life) * Math.min(Math.abs(to - c.life), Math.min(dt, .04) / (to ? 1.15 : .8) * (.25 + 1.5 * c.life)); if (!c.life) c.time -= dt * (1 + 2.2 * c.heat); } if (c.pluck) for (let i = 0; i < 26; i++) c.pluck[i] *= Math.exp(-dt * 1.8); }
     turning(shown, dt, now); spell(dt); if (!open) roll(now, dt);
     listen(shown, now, dt);
-    const first = shown.filter((c) => c.over || !c.live || now - c.from < ROLL + 200), rest = shown.filter((c) => !first.includes(c)), n = Math.max(1, Math.floor(most) - first.length);
+    const asleep = (c, t) => { if (!c.ink || c.life || c.over || !c.live || t - c.from < ROLL + 200) { c.laid = 0; return false; } c.laid += 1; return c.laid > 3; };
+    const first = shown.filter((c) => c.over || (c.ink && c.life) || !c.live || now - c.from < ROLL + 200), rest = shown.filter((c) => !first.includes(c) && !asleep(c, now)), n = Math.max(1, Math.floor(most) - first.length);
     first.forEach((c) => paint(c, now)); for (let i = 0; i < Math.min(n, rest.length); i++) paint(rest[next++ % rest.length], now);
     letters(now);
   }
@@ -139,7 +155,9 @@ export default function mount(page, signal) {
   let goal = widths(); named.code = Float32Array.from(goal);
   function spell(dt) { const k = 1 - Math.exp(-dt * 9); for (let i = 0; i < 27; i++) named.code[i] += (goal[i] - named.code[i]) * k; }
   const say1 = (i, ch) => { for (let j = i % 12; j < 12; j += lettersIn().length) { named.pluck[1 + j * 2] = 1; named.pluck[2 + j * 2] = 1; } SFX.pluck(NOTES[6 + letterOf(ch) % 15], .6, i / 8 - .6); };
-  function rename(sound) { who.setAttribute('value', who.value); goal = widths(); if (calm.matches) { named.code = Float32Array.from(goal); if (ribbon) paint(named, 0); } const l = lettersIn(); if (sound && who.value) say1(l.length - 1, l[l.length - 1]); }
+  const inkName = page.querySelector('[data-inked-name]'), inkNo = page.querySelector('[data-inked-no]');
+  const number = () => { inkName.textContent = who.value.trim(); inkNo.textContent = `PG ${String(lettersIn().reduce((a, ch) => (a * 31 + letterOf(ch) + 7) % 99999989, 17)).padStart(8, '0').replace(/(\d{4})/, '$1 ')}`; }; number();
+  function rename(sound) { who.setAttribute('value', who.value); number(); named.laid = 0; goal = widths(); if (calm.matches) { named.code = Float32Array.from(goal); if (ribbon) paint(named, 0); } const l = lettersIn(); if (sound && who.value) say1(l.length - 1, l[l.length - 1]); }
   on(who, 'input', () => rename(true));
   on(page.querySelector('[data-hear-name]'), 'click', () => { quiet(); lettersIn().forEach((ch, i) => playing.push(setTimeout(() => say1(i, ch), 60 + i * 190))); });
   on(page.querySelector('[data-send-name]'), 'click', (e) => share(e.currentTarget, link('name', who.value.trim(), 'your-name'), 'Copy link'));
@@ -228,7 +246,7 @@ export default function mount(page, signal) {
   const saver = show.querySelector('[data-do=save]'); let saving = false;
   async function keep() {
     if (saving || !ribbon) return; saving = true; saver.textContent = 'Saving'; const c = open, s = pose(c, performance.now()); if (c.cell.id === 'coin-arch') s.head = 1;
-    try { const m = await import('./save.js'); await m.default(c.el, c.cell.id, (ctx, i) => ribbon.draw(ctx, c.art[i].view, s, c.art[i].crop)); saver.textContent = 'Saved'; } catch (e) { saver.textContent = 'Not saved'; }
+    try { const m = await import('./save.js'); await m.default(c.el, c.cell.id, (ctx, i) => { const a = c.art.filter((o) => !o.ink)[i]; ribbon.draw(ctx, a.view, s, a.crop); }); saver.textContent = 'Saved'; } catch (e) { saver.textContent = 'Not saved'; }
     saving = false; setTimeout(() => { if (!saving) saver.textContent = 'Save image'; }, 1800);
   }
   const hush = page.querySelector('[data-sound]'); on(hush, 'click', () => { const off = !SFX.muted; SFX.setMuted(off); hush.textContent = off ? 'Sound off' : 'Sound on'; hush.setAttribute('aria-pressed', String(!off)); });
