@@ -6,13 +6,15 @@
            same picture at any width. */
 export const CARDS = [
     {
-        id: 'find-me',
-        title: 'Find me',
+        id: '2027',
+        title: '2027',
         ground: 'black',
-        words: { big: 'Find me.', small: 'Move the light' },
-        press: 'Flare the light',
-        alt: 'A gold coin wider than the card, almost lost in the dark. One small light moves over it, and the words Find me show black against the gold wherever it falls.',
-        scene: { act: 'lamp', size: 1.22, at: [0.5, 0.5], shade: false, medal: { room: [0, 0, 0], studio: 0, lamp: 3, plain: true }, enter: true },
+        words: { big: '20' },
+        dawn: true,
+        after: '2027-after',         /* its picture once the year has turned */
+        press: 'Turn the year over',
+        alt: 'The number 20, very large and white on black, and a struck gold coin beside it that ends the date: 26 on one side, 27 on the other.',
+        scene: { act: 'year', size: 0.46, at: [0.745, 0.5], shade: false, medal: { room: [0.1, 0.12, 0.22], studio: 1.35, sides: 'years' }, enter: true },
     },
     {
         id: 'call-it',
@@ -33,6 +35,15 @@ export const CARDS = [
         press: 'Shove the coin',
         alt: 'The words Excuse me, filling a white card in black. A large gold coin has pushed its way into the middle of them, and the letters lean out of its way.',
         scene: { act: 'shove', size: 0.4, at: [0.63, 0.6], medal: { room: [0.55, 0.48, 0.38], studio: 1.75 }, letters: '.card__letter', enter: true },
+    },
+    {
+        id: 'find-me',
+        title: 'Find me',
+        ground: 'black',
+        words: { big: 'Find me.', small: 'Move the light' },
+        press: 'Flare the light',
+        alt: 'A gold coin wider than the card, almost lost in the dark. One small light moves over it, and the words Find me show black against the gold wherever it falls.',
+        scene: { act: 'lamp', size: 1.22, at: [0.5, 0.5], shade: false, medal: { room: [0, 0, 0], studio: 0, lamp: 3, sides: 'rays' }, enter: true },
     },
 ];
 

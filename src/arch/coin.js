@@ -12,6 +12,11 @@ import struckUrl from './assets/coin-struck.webp';
 import headsUrl from './assets/coin-heads.webp';
 import tailsUrl from './assets/coin-tails.webp';
 import raysUrl from './assets/coin-rays.webp';
+import oldUrl from './assets/coin-26.webp';
+import newUrl from './assets/coin-27.webp';
+
+/* the two sides of the struck coin */
+const SIDES = { play: [headsUrl, tailsUrl], rays: [raysUrl, raysUrl], years: [oldUrl, newUrl] };
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -142,12 +147,13 @@ const MEDAL = `
 
 /* Puts the coins into a scene. Resolves to null if it was taken away while the artwork loaded.
    fine: drawn to be seen close to. struck: PG on both faces, for a fine coin.
-   medal: the struck coin instead, { room: the colour round it, studio, lamp, plain: only rays, no letters }.
+   medal: the struck coin instead, { room: the colour round it, studio, lamp, sides: see SIDES }.
+   most: how many coins there may be.
    light: the way across the screen a fine rim's light runs. shade: whether there is a wall for shadows.
    panel: whether a flat panel stands among the coins, to pass before and behind (setPanel) */
-export async function makeCoins(renderer, scene, gone = () => false, { fine = false, struck = false, light = [0, 1], shade = true, panel = false, medal = null } = {}) {
+export async function makeCoins(renderer, scene, gone = () => false, { fine = false, struck = false, light = [0, 1], shade = true, panel = false, medal = null, most = MAX } = {}) {
   const texture = async (src) => { const i = new Image(); i.src = src; await i.decode(); const t = new T.Texture(i); t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; return t; };
-  const [faceTex, edgeTex, struckTex] = await Promise.all([texture(medal ? (medal.plain ? raysUrl : headsUrl) : fine ? largeUrl : faceUrl), texture(medal ? (medal.plain ? raysUrl : tailsUrl) : fine ? ridgesUrl : edgeUrl), struck && texture(struckUrl)]);
+  const [faceTex, edgeTex, struckTex] = await Promise.all([texture(medal ? SIDES[medal.sides || 'play'][0] : fine ? largeUrl : faceUrl), texture(medal ? SIDES[medal.sides || 'play'][1] : fine ? ridgesUrl : edgeUrl), struck && texture(struckUrl)]);
   if (gone()) return null;
   const coins = new T.InstancedMesh(coinGeometry(fine, medal), medal ? new T.ShaderMaterial({
     uniforms: { heads: { value: faceTex }, tails: { value: edgeTex }, room: { value: new T.Color().setRGB(...medal.room, T.LinearSRGBColorSpace) }, studio: { value: medal.studio ?? 1 }, lamp: { value: new T.Vector4(0, 0, 0, medal.lamp || 0) }, reach: { value: 1 } },
@@ -190,14 +196,14 @@ export async function makeCoins(renderer, scene, gone = () => false, { fine = fa
         c*=mix(mix(vec3(.96,.88,.78),vec3(1.02),smoothstep(0.,.7,N.z)),vec3(1.02),e);
         c=mix(c,vec3(1.,.945,.7),clamp(lit,0.,1.)*.62);
         gl_FragColor=vec4(min(c,1.),1.); }`,
-  }), MAX);
-  const front = new T.InstancedBufferAttribute(new Float32Array(MAX), 1); coins.geometry.setAttribute('front', front);
-  const roll = new T.InstancedBufferAttribute(new Float32Array(MAX), 1); if (fine || medal) coins.geometry.setAttribute('roll', roll);
+  }), most);
+  const front = new T.InstancedBufferAttribute(new Float32Array(most), 1); coins.geometry.setAttribute('front', front);
+  const roll = new T.InstancedBufferAttribute(new Float32Array(most), 1); if (fine || medal) coins.geometry.setAttribute('roll', roll);
   coins.frustumCulled = false; scene.add(coins);
 
   /* ---------- Shadows. A tilted disc casts an ellipse, so each one is worked
      out exactly and softened with its distance from the wall. ---------- */
-  const sA = new T.InstancedBufferAttribute(new Float32Array(MAX * 4), 4), sB = new T.InstancedBufferAttribute(new Float32Array(MAX * 3), 3);
+  const sA = new T.InstancedBufferAttribute(new Float32Array(most * 4), 4), sB = new T.InstancedBufferAttribute(new Float32Array(most * 3), 3);
   const shadowGeo = new T.InstancedBufferGeometry();
   shadowGeo.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
   shadowGeo.setIndex([0, 1, 2, 0, 2, 3]); shadowGeo.setAttribute('a', sA); shadowGeo.setAttribute('b', sB);
@@ -232,7 +238,7 @@ export async function makeCoins(renderer, scene, gone = () => false, { fine = fa
   /* ---------- Glints ----------
      A small star where the light catches the bevel of the rim. It is not on a
      timer: it appears when a coin turns through the angle that reflects the light. */
-  const gA = new T.InstancedBufferAttribute(new Float32Array(MAX * 4), 4), gB = new T.InstancedBufferAttribute(new Float32Array(MAX * 2), 2);
+  const gA = new T.InstancedBufferAttribute(new Float32Array(most * 4), 4), gB = new T.InstancedBufferAttribute(new Float32Array(most * 2), 2);
   const glintGeo = new T.InstancedBufferGeometry();
   glintGeo.setAttribute('position', shadowGeo.getAttribute('position')); glintGeo.setIndex(shadowGeo.getIndex());
   glintGeo.setAttribute('a', gA); glintGeo.setAttribute('b', gB);
@@ -257,7 +263,7 @@ export async function makeCoins(renderer, scene, gone = () => false, { fine = fa
   let screen = null, onPanel = null, pA, pB;
   if (panel) {
     screen = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ colorWrite: false })); screen.renderOrder = -2; scene.add(screen);
-    pA = new T.InstancedBufferAttribute(new Float32Array(MAX * 4), 4); pB = new T.InstancedBufferAttribute(new Float32Array(MAX * 3), 3);
+    pA = new T.InstancedBufferAttribute(new Float32Array(most * 4), 4); pB = new T.InstancedBufferAttribute(new Float32Array(most * 3), 3);
     const geo = new T.InstancedBufferGeometry(); geo.setAttribute('position', shadowGeo.getAttribute('position')); geo.setIndex(shadowGeo.getIndex()); geo.setAttribute('a', pA); geo.setAttribute('b', pB);
     onPanel = new T.Mesh(geo, shadowStuff(true)); onPanel.frustumCulled = false; onPanel.renderOrder = -1; scene.add(onPanel);
   }
