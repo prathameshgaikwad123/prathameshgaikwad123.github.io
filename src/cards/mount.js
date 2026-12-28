@@ -102,7 +102,7 @@ export default function mount(page, signal) {
     slow += (gap - slow) * .06; if (slow > 23 && most > 2) { most -= 1; slow = 17; } else if (slow < 17.5 && most < 12) most += .02;
     const dt = gap / 1000, k = 1 - Math.exp(-dt * 5), shown = open ? [open] : cards.filter((c) => c.near);
     for (const c of shown) { c.heat += ((c.over ? 1 : 0) - c.heat) * k; c.px += (c.tx - c.px) * k; c.py += (c.ty - c.py) * k; c.time += dt * (1 + 2.2 * c.heat); if (c.seen) c.spin += dt / 3.1;
-      if (c.ink) { const to = c.over ? 1 : 0; c.life += Math.sign(to - c.life) * Math.min(Math.abs(to - c.life), Math.min(dt, .04) / (to ? 1.15 : .8) * (.25 + 1.5 * c.life)); if (!c.life) c.time -= dt * (1 + 2.2 * c.heat); } if (c.pluck) for (let i = 0; i < 26; i++) c.pluck[i] *= Math.exp(-dt * 1.8); }
+      if (c.ink) { const to = c.over ? 1 : 0; c.life += Math.sign(to - c.life) * Math.min(Math.abs(to - c.life), Math.min(dt, .04) / (to ? .85 : .8) * (.25 + 1.5 * c.life)); if (!c.life) c.time -= dt * (1 + 2.2 * c.heat); } if (c.pluck) for (let i = 0; i < 26; i++) c.pluck[i] *= Math.exp(-dt * 1.8); }
     turning(shown, dt, now); spell(dt); if (!open) roll(now, dt);
     listen(shown, now, dt);
     const asleep = (c, t) => { if (!c.ink || c.life || c.over || !c.live || t - c.from < ROLL + 200) { c.laid = 0; return false; } c.laid += 1; return c.laid > 3; };
@@ -235,8 +235,8 @@ export default function mount(page, signal) {
      The card itself is moved into the dialog, so it is never two things at once, and grows from where it was. */
   const show = page.querySelector('.show'), stage = show.querySelector('.show__stage'), name = show.querySelector('[data-name]');
   const fly = (el, a, ms) => { if (calm.matches || !el.animate) return null; const b = el.getBoundingClientRect(); return el.animate([{ transform: `translate(${a.left - b.left}px,${a.top - b.top}px) scale(${a.width / b.width})` }, { transform: 'none' }], { duration: ms, easing: 'cubic-bezier(.2,.8,.2,1)' }); };
-  const put = (c, still) => { stage.append(c.el); c.el.firstElementChild.inert = false; open = c; name.textContent = c.cell.querySelector('.cell__name').textContent; c.seen = true; c.el.classList.add('is-in'); set(c, true); if (c === tossed && !still) setTimeout(toss, 500); if (!still) history.replaceState(null, '', `${location.pathname}#${c.cell.id}`); if (c === named && !still && matchMedia('(hover: hover)').matches) setTimeout(() => { if (open === named) who.select(); }, 650); if (calm.matches && ribbon) paint(c, 0); };
-  const home = (c) => { c.slot.prepend(c.el); c.el.firstElementChild.inert = true; set(c, false); if (calm.matches && ribbon) paint(c, 0); };
+  const put = (c, still) => { stage.append(c.el); c.el.querySelector('.card__in').inert = false; open = c; name.textContent = c.cell.querySelector('.cell__name').textContent; c.seen = true; c.el.classList.add('is-in'); set(c, true); if (c === tossed && !still) setTimeout(toss, 500); if (!still) history.replaceState(null, '', `${location.pathname}#${c.cell.id}`); if (c === named && !still && matchMedia('(hover: hover)').matches) setTimeout(() => { if (open === named) who.select(); }, 650); if (calm.matches && ribbon) paint(c, 0); };
+  const home = (c) => { c.slot.prepend(c.el); c.el.querySelector('.card__in').inert = true; set(c, false); if (calm.matches && ribbon) paint(c, 0); };
   function bring(c, still) { const a = c.el.getBoundingClientRect(); show.showModal(); document.documentElement.classList.add('is-open'); put(c, still); if (!still) fly(c.el, a, 620); }
   function shut() {
     if (!open) return; quiet(); taping = false; tuned(); const c = open, a = c.el.getBoundingClientRect(); open = null; show.close(); document.documentElement.classList.remove('is-open'); home(c);

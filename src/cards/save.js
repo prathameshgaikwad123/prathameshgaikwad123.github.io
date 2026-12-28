@@ -22,7 +22,7 @@ async function rules() {
 export default async function save(card, name, draw) {
   const css = await rules();
   const room = document.createElement('div'); room.style.cssText = `position:fixed;left:-9999px;top:0;width:${W}px;height:${H}px`;
-  const copy = card.cloneNode(true); copy.classList.add('is-saving', 'is-live'); copy.classList.remove('is-on'); copy.style.borderRadius = 0; copy.firstElementChild.removeAttribute('inert');
+  const copy = card.cloneNode(true); copy.classList.add('is-saving', 'is-live'); copy.classList.remove('is-on'); copy.style.borderRadius = 0; copy.querySelector('.card__in').removeAttribute('inert');
   copy.querySelectorAll('.art canvas, .ink, .ink__edge').forEach((c) => c.remove()); copy.classList.remove('has-ink'); room.append(copy); document.body.append(room);
   try {
     const waits = [...copy.querySelectorAll('.art')].map((el, i) => {
