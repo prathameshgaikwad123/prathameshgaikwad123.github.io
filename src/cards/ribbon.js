@@ -35,7 +35,7 @@ export const PATHS = {
   /* Your name: broad enough to read the ridges by */
   name: { flare: 4.6, soft: 6, path: circle(16 / 9, .60, 1.42, 1.08, .53, .04, 5.6, 12, 0) },
   /* ?gold. These turn over once on the way, so that the gold on the back is seen. In front of the words up to 'split', as above */
-  yearGold: { flare: 1.5, coin: true, keep: 1, soft: 7, split: .475, loose: [1, 1, .5, 0, 0, 0, .1, .2, .3], path: [[1.25, 1.42, 4, .1], [.94, 1.0, 6.5, .1], [.66, .86, 10.5, 0], [.475, .76, 16, -.1], [.408, .56, 22, .05], [.445, .28, 26, 1.0], [.555, .13, 29, 2.5], [.70, .125, 32, 3.5], [.80, .235, 36, 4.0]] },
+  yearGold: { flare: 1.7, coin: true, keep: 1, soft: 7, split: .525, loose: [1, 1, .5, 0, 0, 0, .1, .2, .3], path: [[1.25, 1.45, 4, .1], [.92, 1.0, 6.5, .1], [.62, .86, 10, 0], [.455, .76, 14, -.2], [.394, .52, 18, .05], [.430, .24, 23, 1.0], [.545, .125, 28, 2.5], [.675, .128, 34, 3.5], [.775, .232, 41, 4.0]] },
   helloGold: { flare: 2.4, soft: 7, split: .43, path: [[1.36, 1.5, 3.6, 0], [1.16, 1.02, 6, .1], [.93, .85, 9.5, 0], [.765, .62, 13, .1], [.735, .34, 17, 1.2], [.84, .15, 21, 2.7], [1.00, .13, 25, 3.3], [1.25, .22, 30, 3.3]] },
   /* the one that runs down the page, behind the cards. mount.js says where; its places are shares of the window */
   page: { flare: 2.3, still: true, coin: true, side: -1, soft: 5, path: (s) => s.path },
@@ -183,8 +183,8 @@ export async function makeRibbon({ lux = false, ink = false } = {}) {
   const load = async (src) => { const i = new Image(); i.src = src; await i.decode(); const t = new T.Texture(i); t.anisotropy = 8; t.needsUpdate = true; return t; };
   const [face, edge, struck, heads] = await Promise.all([load(faceUrl), load(edgeUrl), ink ? load(struckUrl) : null, lux ? load(headsUrl) : null]);
   /* the words on the rim: how high they stand, softened so that their walls slope */
-  if (lux) await document.fonts.load("italic 500 90px 'Playfair Display'").catch(() => {});
-  const sign = document.createElement('canvas'); sign.width = lux ? 2048 : 2; sign.height = lux ? 170 : 2; if (lux) { const c = sign.getContext('2d'), say = 'Made to be played with'; c.fillStyle = '#000'; c.fillRect(0, 0, 2048, 170); c.fillStyle = '#fff'; c.textBaseline = 'alphabetic'; c.font = "italic 500 134px 'Playfair Display', serif"; const w = c.measureText(say).width, by = Math.min(1, 1860 / w); c.filter = 'blur(1.6px)'; c.save(); c.translate(40, 122); c.scale(by, 1); c.fillText(say, 0, 0); c.restore(); c.beginPath(); c.arc(1980, 84, 13, 0, 7); c.fill(); }
+  if (lux) await document.fonts.load("600 90px 'Google Sans'").catch(() => {});
+  const sign = document.createElement('canvas'); sign.width = lux ? 2048 : 2; sign.height = lux ? 170 : 2; if (lux) { const c = sign.getContext('2d'), say = 'Made to be played with'; c.fillStyle = '#000'; c.fillRect(0, 0, 2048, 170); c.fillStyle = '#fff'; c.textBaseline = 'alphabetic'; c.font = "600 122px 'Google Sans', sans-serif"; const w = c.measureText(say).width, by = Math.min(1, 1860 / w); c.filter = 'blur(1.6px)'; c.save(); c.translate(40, 122); c.scale(by, 1); c.fillText(say, 0, 0); c.restore(); c.beginPath(); c.arc(1980, 84, 13, 0, 7); c.fill(); }
   const words = new T.CanvasTexture(sign); words.wrapS = T.RepeatWrapping; words.anisotropy = 8; words.colorSpace = T.NoColorSpace;
   r.setPixelRatio(1); r.setClearColor(0, 0); r.setScissorTest(true);
 

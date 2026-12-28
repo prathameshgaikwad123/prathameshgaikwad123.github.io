@@ -187,8 +187,8 @@ html.js .is-in .phone__note { opacity: 1; translate: none; scale: none; transiti
 .gold .art::before { content: none; }
 .is-flat .has-gold > .gold { display: none !important; }
 .is-flat .has-gold > .card__in { display: block !important; background: var(--ink); }
-.gold__year { inset: 0; display: flex; justify-content: center; align-items: center; font: italic 500 40cqw/1 'Playfair Display', serif; font-feature-settings: 'lnum'; letter-spacing: -0.02em; translate: 0 -1.6cqw; }
-.gold__hello { left: 3.6cqw; top: 2.4cqw; font: italic 500 13cqw/0.98 'Playfair Display', serif; letter-spacing: -0.025em; white-space: nowrap; }
+.gold__year { inset: 0; display: flex; justify-content: center; align-items: center; font-weight: 700; font-size: 39.2cqw; line-height: 0.74; letter-spacing: -0.055em; text-indent: -0.05em; }
+.gold__hello { left: 3.4cqw; top: 3.2cqw; font-size: 13cqw; font-weight: 500; line-height: 0.96; letter-spacing: -0.06em; white-space: nowrap; }
 .gold > .hello__who { left: 4cqw; bottom: 3.4cqw; }
 
 /* ---------- one card, opened ---------- */
