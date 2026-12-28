@@ -6,6 +6,9 @@ import * as T from 'three';
 
 import faceUrl from './assets/coin-face.webp';
 import edgeUrl from './assets/coin-edge.webp';
+import largeUrl from './assets/coin-face-large.webp';
+import ridgesUrl from './assets/coin-ridges.webp';
+import struckUrl from './assets/coin-struck.webp';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -18,9 +21,10 @@ const HALF = 0.14, REED = 0.095;
 /* The surface is the Coin Jar artwork itself: the face un-tilted into a flat
    disc, the ridges taken from the side view. The side view was lit from above,
    so it is laid on by height, and the ridges keep that light as the coin turns. */
-function coinGeometry() {
+function coinGeometry(fine) {
   const F = .975;                                        // radius the face artwork covers
-  const prof = [[0, .118], [.4, .118], [.735, .118], [.765, .112], [.8, .136], [.83, HALF], [F, HALF]];
+  const prof = fine ? [[0, .118], [.4, .118], [.765, .118], [.79, .112], [.825, .136], [.85, HALF], [F, HALF]]
+    : [[0, .118], [.4, .118], [.735, .118], [.765, .112], [.8, .136], [.83, HALF], [F, HALF]];
   const seg = 128, pos = [], nor = [], uv = [], side = [], idx = [];
   const ring = (r, z, nr, nz, edge, across) => {
     for (let j = 0; j <= seg; j++) {
@@ -45,18 +49,74 @@ function coinGeometry() {
   return g;
 }
 
-/* Puts the coins into a scene. Resolves to null if it was taken away while the artwork loaded. */
-export async function makeCoins(renderer, scene, gone = () => false) {
+/* ---------- The coin seen close to ----------
+   coin-edge.webp is soft once a coin is wider than a hand, and its ridges bunch
+   up at the top and bottom of the picture. Close to, the rim is made instead of
+   the twenty sharp ridges from the middle of that picture, repeated all the way
+   round. Which of them is shown depends on how high it is, so the light keeps
+   still while the ridges travel under it. */
+const RIDGES = `
+  uniform sampler2D ridges; varying vec3 o; varying vec2 up; varying float ro;
+  const float STEP=6.2831853/90.;
+  float tile(float a){ float x=asin(clamp(cos(a)*up.x+sin(a)*up.y,-1.,1.))/STEP+10.; return 19.-abs(mod(x,38.)-19.); }
+  vec3 rim(vec2 u){
+    float a=atan(o.y,o.x), cell=(a+ro)/STEP, p=fract(cell), mid=(floor(cell)+.5)*STEP-ro;
+    float r2=dot(o.xy,o.xy)*STEP*20.;
+    vec2 gx=vec2(dFdx(u.x),(o.x*dFdx(o.y)-o.y*dFdx(o.x))/r2), gy=vec2(dFdy(u.x),(o.x*dFdy(o.y)-o.y*dFdy(o.x))/r2);
+    if(u.x>.8) return mix(textureGrad(ridges,vec2(u.x,tile(a)/20.),gx,gy).rgb,vec3(.95,.77,.36),.5);      // the plain bevel beside them
+    if(cos(mid)*up.y<sin(mid)*up.x) p=1.-p;
+    float t=tile(mid), i=floor(t);
+    return mix(textureGrad(ridges,vec2(u.x,(i+p)/20.),gx,gy).rgb,textureGrad(ridges,vec2(u.x,(i+1.+p)/20.),gx,gy).rgb,smoothstep(.3,.7,t-i));
+  }`;
+
+/* Letters struck into the face: the slope of their walls in red and green, their
+   depth in blue. The walls turn the light, so they flash as the coin moves. */
+const STRUCK = `
+  uniform sampler2D relief; varying vec3 tx; varying vec3 ty;
+  vec3 strike(vec3 c,inout vec3 N){
+    float s=o.z<0.?-1.:1.; vec3 h=texture2D(relief,.5+.5*vec2(o.x*s,o.y)/.575).rgb; vec2 g=(h.rg-.5)*2.;
+    vec3 L=normalize(vec3(-.5,.72,.55)), M=normalize(N+1.25*(g.x*s*tx-g.y*ty));
+    float d=dot(M,L)-dot(N,L); N=normalize(mix(N,M,.55));
+    c*=mix(vec3(1.),vec3(.76,.60,.28),h.b);
+    c=mix(c,vec3(.36,.17,.02),clamp(-d*1.05,0.,.85));        // walls in shade go to deep gold, not to black
+    return c*(1.+max(d,0.)*.55)+vec3(1.,.86,.5)*max(d,0.)*.22;
+  }`;
+
+/* Puts the coins into a scene. Resolves to null if it was taken away while the artwork loaded.
+   fine: drawn to be seen close to. struck: PG on both faces, for a fine coin. */
+export async function makeCoins(renderer, scene, gone = () => false, { fine = false, struck = false } = {}) {
   const texture = async (src) => { const i = new Image(); i.src = src; await i.decode(); const t = new T.Texture(i); t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; return t; };
-  const [faceTex, edgeTex] = await Promise.all([texture(faceUrl), texture(edgeUrl)]);
+  const [faceTex, edgeTex, struckTex] = await Promise.all([texture(fine ? largeUrl : faceUrl), texture(fine ? ridgesUrl : edgeUrl), struck && texture(struckUrl)]);
   if (gone()) return null;
-  const coins = new T.InstancedMesh(coinGeometry(), new T.ShaderMaterial({
-    uniforms: { face: { value: faceTex }, edge: { value: edgeTex } },
+  const coins = new T.InstancedMesh(coinGeometry(fine), new T.ShaderMaterial({
+    defines: { ...(fine && { FINE: 1 }), ...(struck && { STRUCK: 1 }) },
+    uniforms: fine ? { face: { value: faceTex }, ridges: { value: edgeTex }, relief: { value: struckTex || null } } : { face: { value: faceTex }, edge: { value: edgeTex } },
     vertexShader: `attribute float front; attribute float side; varying vec2 u; varying vec3 n; varying vec3 w; varying float e;
+      #ifdef FINE
+      attribute float roll; varying vec3 o; varying vec2 up; varying float ro; varying vec3 tx; varying vec3 ty;
+      #endif
       void main(){ u=uv; e=side; mat3 m=mat3(instanceMatrix); n=normalize(m*normal); vec4 q=instanceMatrix*vec4(position,1.); w=normalize(m*vec3(position.xy,0.)+vec3(0.,0.,1e-3))*length(position.xy);
-        gl_Position=projectionMatrix*viewMatrix*q; gl_Position.z-=front*.01*gl_Position.w; }`,
+        gl_Position=projectionMatrix*viewMatrix*q; gl_Position.z-=front*.01*gl_Position.w;
+        #ifdef FINE
+        o=position; ro=roll; tx=normalize(m[0]); ty=normalize(m[1]); up=vec2(tx.y,ty.y);
+        #endif
+      }`,
     fragmentShader: `uniform sampler2D face,edge; varying vec2 u; varying vec3 n; varying vec3 w; varying float e;
-      void main(){ vec3 N=normalize(n); vec3 c=e>.5?texture2D(edge,u).rgb:texture2D(face,u).rgb;
+      #ifdef FINE
+      ${RIDGES}
+      #endif
+      #ifdef STRUCK
+      ${STRUCK}
+      #endif
+      void main(){ vec3 N=normalize(n);
+        #ifdef FINE
+        vec3 c=e>.5?rim(u):texture2D(face,u).rgb;
+        #else
+        vec3 c=e>.5?texture2D(edge,u).rgb:texture2D(face,u).rgb;
+        #endif
+        #ifdef STRUCK
+        if(e<.5) c=strike(c,N);
+        #endif
         // a soft light sweeps each face as it turns through the angle that catches it
         vec3 S=normalize(N+w*.16);
         float a=pow(max(dot(S,normalize(vec3(-.42,.3,1.))),0.),42.), b=pow(max(dot(S,normalize(vec3(.62,.12,1.))),0.),70.);
@@ -66,6 +126,7 @@ export async function makeCoins(renderer, scene, gone = () => false) {
         gl_FragColor=vec4(min(c,1.),1.); }`,
   }), MAX);
   const front = new T.InstancedBufferAttribute(new Float32Array(MAX), 1); coins.geometry.setAttribute('front', front);
+  const roll = new T.InstancedBufferAttribute(new Float32Array(MAX), 1); if (fine) coins.geometry.setAttribute('roll', roll);
   coins.frustumCulled = false; scene.add(coins);
 
   /* ---------- Shadows. A tilted disc casts an ellipse, so each one is worked
@@ -112,10 +173,11 @@ export async function makeCoins(renderer, scene, gone = () => false) {
   const LX = .03, LY = -.32;         // where the light throws a shadow, per px of height
   return {
     set count(n) { coins.count = shadowGeo.instanceCount = glintGeo.instanceCount = n; },
-    /* k: { i, x, y, z, q, layer, glint }, D: its diameter, dt: seconds since the last frame */
-    place(k, D, dt) {
+    /* k: { i, x, y, z, q, layer, glint, roll }, D: its diameter, dt: seconds since the last frame,
+       B: the size of coin its glint is made for, so a huge coin has a small star */
+    place(k, D, dt, B = D) {
       const r = D / 2;
-      front.array[k.i] = k.layer; P.set(k.x, k.y, k.z); SC.setScalar(r); M.compose(P, k.q, SC); coins.setMatrixAt(k.i, M);
+      front.array[k.i] = k.layer; roll.array[k.i] = k.roll; P.set(k.x, k.y, k.z); SC.setScalar(r); M.compose(P, k.q, SC); coins.setMatrixAt(k.i, M);
 
       ex.copy(X).applyQuaternion(k.q); ey.copy(Y).applyQuaternion(k.q); ez.copy(Zv).applyQuaternion(k.q);
       // the point of the visible rim that faces the light most squarely, and how squarely
@@ -123,7 +185,7 @@ export async function makeCoins(renderer, scene, gone = () => false) {
       const hit = clamp((.6 * hl + .8 * hz - .972) / .026, 0, 1), want = hit * hit * (3 - 2 * hit);
       k.glint += (want - k.glint) * (1 - Math.exp(-dt * 16));                // eased, so a fast spin shimmers rather than strobes
       P.copy(ex).multiplyScalar(hx / hl * .955).addScaledVector(ey, hy / hl * .955).addScaledVector(ez, d * HALF).multiplyScalar(r);
-      gA.setXYZW(k.i, k.x + P.x, k.y + P.y, k.z + P.z, r * (.42 + .4 * k.glint)); gB.setXY(k.i, k.glint, k.layer);
+      gA.setXYZW(k.i, k.x + P.x, k.y + P.y, k.z + P.z, Math.min(r, B * .73) * (.42 + .4 * k.glint)); gB.setXY(k.i, k.glint, k.layer);
       let a = 0, b = 0, c = 0;
       for (const [v, m] of [[ex, r], [ey, r], [ez, r * HALF]]) { const px = (v.x + v.z * LX) * m, py = (v.y + v.z * LY) * m; a += px * px; b += px * py; c += py * py; }
       const t = (a + c) / 2, g = Math.sqrt(Math.max(0, (a - c) * (a - c) / 4 + b * b)), e1 = Math.sqrt(t + g), e2 = Math.sqrt(Math.max(1, t - g));
@@ -132,6 +194,6 @@ export async function makeCoins(renderer, scene, gone = () => false) {
       sB.setXYZ(o, .5 * Math.atan2(2 * b, a - c), soft, .34 * clamp(1.3 - k.z / D * .32, .4, 1) * clamp(.45 + e2 / soft * .55, 0, 1));
     },
     /* once every coin is placed */
-    placed() { coins.instanceMatrix.needsUpdate = front.needsUpdate = gA.needsUpdate = gB.needsUpdate = sA.needsUpdate = sB.needsUpdate = true; },
+    placed() { coins.instanceMatrix.needsUpdate = front.needsUpdate = roll.needsUpdate = gA.needsUpdate = gB.needsUpdate = sA.needsUpdate = sB.needsUpdate = true; },
   };
 }
