@@ -132,6 +132,40 @@ const CARDS = [
         ),
     },
     {
+        id: 'slide', name: 'Slide', wide: 'full', ground: 'paper', only: 'gold',
+        body: (
+            <>
+                <Art view="slide" />
+                <p className="head slide__head" data-slid>Slide to<br />say hello</p>
+                <input type="range" min="0" max="100" defaultValue="0" aria-label="Slide the coin to say hello" data-slide />
+                <a className="btn slide__go" href="/#contact" data-go>Write to me</a>
+            </>
+        ),
+    },
+    {
+        id: 'medal', name: 'Medal', wide: 'half', ground: 'blush', only: 'gold',
+        body: (
+            <>
+                <Art view="medalL" />
+                <Art view="medalR" />
+                <div className="medal"><Art view="dial" /></div>
+                <p className="head medal__head">First<br />place</p>
+                <p className="small medal__small">For scrolling this far.<br />Nobody else was counting.</p>
+            </>
+        ),
+    },
+    {
+        id: 'side-a', name: 'Side A', wide: 'half', ground: 'gold', only: 'gold',
+        body: (
+            <>
+                <div className="record"><Art view="disc" /><div className="record__label"><Art view="dial" /></div></div>
+                <p className="head record__head">Side A</p>
+                <p className="small record__small">Raag Bhupali<br />Five notes, no wrong ones</p>
+                <button type="button" className="btn record__play" data-spin>Play</button>
+            </>
+        ),
+    },
+    {
         id: 'admit-one', name: 'Admit one', ground: 'red',
         body: (
             <>
@@ -195,7 +229,7 @@ export default function CoinCards() {
                 </div>
                 <ul className="grid">
                     {CARDS.map((c) => (
-                        <li key={c.id} id={c.id} className={`cell cell--${c.wide || 'third'}`}>
+                        <li key={c.id} id={c.id} className={`cell cell--${c.wide || 'third'}`} hidden={Boolean(c.only)} data-only={c.only}>
                             <div className="slot">
                                 <div className={`card card--${c.id} on-${c.ground || 'ink'}`} data-card={c.id}>{c.ink ? <div className="ink" aria-hidden="true">{c.ink}</div> : null}{c.gold ? <div className="gold">{c.gold}</div> : null}<div className="card__in" inert>{c.body}</div>{c.ink ? <svg className="ink__edge" aria-hidden="true"><circle /><circle /></svg> : null}</div>
                                 <button type="button" className="slot__open" aria-label={`Open ${c.name}`} />

@@ -18,17 +18,18 @@ export default function mount(page, signal) {
   const inky = /[?&]ink\b/.test(location.search); if (inky) page.classList.add('is-ink'); else page.querySelectorAll('.ink, .ink__edge').forEach((el) => { el.hidden = true; });
   /* ?gold: some of the cards in the new metal */
   const golden = /[?&]gold\b/.test(location.search); page.classList.toggle('is-gold', golden); if (!golden) page.querySelectorAll('.gold').forEach((el) => { el.hidden = true; });
-  const cards = [...page.querySelectorAll('.card')].map((el) => ({
+  page.querySelectorAll('[data-only]').forEach((el) => { el.hidden = !golden; });
+  const cards = [...page.querySelectorAll('.cell:not([hidden]) .card')].map((el) => ({
     el, slot: el.parentElement, cell: el.closest('.cell'), seen: false, near: false, over: false, from: 0, time: 3 + Math.random() * 4,
-    heat: 0, px: 0, py: 0, tx: 0, ty: 0, back: 0, dial: .35, spin: 0, coin: Boolean(el.querySelector('[data-view=year],[data-view=roll],[data-view=slot],[data-view=over]')),
+    heat: 0, px: 0, py: 0, tx: 0, ty: 0, back: 0, pull: 0, turned: 0, dial: .35, spin: 0, coin: Boolean(el.querySelector('[data-view=year],[data-view=roll],[data-view=slot],[data-view=over],[data-view=slide]')),
     ink: inky && Boolean(el.querySelector('.ink')) && !(golden && el.querySelector('.gold')), life: 0, cx: .5, cy: .5, laid: 0,
-    art: [...el.querySelectorAll('.art')].filter((a) => (inky || !a.dataset.ink) && (el.querySelector('.gold') ? golden === Boolean(a.dataset.lux) : true)).map((a) => ({ el: a, ink: a.dataset.ink, view: a.dataset.view, crop: { zoom: +a.dataset.zoom, x: +a.dataset.x, y: +a.dataset.y, part: a.dataset.part, ink: a.dataset.ink, lux: a.dataset.lux } })),
+    art: [...el.querySelectorAll('.art')].filter((a) => (inky || !a.dataset.ink) && (el.querySelector('.gold') ? golden === Boolean(a.dataset.lux) : true)).map((a) => ({ el: a, ink: a.dataset.ink, view: a.dataset.view, crop: { zoom: +a.dataset.zoom, x: +a.dataset.x, y: +a.dataset.y, part: a.dataset.part, ink: a.dataset.ink, lux: golden && !a.dataset.ink } })),
   }));
   const of = new Map(cards.map((c) => [c.el, c])); cards.forEach((c) => { c.el.classList.toggle('has-ink', c.ink); c.el.classList.toggle('has-gold', golden && Boolean(c.el.querySelector('.gold'))); });
   let open = null, ribbon = null, raf = 0;
 
   /* The coin comes back the way it went, reeling its ribbon in, and then goes again */
-  const again = (c) => { const now = performance.now(); if (c.coin && c.seen && c.cell.id !== 'coin-arch' && now - c.from > ROLL + 300) { c.back = now; c.from = now + BACK; } };
+  const again = (c) => { const now = performance.now(); if (c.coin && c.seen && !['coin-arch', 'slide'].includes(c.cell.id) && now - c.from > ROLL + 300) { c.back = now; c.from = now + BACK; } };
 
   /* ---------- What is on, and what is in sight ---------- */
   const set = (c, over) => {
@@ -59,9 +60,10 @@ export default function mount(page, signal) {
     if (calm.matches) return { time: 3, heat: 0, head: 1, px: 0, py: 0, roll: 0, rock: .05, glint: 1, dial: c.dial, pluck: c.pluck, shake: 0, code: c.code };
     let t = Math.min(1, Math.max(0, (now - c.from) / (c.coin ? ROLL : RUN))), head = c.seen ? (c.coin ? .12 + .88 * ease(t) : .04 + .96 * ease(t)) : .04;
     if (c.coin && now < c.from && c.back) { t = 1 - mild(Math.min(1, (now - c.back) / BACK)); head = .12 + .88 * t; }
+    if (c.cell.id === 'slide') { t = 1; head = .31 + .69 * c.pull; }
     if (c.cell.id === 'coin-arch') { const way = (c.spin % 2 + 2) % 2, k = way < 1 ? way : 2 - way; t = 1; head = c.seen ? .10 + .90 * mild(Math.min(1, Math.max(0, k * 1.16 - .08))) : .1; }      // over the arch and back, for as long as it is looked at
     const swing = c.time * .8;                                                                              // it rocks where it stands, and flashes once each time over
-    return { time: c.time, heat: c.heat, head, px: c.px, py: c.py, roll: head * 26, rock: .13 * Math.sin(swing) * t * (c.ink ? c.life : 1), glint: Math.cos(swing) > 0 ? Math.exp(-(((Math.sin(swing) - .5) / .34) ** 2)) * (.35 + .65 * t) : 0, dial: c.dial, pluck: c.pluck, shake: now / 1000, code: c.code };
+    return { time: c.time, heat: c.heat, head, px: c.px, py: c.py, roll: head * 26, flat: c.cell.id === 'side-a', spin: c.turned, glide: c.turned * 1.4, rock: .13 * Math.sin(swing) * t * (c.ink ? c.life : 1), glint: Math.cos(swing) > 0 ? Math.exp(-(((Math.sin(swing) - .5) / .34) ** 2)) * (.35 + .65 * t) : 0, dial: c.dial, pluck: c.pluck, shake: now / 1000, code: c.code };
   }
   /* the coin-shaped opening: how far, and its ridged edge */
   function open_(c) {
@@ -105,7 +107,7 @@ export default function mount(page, signal) {
     const dt = gap / 1000, k = 1 - Math.exp(-dt * 5), shown = open ? [open] : cards.filter((c) => c.near);
     for (const c of shown) { c.heat += ((c.over ? 1 : 0) - c.heat) * k; c.px += (c.tx - c.px) * k; c.py += (c.ty - c.py) * k; c.time += dt * (1 + 2.2 * c.heat); if (c.seen) c.spin += dt / 3.1;
       if (c.ink) { const to = c.over ? 1 : 0; c.life += Math.sign(to - c.life) * Math.min(Math.abs(to - c.life), Math.min(dt, .04) / (to ? .85 : .8) * (.25 + 1.5 * c.life)); if (!c.life) c.time -= dt * (1 + 2.2 * c.heat); } if (c.pluck) for (let i = 0; i < 26; i++) c.pluck[i] *= Math.exp(-dt * 1.8); }
-    turning(shown, dt, now); spell(dt); if (!open) roll(now, dt);
+    turning(shown, dt, now); spell(dt); slide(shown, dt, now); spinning(shown, dt); if (!open) roll(now, dt);
     listen(shown, now, dt);
     const asleep = (c, t) => { if (!c.ink || c.life || c.over || !c.live || t - c.from < ROLL + 200) { c.laid = 0; return false; } c.laid += 1; return c.laid > 3; };
     const first = shown.filter((c) => c.over || (c.ink && c.life) || !c.live || now - c.from < ROLL + 200), rest = shown.filter((c) => !first.includes(c) && !asleep(c, now)), n = Math.max(1, Math.floor(most) - first.length);
@@ -115,7 +117,7 @@ export default function mount(page, signal) {
   const all = () => { cards.forEach((c) => { if (ribbon) paint(c, 0); }); roll(0, 1); };
   const start = () => { cancelAnimationFrame(raf); if (calm.matches) { cards.forEach((c) => { c.seen = true; c.el.classList.add('is-in'); }); all(); } else { then = performance.now(); raf = requestAnimationFrame(frame); } };
   on(calm, 'change', start); on(window, 'resize', () => { if (calm.matches) all(); });
-  import('./ribbon.js').then((m) => m.makeRibbon({ lux: golden, ink: inky })).then((r) => { if (signal.aborted) return r.destroy(); ribbon = r; cards.forEach((c) => { if (c.seen) c.from = performance.now(); }); return start(); })
+  import('./ribbon.js').then((m) => m.makeRibbon({ lux: golden, ink: inky })).then((r) => { if (signal.aborted) return r.destroy(); ribbon = r; if (golden) { cards.forEach((c) => c.art.forEach((a) => { if (!a.ink) a.view = r.turned(a.view); })); r.say(who.value.trim() || 'Made to be played with'); } cards.forEach((c) => { if (c.seen) c.from = performance.now(); }); return start(); })
     .catch(() => { page.classList.add('is-flat'); cards.forEach((c) => c.el.classList.add('is-in')); });       // the pictures behind it stay
 
   /* ---------- Play: the letters gain weight as the light goes under them ---------- */
@@ -129,7 +131,7 @@ export default function mount(page, signal) {
   play.pluck = new Float32Array(26); let last = -1;
   const strike = (n, v) => { play.pluck[n] = 1; SFX.pluck(NOTES[n], v, n / 13 - 1); note(n); if (calm.matches && ribbon) { paint(play, 0); play.pluck[n] = 0; } };
   const strum = (e) => {
-    if (!ribbon) return; const b = play.art[0].el.getBoundingClientRect(), n = ribbon.ridge('sweep', pose(play, performance.now()), play.art[0].crop, b.width, b.height, (e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height);
+    if (!ribbon) return; const b = play.art[0].el.getBoundingClientRect(), n = ribbon.ridge(play.art[0].view, pose(play, performance.now()), play.art[0].crop, b.width, b.height, (e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height);
     if (n >= 0 && n !== last) { if (last < 0) strike(n, .6); else { const way = Math.sign(n - last), many = Math.min(6, Math.abs(n - last)); for (let i = many - 1; i >= 0; i--) strike(n - way * i, .35 + .1 * many); } }
     last = n;
   };
@@ -140,7 +142,7 @@ export default function mount(page, signal) {
   let tune = /^([a-z][0-9a-z]){1,64}$/.test(asked0.get('tune') || '') ? asked0.get('tune') : '', taping = false, lastNote = 0, playing = [];
   const share = async (btn, url, was) => { try { if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ url }); else { await navigator.clipboard.writeText(url); btn.textContent = 'Copied'; } } catch (e) { if (e.name !== 'AbortError') btn.textContent = 'Not copied'; } setTimeout(() => { btn.textContent = was; }, 1600); };
   const link = (key, value, id) => `${location.origin}${location.pathname}?${key}=${encodeURIComponent(value)}#${id}`;
-  const quiet = () => { playing.forEach(clearTimeout); playing = []; };
+  const quiet = () => { playing.forEach(clearTimeout); playing = []; if (needle) spin(false); };
   const tuned = () => { recBtn.textContent = taping ? 'Stop' : tune ? 'Record again' : 'Record'; hearBtn.hidden = sendBtn.hidden = taping || !tune; };
   function note(n) { if (!taping) return; const now = performance.now(), gap = lastNote ? Math.min(35, Math.round((now - lastNote) / 60)) : 0; lastNote = now; tune += String.fromCharCode(97 + n) + gap.toString(36); if (tune.length >= 128) { taping = false; tuned(); } }
   on(recBtn, 'click', () => { quiet(); taping = !taping; if (taping) { tune = ''; lastNote = 0; } tuned(); });
@@ -159,7 +161,7 @@ export default function mount(page, signal) {
   const say1 = (i, ch) => { for (let j = i % 12; j < 12; j += lettersIn().length) { named.pluck[1 + j * 2] = 1; named.pluck[2 + j * 2] = 1; } SFX.pluck(NOTES[6 + letterOf(ch) % 15], .6, i / 8 - .6); };
   const inkName = page.querySelector('[data-inked-name]'), inkNo = page.querySelector('[data-inked-no]');
   const number = () => { inkName.textContent = who.value.trim(); inkNo.textContent = `PG ${String(lettersIn().reduce((a, ch) => (a * 31 + letterOf(ch) + 7) % 99999989, 17)).padStart(8, '0').replace(/(\d{4})/, '$1 ')}`; }; number();
-  function rename(sound) { who.setAttribute('value', who.value); number(); named.laid = 0; goal = widths(); if (calm.matches) { named.code = Float32Array.from(goal); if (ribbon) paint(named, 0); } const l = lettersIn(); if (sound && who.value) say1(l.length - 1, l[l.length - 1]); }
+  function rename(sound) { who.setAttribute('value', who.value); number(); named.laid = 0; if (ribbon) ribbon.say(who.value.trim() || 'Made to be played with'); goal = widths(); if (calm.matches) { named.code = Float32Array.from(goal); if (ribbon) paint(named, 0); } const l = lettersIn(); if (sound && who.value) say1(l.length - 1, l[l.length - 1]); }
   on(who, 'input', () => rename(true));
   on(page.querySelector('[data-hear-name]'), 'click', () => { quiet(); lettersIn().forEach((ch, i) => playing.push(setTimeout(() => say1(i, ch), 60 + i * 190))); });
   on(page.querySelector('[data-send-name]'), 'click', (e) => share(e.currentTarget, link('name', who.value.trim(), 'your-name'), 'Copy link'));
@@ -211,6 +213,22 @@ export default function mount(page, signal) {
     change.dial += (set0 / 100 - change.dial) * (1 - Math.exp(-dt * 7)); show0(change.dial * 100); if (!held || change !== open) dial.value = Math.round(set0);
   }
 
+  /* ---------- Slide: the coin is pulled along, and lays the ribbon as it goes ---------- */
+  const grip = page.querySelector('[data-slide]'), slider = of.get(grip.closest('.card')), slid = page.querySelector('[data-slid]'), goBtn = page.querySelector('[data-go]'); let pulled = 0;
+  const arrive = (yes) => { if (!slider || slider.there === yes) return; slider.there = yes; slider.el.classList.toggle('is-there', yes); slid.innerHTML = yes ? 'Hello,<br>you' : 'Slide to<br>say hello'; goBtn.tabIndex = yes ? 0 : -1; };
+  on(grip, 'input', () => { pulled = grip.value / 100; if (calm.matches && slider) { slider.pull = pulled; arrive(pulled > .97); if (ribbon) paint(slider, 0); } });
+  on(grip, 'change', () => { if (pulled < .97 && !calm.matches) { pulled = 0; grip.value = 0; } });                       // let go too soon, and it rolls back
+  function slide(shown, dt, now) {
+    if (!slider || !shown.includes(slider)) return; if (slider !== open) pulled = slider.over && slider.tx ? .5 + .5 * slider.tx : .5 - .5 * Math.cos(now / 2300);
+    slider.pull += (pulled - slider.pull) * (1 - Math.exp(-dt * 7)); arrive(slider.pull > .95);
+  }
+
+  /* ---------- Side A: a record, and it plays ---------- */
+  const spinBtn = page.querySelector('[data-spin]'), record = of.get(spinBtn.closest('.card')), TUNE = [10, 11, 12, 13, 14, 15, 14, 13, 12, 13, 12, 11, 10, 12, 11, 10, 9, 10, 8, 9, 10, 11, 12, 10]; let beat = 0, needle = 0, pace = .25;
+  const spin = (go) => { clearInterval(needle); needle = 0; if (go) { const next = () => SFX.pluck(NOTES[TUNE[beat++ % TUNE.length]], .6, 0); next(); needle = setInterval(next, 330); } spinBtn.textContent = go ? 'Stop' : 'Play'; };
+  on(spinBtn, 'click', () => spin(!needle));
+  function spinning(shown, dt) { if (!record || !shown.includes(record)) return; pace += ((needle ? 3.4 : record.over ? 1.4 : .3) - pace) * (1 - Math.exp(-dt * 2.5)); record.turned += dt * pace; }
+
   /* ---------- Calling card: toss it ---------- */
   const card = page.querySelector('[data-toss]'), tossed = of.get(card.closest('.card')), side = page.querySelector('[data-side]'), role = page.querySelector('[data-role]'), ROLES = ['Brand designer', 'Digital designer', 'Side quester']; let halves = 0, up = false, turnNo = 0;
   function toss() {
@@ -259,7 +277,7 @@ export default function mount(page, signal) {
   cards.forEach((c) => on(c.slot.querySelector('.slot__open'), 'click', () => bring(c)));
   on(show, 'cancel', (e) => { e.preventDefault(); shut(); });
   on(show, 'click', (e) => { const act = e.target.closest('[data-do]'); if (act) ({ save: keep, close: shut, back: () => step(-1), next: () => step(1) })[act.dataset.do](); else if (e.target === show || e.target === stage) shut(); });
-  on(show, 'keydown', (e) => { if (open === play && /^[0-9]$/.test(e.key)) strike(5 + (+e.key + 9) % 10, .7); if (e.target === dial || e.target === who) return; if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); });
+  on(show, 'keydown', (e) => { if (open === play && /^[0-9]$/.test(e.key)) strike(5 + (+e.key + 9) % 10, .7); if (e.target === dial || e.target === who || e.target === grip) return; if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); });
   const asked = cards.find((c) => `#${c.cell.id}` === location.hash); if (asked) bring(asked, true);
 
   signal.addEventListener('abort', () => { cancelAnimationFrame(raf); SFX.roll(0); SFX.dispose(); clearInterval(clock); plot.disconnect(); quiet(); sight.disconnect(); middle.disconnect(); if (open) { const c = open; open = null; show.close(); home(c); } if (ribbon) ribbon.destroy(); });

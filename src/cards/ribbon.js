@@ -23,17 +23,26 @@ const circle = (asp, x, y, size, from, to, near, far, turn, n = 28) => Array.fro
 /* a spiral that keeps its shape as it closes in */
 const spiral = (asp, x, y, big, small, from, to, near, far, turn, n = 44) => Array.from({ length: n + 1 }, (_, i) => { const u = i / n, a = (from + (to - from) * u) * TAU, size = big * (small / big) ** u; return [x + size * Math.cos(a) / asp, y - size * Math.sin(a), near * (far / near) ** u, turn]; });
 export const PATHS = {
-  arch: { flare: 3.2, soft: 6, path: circle(16 / 9, .50, 1.02, .74, .56, -.04, 6.4, 24, .1) },
+  /* read: -1 where it runs from left to right, so that words on it are the right way up */
+  arch: { read: -1, flare: 3.2, soft: 6, path: circle(16 / 9, .50, 1.02, .74, .56, -.04, 6.4, 24, .1) },
   sweep: { flare: 3.2, path: [[1.4, 1.2, 3, 0], [.95, .86, 5, 0], [.55, .70, 8, .1], [.25, .46, 13, .2], [.20, .16, 19, .2], [.45, -.1, 27, 0], [.7, -.3, 34, 0]] },
   tall: { asp: 1000 / 1400, flare: 3.2, path: Array.from({ length: 25 }, (_, i) => { const u = i / 24; return [.46 + .20 * Math.sin(u * 5.2 - .5) * (1 - .25 * u), 1.55 - 1.72 * u ** .72, 2.8 * 11 ** u, .06]; }) },
   /* round once, and in */
-  curl: { asp: 1, flare: 3, soft: 6, path: spiral(1, .52, .46, 1.42, .12, .06, -1.42, 3.2, 34, .08, 52) },
+  curl: { read: -1, asp: 1, flare: 3, soft: 6, path: spiral(1, .52, .46, 1.42, .12, .06, -1.42, 3.2, 34, .08, 52) },
   /* the arch of Coin Arch, with the coin going over it */
-  over: { flare: 4.4, soft: 6, coin: true, side: -1, path: circle(16 / 9, .5, .99, .66, .51, .035, 27, 27, .62, 36) },
+  over: { read: -1, flare: 4.4, soft: 6, coin: true, side: -1, path: circle(16 / 9, .5, .99, .66, .51, .035, 27, 27, .62, 36) },
   /* Small change: the coin is a dial, and this is what it turns. Wherever it is left, it is a true spiral: half a turn at 0, nearly two at 1 */
-  change: { asp: 1.14, flare: 3.4, soft: 6, path: ({ dial: k }) => spiral(1.14, .5, 1.52 - 1.0 * k, 1.3, 1.12 * (.10 / 1.12) ** k, .58, .58 - .60 - 1.36 * k, 5, 15 + 25 * k, .1, 60) },
+  change: { read: -1, asp: 1.14, flare: 3.4, soft: 6, path: ({ dial: k }) => spiral(1.14, .5, 1.52 - 1.0 * k, 1.3, 1.12 * (.10 / 1.12) ** k, .58, .58 - .60 - 1.36 * k, 5, 15 + 25 * k, .1, 60) },
   /* Your name: broad enough to read the ridges by */
-  name: { flare: 4.6, soft: 6, path: circle(16 / 9, .60, 1.42, 1.08, .53, .04, 5.6, 12, 0) },
+  name: { read: -1, flare: 4.6, soft: 6, path: circle(16 / 9, .60, 1.42, 1.08, .53, .04, 5.6, 12, 0) },
+  /* Medal: two lengths of it down to one coin. Side A: a ring of it, closed, for the grooves of a record. Slide: the way the coin is pulled along */
+  medalL: { flare: 0, wide: 3.1, loose: [.5, .4, .2, 0], soft: 3, path: [[.56, -.25, 21, -.25], [.622, .05, 21, -.2], [.69, .36, 21, -.15], [.76, .68, 21, -.1]] },
+  medalR: { flare: 0, wide: 3.1, loose: [.5, .4, .2, 0], soft: 3, path: [[.94, -.25, 20, .25], [.878, .05, 20, .2], [.81, .36, 20, .15], [.74, .68, 20, .1]] },
+  disc: { asp: 1, flare: 0, wide: 3.75, closed: true, soft: 1, still: true, path: circle(1, .5, .5, .325, 0, 1, 20, 20, 0, 72) },
+  slide: { read: -1, flare: 3.6, coin: true, side: -1, soft: 7, loose: [0, 0, .3, .5, .3, 0, 0], path: [[-.34, 1.04, 15, .75], [-.08, .93, 16.5, .85], [.15, .86, 18, .95], [.37, .86, 19.5, 1.0], [.57, .90, 20.5, 1.0], [.74, .90, 21, 1.05], [.87, .84, 21.5, 1.1]] },
+  rollGold: { read: -1, flare: 2.2, coin: true, keep: 1, soft: 7, path: [[-.3, 1.25, 4.6, 0], [.03, .95, 7, 0], [.28, .84, 11, .1], [.47, .76, 15, .7], [.60, .60, 20, 1.9], [.70, .52, 25, 3.0], [.80, .53, 31, 4.1]] },
+  tallGold: { asp: 1000 / 1400, flare: 3.2, soft: 8, path: Array.from({ length: 25 }, (_, i) => { const u = i / 24, t = Math.min(1, Math.max(0, (u - .52) / .3)); return [.46 + .20 * Math.sin(u * 5.2 - .5) * (1 - .25 * u), 1.55 - 1.72 * u ** .72, 2.8 * 11 ** u, .06 + Math.PI * t * t * (3 - 2 * t)]; }) },
+  sweepGold: { flare: 3, soft: 8, path: [[1.4, 1.2, 3, 0], [.95, .86, 5, 0], [.55, .70, 8, .1], [.27, .48, 13, .2], [.20, .22, 18, 1.2], [.36, .04, 23, 2.7], [.62, .02, 28, 3.2], [.95, -.1, 34, 3.2]] },
   /* ?gold. These turn over once on the way, so that the gold on the back is seen. In front of the words up to 'split', as above */
   yearGold: { flare: 1.7, coin: true, keep: 1, soft: 7, split: .525, loose: [1, 1, .5, 0, 0, 0, .1, .2, .3], path: [[1.25, 1.45, 4, .1], [.92, 1.0, 6.5, .1], [.62, .86, 10, 0], [.455, .76, 14, -.2], [.394, .52, 18, .05], [.430, .24, 23, 1.0], [.545, .125, 28, 2.5], [.675, .128, 34, 3.5], [.775, .232, 41, 4.0]] },
   helloGold: { flare: 2.4, soft: 7, split: .43, path: [[1.36, 1.5, 3.6, 0], [1.16, 1.02, 6, .1], [.93, .85, 9.5, 0], [.765, .62, 13, .1], [.735, .34, 17, 1.2], [.84, .15, 21, 2.7], [1.00, .13, 25, 3.3], [1.25, .22, 30, 3.3]] },
@@ -43,9 +52,9 @@ export const PATHS = {
   /* over one line of the words, and behind the others */
   weave: { flare: 2.5, split: .47, path: [[1.3, 1.5, 3.6, 0], [1.08, 1.0, 6, .1], [.80, .80, 10, 0], [.66, .52, 14, -.2], [.72, .24, 19, .2], [.92, .10, 25, .3], [1.25, .02, 32, .2]] },
   /* into the slot, which is the right-hand side of the view */
-  slot: { asp: 1.22, flare: 2.6, coin: true, side: -1, loose: [1, 1, .8, .3, 0, 0], path: [[-.35, 1.35, 4, 0], [.02, .98, 7, 0], [.38, .84, 12, .1], [.72, .64, 18, .3], [1.0, .62, 24, .95], [1.45, .60, 31, .95]] },
+  slot: { read: -1, asp: 1.22, flare: 2.6, coin: true, side: -1, loose: [1, 1, .8, .3, 0, 0], path: [[-.35, 1.35, 4, 0], [.02, .98, 7, 0], [.38, .84, 12, .1], [.72, .64, 18, .3], [1.0, .62, 24, .95], [1.45, .60, 31, .95]] },
   /* these two end in the coin. side: which face of the ribbon it runs on, 1 for ours and -1 for the far one */
-  roll: { flare: 2.4, coin: true, side: -1, path: [[-.3, 1.25, 4.4, 0], [.05, .94, 7, 0], [.35, .82, 12, .1], [.60, .70, 18, .3], [.72, .54, 25, .8], [.80, .50, 31, 1.25]] },
+  roll: { read: -1, flare: 2.4, coin: true, side: -1, path: [[-.3, 1.25, 4.4, 0], [.05, .94, 7, 0], [.35, .82, 12, .1], [.60, .70, 18, .3], [.72, .54, 25, .8], [.80, .50, 31, 1.25]] },
   /* through the nought of 2027: in front of the figures up to 'split', behind them after it. Only its ends may stray */
   year: { flare: 1.7, coin: true, soft: 10, split: .597, side: -1, loose: [1, 1, .6, 0, 0, 0, .25, .5], path: [[1.25, 1.45, 4, .1], [.92, 1.0, 6.5, .1], [.62, .86, 10, 0], [.455, .76, 14, -.3], [.394, .52, 18, .1], [.425, .24, 23, .7], [.58, .155, 28, .8], [.76, .235, 36, .9]] },
 };
@@ -57,7 +66,7 @@ const VERT = 'attribute vec2 k; attribute float wide; attribute float along; var
 /* The ribbon is a coin's edge, unrolled: a plain rim down each side, and even ridges
    between them. It is one metal, so its colour is the light on it: deep red in the shade,
    the house red, then blush where it shines. The rims come off the coin gold. */
-const FRAG = `varying vec3 q; varying float run0; uniform float lux,face0; uniform sampler2D words; uniform float time,heat,seed,head,shake,pluck[26],coded,cut[27],ink,fine; uniform vec3 inked; uniform vec2 span;
+const FRAG = `varying vec3 q; varying float run0; uniform float lux,face0,rows,glide,read; uniform sampler2D words; uniform float time,heat,seed,head,shake,pluck[26],coded,cut[27],ink,fine; uniform vec3 inked; uniform vec2 span;
   float h(float n){ return fract(sin(n*127.1+3.7)*43758.5453); }
   /* Lines of ink, as thick as the place is dark. x counts them; where they would come too close to print apart,
      every other one dies away and its neighbour takes up its ink */
@@ -78,21 +87,25 @@ const FRAG = `varying vec3 q; varying float run0; uniform float lux,face0; unifo
     /* ?gold: red in front and gold behind, with words standing up from a plain band down the middle, as on the rim of some coins */
     if(lux>.5){
       bool gold=gl_FrontFacing==(face0>.5); const float R2=.05, BAND=.105; float m=abs(u.x-.5), fw=fwidth(u.x);
-      float x2=(side-R2)/(.5-BAND-R2)*9., w2=fwidth(x2), n2=floor(x2)+(u.x<.5?0.:20.), p2=fract(x2);
-      float bend2=.5+.5*sin(u.x*3.+u.y*9.5-time*.22), fold2=.5+.5*sin(u.x*6.-u.y*15.+time*.31+1.7), i2=.20+.40*bend2*bend2+.22*fold2*bend2;
+      float x2=(side-R2)/(.5-BAND-R2)*rows, w2=fwidth(x2), n2=floor(x2)+(u.x<.5?0.:20.), p2=fract(x2), wideOne=1.;
+      float ac=clamp(u.x<.5?.5*(u.x-R2)/(.5-BAND-R2):.5+.5*(u.x-.5-BAND)/(.5-BAND-R2),0.,.9999), which=floor(ac*26.);
+      if(coded>.5){ which=0.; for(int i=1;i<26;i++) which+=step(cut[i],ac); float a0=cut[int(which)], a1=cut[int(which)+1]; p2=clamp((ac-a0)/(a1-a0),0.,1.); wideOne=(a1-a0)*26.; w2=w2/rows/2./(a1-a0); n2=which; }
+      float rung=(rows>12.&&m>BAND&&side>R2)?pluck[int(clamp(which,0.,25.))]:0.; p2=clamp(p2+rung*.30*sin(shake*(46.+which*3.))*sin(u.y*31.4),0.,1.);
+      float bend2=.5+.5*sin(u.x*3.+u.y*9.4248-time*.22), fold2=.5+.5*sin(u.x*6.-u.y*18.85+time*.31+1.7), i2=.20+.40*bend2*bend2+.22*fold2*bend2;
       float go=fract(u.y*(1.+h(n2+2.)*.7)-time*.11*(.5+h(n2+9.)*.8)+h(n2+5.)), tail=smoothstep(.25,.86,go)*smoothstep(1.,.95,go)*step(.45,h(n2+13.));
       float v; vec3 c2;
       if(m<BAND){
-        float dir=gold?1.:-1.; vec2 t=vec2(dir*run0/(2.*BAND)/12.,.5-dir*(u.x-.5)/(2.*BAND)); vec2 gx=dFdx(t), gy=dFdy(t); vec2 e2=vec2(.0011,.013);
+        float dir=(gold?1.:-1.)*read; vec2 t=vec2(dir*(run0+glide)/(2.*BAND)/12.,.5-dir*(u.x-.5)/(2.*BAND)); vec2 gx=dFdx(t), gy=dFdy(t); vec2 e2=vec2(.0011,.013);
         #define HT(o) textureGrad(words,t+o,gx,gy).r
         float up=HT(vec2(0.)), sx=HT(vec2(-e2.x,0.))-HT(vec2(e2.x,0.)), sy=HT(vec2(0.,-e2.y))-HT(vec2(0.,e2.y));
         float slope=(sx*.6-sy*.8)*smoothstep(.06,.012,fw);
         v=i2*.80+.10*up+slope*.85+.06; v*=1.-.35*smoothstep(.75,1.,m/BAND);
       } else if(side>R2){
         float rd=sqrt(max(0.,1.-pow(p2*2.-1.,2.))), lamp2=smoothstep(.95,.1,abs(p2-.34)*2.2), far2=smoothstep(.12,.6,w2);
-        v=(i2+tail*(.42+.25*heat))*mix(.40+.52*rd+.36*lamp2,.92,far2)*mix(smoothstep(0.,max(w2*1.3,.10),min(p2,1.-p2)),.94,far2);
+        if(coded>.5) i2=.14+.30*bend2+.55*smoothstep(.5,2.6,wideOne);
+        v=(i2+tail*(coded>.5?.12:.42+.25*heat))*mix(.40+.52*rd+.36*lamp2,.92,far2)*mix(smoothstep(0.,max(w2*1.3,.10),min(p2,1.-p2)),.94,far2);
       } else v=.46+.42*sin(clamp(side/R2,0.,1.)*3.1416)+.22*bend2;
-      float rimmed=smoothstep(R2+fw,R2-fw,side); c2=mix(gold?gilt(v*1.12):metal(v),gilt(v),rimmed);
+      float rimmed=smoothstep(R2+fw,R2-fw,side); c2=mix(gold?gilt(v*1.12):mix(metal(v),gilt(v+rung*.3),min(1.,rung*1.5)),gilt(v),rimmed);
       c2*=1.-.55*smoothstep(fw*1.8+.006,0.,abs(side-R2))*smoothstep(.05,.012,fw);
       c2+=vec3(1.,.55,.3)*.5*exp(-(head-u.y)*38.)*seed;
       c2+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.025;
@@ -184,19 +197,24 @@ export async function makeRibbon({ lux = false, ink = false } = {}) {
   const [face, edge, struck, heads] = await Promise.all([load(faceUrl), load(edgeUrl), ink ? load(struckUrl) : null, lux ? load(headsUrl) : null]);
   /* the words on the rim: how high they stand, softened so that their walls slope */
   if (lux) await document.fonts.load("600 90px 'Google Sans'").catch(() => {});
-  const sign = document.createElement('canvas'); sign.width = lux ? 2048 : 2; sign.height = lux ? 170 : 2; if (lux) { const c = sign.getContext('2d'), say = 'Made to be played with'; c.fillStyle = '#000'; c.fillRect(0, 0, 2048, 170); c.fillStyle = '#fff'; c.textBaseline = 'alphabetic'; c.font = "600 122px 'Google Sans', sans-serif"; const w = c.measureText(say).width, by = Math.min(1, 1860 / w); c.filter = 'blur(1.6px)'; c.save(); c.translate(40, 122); c.scale(by, 1); c.fillText(say, 0, 0); c.restore(); c.beginPath(); c.arc(1980, 84, 13, 0, 7); c.fill(); }
+  const sign = document.createElement('canvas'), plate = lux ? document.createElement('canvas') : null; sign.width = sign.height = 2;
+  const strike = (on, say) => {                                                 // said as many times as go into once round
+    on.width = 2048; on.height = 170; const c = on.getContext('2d'); c.fillStyle = '#000'; c.fillRect(0, 0, 2048, 170); c.fillStyle = '#fff'; c.font = "600 122px 'Google Sans', sans-serif"; c.filter = 'blur(1.6px)';
+    const w = c.measureText(say).width + 150, n = Math.max(1, Math.round(2048 / w)), by = 2048 / n / w; for (let i = 0; i < n; i++) { c.save(); c.translate(i * 2048 / n, 122); c.scale(by, 1); c.fillText(say, 40, 0); c.restore(); c.beginPath(); c.arc((i + 1) * 2048 / n - 48 * by, 84, 13, 0, 7); c.fill(); }
+  }; if (lux) strike(sign, 'Made to be played with');
   const words = new T.CanvasTexture(sign); words.wrapS = T.RepeatWrapping; words.anisotropy = 8; words.colorSpace = T.NoColorSpace;
+  let named = null; const say = (name) => { if (!lux) return; strike(plate, name); if (named) named.dispose(); named = new T.CanvasTexture(plate); named.wrapS = T.RepeatWrapping; named.anisotropy = 8; named.colorSpace = T.NoColorSpace; };
   r.setPixelRatio(1); r.setClearColor(0, 0); r.setScissorTest(true);
 
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(34, 1, .1, 200);
   const pos = new Float32Array((STEPS + 1) * 6), src = new Float32Array(pos.length), ix = [], C = ACROSS + 1, all = (STEPS + 1) * C, mesh = new Float32Array(all * 3), k = new Float32Array(all * 2);
   for (let i = 0; i <= STEPS; i++) for (let j = 0; j < C; j++) { const n = i * C + j; k[n * 2] = j / ACROSS; k[n * 2 + 1] = i / STEPS; if (i < STEPS && j < ACROSS) ix.push(n, n + 1, n + C, n + 1, n + C + 1, n + C); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(mesh, 3)); g.setAttribute('k', new T.BufferAttribute(k, 2)); g.setAttribute('wide', new T.BufferAttribute(new Float32Array(all), 1)); g.setAttribute('along', new T.BufferAttribute(new Float32Array(all), 1)); g.setIndex(ix);
-  const mat = new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, side: T.DoubleSide, uniforms: { time: { value: 0 }, heat: { value: 0 }, seed: { value: 0 }, part: { value: new T.Vector2(0, 1) }, coded: { value: 0 }, cut: { value: new Float32Array(27) }, lux: { value: 0 }, face0: { value: 0 }, words: { value: words }, ink: { value: 0 }, fine: { value: 3 }, inked: { value: new T.Color() }, shake: { value: 0 }, pluck: { value: new Float32Array(26) }, head: { value: 1 }, span: { value: new T.Vector2(0, 1) } } });
+  const mat = new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, side: T.DoubleSide, uniforms: { time: { value: 0 }, heat: { value: 0 }, seed: { value: 0 }, part: { value: new T.Vector2(0, 1) }, coded: { value: 0 }, cut: { value: new Float32Array(27) }, lux: { value: 0 }, face0: { value: 0 }, rows: { value: 9 }, read: { value: 1 }, glide: { value: 0 }, words: { value: words }, ink: { value: 0 }, fine: { value: 3 }, inked: { value: new T.Color() }, shake: { value: 0 }, pluck: { value: new Float32Array(26) }, head: { value: 1 }, span: { value: new T.Vector2(0, 1) } } });
   const band = new T.Mesh(g, mat); band.frustumCulled = false; scene.add(band);
   const coin = makeCoin(face, edge, struck, heads), star = makeStar(); coin.scale.setScalar(RADIUS); star.renderOrder = 2; scene.add(coin, star);
 
-  const V = () => new T.Vector3(), P = V(), D = V(), X = V(), U = V(), O = V(), basis = new T.Matrix4(), turn = new T.Quaternion(), N = V(), Y = new T.Vector3(0, 1, 0), tip = new T.Vector3(1, 0, 0);
+  const V = () => new T.Vector3(), P = V(), D = V(), X = V(), U = V(), O = V(), basis = new T.Matrix4(), turn = new T.Quaternion(), N = V(), Y = new T.Vector3(0, 1, 0), Z = new T.Vector3(0, 0, 1), tip = new T.Vector3(1, 0, 0);
   const curves = new Map();
 
   /* the ribbon as it lies at one moment. s: { time, head, px, py } */
@@ -211,7 +229,7 @@ export async function makeRibbon({ lux = false, ink = false } = {}) {
     for (let i = 0; i <= STEPS; i++) {
       const u = i / STEPS, q = Math.min(L - 1e-4, u * L), a = Math.floor(q), f = q - a, e = f * f * (3 - 2 * f);
       c.getPoint(u, P); c.getTangent(u, D); X.crossVectors(P, D).normalize().applyAxisAngle(D, path[a][3] * (1 - e) + path[a + 1][3] * e);
-      const w = .5 * (1 + o.flare * Math.pow(Math.min(1, Math.max(0, s.head - (s.from || 0) - u * (s.long || 1))), 1.6));                // it opens out as it is left behind
+      const w = .5 * (o.wide || 1) * (1 + o.flare * Math.pow(Math.min(1, Math.max(0, s.head - (s.from || 0) - u * (s.long || 1))), 1.6));                // it opens out as it is left behind
       const n = i * 6; pos[n] = P.x - X.x * w; pos[n + 1] = P.y - X.y * w; pos[n + 2] = P.z - X.z * w; pos[n + 3] = P.x + X.x * w; pos[n + 4] = P.y + X.y * w; pos[n + 5] = P.z + X.z * w;
     }
     /* even out each edge, or the inside of a bend folds over itself */
@@ -226,6 +244,7 @@ export async function makeRibbon({ lux = false, ink = false } = {}) {
       if (i) { const n = i * 6, d = Math.hypot((pos[n] + pos[n + 3] - pos[n - 6] - pos[n - 3]) / 2, (pos[n + 1] + pos[n + 4] - pos[n - 5] - pos[n - 2]) / 2, (pos[n + 2] + pos[n + 5] - pos[n - 4] - pos[n - 1]) / 2); gone += d / Math.max(.05, Math.hypot(pos[n + 3] - pos[n], pos[n + 4] - pos[n + 1], pos[n + 5] - pos[n + 2])); }
       const n = i * 6, x = pos[n], y = pos[n + 1], z = pos[n + 2], dx = pos[n + 3] - x, dy = pos[n + 4] - y, dz = pos[n + 5] - z, w = Math.hypot(dx, dy, dz);
       for (let j = 0; j < C; j++) { const at = i * C + j, f = j / ACROSS; mesh[at * 3] = x + dx * f; mesh[at * 3 + 1] = y + dy * f; mesh[at * 3 + 2] = z + dz * f; wide.array[at] = w; along.array[at] = gone; }
+      if (i === STEPS && o.closed) { const k0 = Math.round(gone / 2.52) * 2.52 / gone; for (let at = 0; at < all; at++) along.array[at] *= k0; }          // words on a ring meet themselves
     }
     g.attributes.position.needsUpdate = wide.needsUpdate = along.needsUpdate = true;
   }
@@ -250,14 +269,14 @@ export async function makeRibbon({ lux = false, ink = false } = {}) {
   function look(asp, w, h, zoom, x, y) { const fw = Math.max(w, h * asp) * zoom, fh = fw / asp; cam.aspect = asp; cam.setViewOffset(fw, fh, (fw - w) * x, (fh - h) * y, w, h); cam.updateProjectionMatrix(); }
 
   /* which ridge is under a place on the card, or -1. at: across and down, 0 to 1 */
-  function ridge(name, s, { zoom = 1, x = .5, y = .5 }, w, h, atX, atY) {
+  function ridge(name, s, { zoom = 1, x = .5, y = .5, lux: metal2 }, w, h, atX, atY) {
     const o = PATHS[name], asp = o.asp || 16 / 9; lay(o, asp, s); look(asp, w, h, zoom, x, y); cam.updateMatrixWorld();
     const X0 = atX * w, Y0 = atY * h; let best = -1, near = 9;
     for (let i = 0; i <= STEPS; i++) {
       const n = i * 6; P.set(pos[n], pos[n + 1], pos[n + 2]).project(cam); O.set(pos[n + 3], pos[n + 4], pos[n + 5]).project(cam);
       const ax = (P.x + 1) / 2 * w, ay = (1 - P.y) / 2 * h, bx = (O.x + 1) / 2 * w, by = (1 - O.y) / 2 * h, dx = bx - ax, dy = by - ay, l = Math.hypot(dx, dy) || 1;
       const f = ((X0 - ax) * dx + (Y0 - ay) * dy) / (l * l), off = Math.abs((X0 - ax) * dy - (Y0 - ay) * dx) / l;
-      if (f > .055 && f < .945 && off < near) { near = off; best = Math.floor((f - .055) / .89 * 26); }
+      if (f > .055 && f < .945 && off < near) { near = off; best = !metal2 ? Math.floor((f - .055) / .89 * 26) : Math.abs(f - .5) < .105 ? -1 : Math.min(25, Math.floor(f < .5 ? (f - .05) / .345 * 13 : 13 + (f - .605) / .345 * 13)); }
     }
     return best;
   }
@@ -266,11 +285,11 @@ export async function makeRibbon({ lux = false, ink = false } = {}) {
      zoom, x, y: the view is cropped as background-size and background-position would crop it.
      part: 'front' or 'back' of a path with a split */
   function draw(ctx, name, s, { zoom = 1, x = .5, y = .5, part, ink, lux } = {}) {
-    const o = PATHS[name], w = ctx.canvas.width, h = ctx.canvas.height, asp = o.still ? w / h : o.asp || 16 / 9;
+    const o = PATHS[name], w = ctx.canvas.width, h = ctx.canvas.height, asp = name === 'page' ? w / h : o.asp || 16 / 9;
     if (!w || !h) return;
     if (canvas.width < w || canvas.height < h) r.setSize(Math.max(canvas.width, w), Math.max(canvas.height, h), false);
     band.visible = !o.dial;
-    if (o.dial) { coin.position.set(0, 0, -10); coin.quaternion.setFromAxisAngle(tip, -.20 + s.py * .1).multiply(turn.setFromAxisAngle(Y, .34 + s.px * .2 + s.rock)); coin.material.uniforms.roll.value = 0; shine(s); }
+    if (o.dial) { coin.position.set(0, 0, -10); coin.quaternion.setFromAxisAngle(tip, (s.flat ? 0 : -.20) + s.py * .1).multiply(turn.setFromAxisAngle(Y, (s.flat ? 0 : .34) + s.px * .2 + s.rock)).multiply(turn.setFromAxisAngle(Z, s.spin || 0)); coin.material.uniforms.roll.value = 0; shine(s); }
     else if (part !== 'front') { lay(o, asp, s); if (o.coin) stand(o, s); }
     look(asp, w, h, zoom, x, y);
     mat.uniforms.time.value = s.time; mat.uniforms.heat.value = s.heat; mat.uniforms.seed.value = o.coin ? 1 : 0; mat.uniforms.head.value = s.head; mat.uniforms.shake.value = s.shake || 0;
@@ -279,9 +298,12 @@ export async function makeRibbon({ lux = false, ink = false } = {}) {
     mat.uniforms.span.value.set(part === 'back' ? o.split : 0, part === 'front' ? Math.min(o.split + .004, s.head) : s.head);
     coin.visible = Boolean(o.coin || o.dial) && (!part || (s.head < o.split) === (part === 'front'));
     star.visible = coin.visible && !ink;
-    for (const m of [mat, coin.material]) { m.uniforms.ink.value = ink ? 1 : 0; m.uniforms.lux.value = lux ? 1 : 0; m.uniforms.fine.value = Math.max(3, w * .0021); if (ink) m.uniforms.inked.value.setRGB(...INKS[ink]); }
+    for (const m of [mat, coin.material]) { m.uniforms.ink.value = ink ? 1 : 0; m.uniforms.lux.value = lux ? 1 : 0;
+    mat.uniforms.rows.value = s.code || s.pluck ? 13 : 9; mat.uniforms.glide.value = s.glide || 0; mat.uniforms.read.value = o.read || 1; if (o.closed) { mat.uniforms.part.value.set(0, 2 / 3); mat.uniforms.heat.value = -1.68; }          // a ring: its light comes round to where it began
+    mat.uniforms.words.value = s.code && named ? named : words;
+    m.uniforms.fine.value = Math.max(3, w * .0021); if (ink) m.uniforms.inked.value.setRGB(...INKS[ink]); }
     r.setViewport(0, 0, w, h); r.setScissor(0, 0, w, h); r.clear(); r.render(scene, cam);
     ctx.clearRect(0, 0, w, h); ctx.drawImage(canvas, 0, canvas.height - h, w, h, 0, 0, w, h);
   }
-  return { draw, ridge, far: (px, h) => h / (2 * FOV * px), destroy() { r.dispose(); r.forceContextLoss(); } };
+  return { draw, ridge, say, turned: (view) => (PATHS[`${view}Gold`] ? `${view}Gold` : view), far: (px, h) => h / (2 * FOV * px), destroy() { r.dispose(); r.forceContextLoss(); } };
 }

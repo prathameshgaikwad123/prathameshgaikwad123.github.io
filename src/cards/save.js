@@ -26,14 +26,14 @@ export default async function save(card, name, draw) {
   copy.querySelectorAll('.art canvas, .ink, .ink__edge').forEach((c) => c.remove()); copy.classList.remove('has-ink');
   const gold = copy.classList.contains('has-gold'); copy.querySelectorAll(gold ? '.card__in' : '.gold').forEach((el) => el.remove()); if (!gold) copy.querySelector('.card__in').removeAttribute('inert'); /* a tossed card: a picture has no back to hide, so only the side that is up is kept, lying flat */
   const toss = copy.querySelector('.toss'); if (toss) { const heads = copy.querySelector('[data-side]').textContent !== 'Tails.'; toss.querySelector(heads ? '.toss__face--tails' : '.toss__face--heads').remove(); toss.style.transform = toss.firstElementChild.style.transform = 'none'; }
-  if (gold) room.className = 'is-gold'; room.append(copy); document.body.append(room);
+  const metal = document.querySelector('.is-gold'); if (metal) room.className = 'is-gold'; room.append(copy); document.body.append(room);
   try {
     const waits = [...copy.querySelectorAll('.art')].map((el, i) => {
       const c = document.createElement('canvas'); c.width = Math.round(el.clientWidth * SHARP); c.height = Math.round(el.clientHeight * SHARP); draw(c.getContext('2d'), i);
       const img = new Image(); img.src = c.toDataURL('image/png'); img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'; el.append(img); el.removeAttribute('style'); return img.decode();
     });
     await Promise.all(waits);
-    const page = document.createElement('div'); if (gold) page.className = 'is-gold'; page.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml'); page.style.cssText = `width:${W}px;height:${H}px;font:500 16px/1.35 'Google Sans',sans-serif;-webkit-font-smoothing:antialiased`;
+    const page = document.createElement('div'); if (metal) page.className = 'is-gold'; page.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml'); page.style.cssText = `width:${W}px;height:${H}px;font:500 16px/1.35 'Google Sans',sans-serif;-webkit-font-smoothing:antialiased`;
     const style = document.createElement('style'); style.textContent = css; page.append(style, copy);
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W * SHARP}" height="${H * SHARP}" viewBox="0 0 ${W} ${H}"><foreignObject width="${W}" height="${H}">${new XMLSerializer().serializeToString(page)}</foreignObject></svg>`;
     const picture = new Image(); picture.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`; await picture.decode();
