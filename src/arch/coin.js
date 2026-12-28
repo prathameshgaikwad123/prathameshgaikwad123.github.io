@@ -1,0 +1,137 @@
+/* The gold coin: its shape, its gold, the shadow it throws and the glint on its
+   rim. Everything on the site that shows the 3D coin draws it from here.
+   Where the coins are, and how they move, is arch.js. */
+
+import * as T from 'three';
+
+import faceUrl from './assets/coin-face.webp';
+import edgeUrl from './assets/coin-edge.webp';
+
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+/* the most coins one scene can hold */
+export const MAX = 40;
+
+/* ---------- One coin, radius 1, face towards +z ---------- */
+const HALF = 0.14, REED = 0.095;
+/* The surface is the Coin Jar artwork itself: the face un-tilted into a flat
+   disc, the ridges taken from the side view. The side view was lit from above,
+   so it is laid on by height, and the ridges keep that light as the coin turns. */
+function coinGeometry() {
+  const F = .975;                                        // radius the face artwork covers
+  const prof = [[0, .118], [.4, .118], [.735, .118], [.765, .112], [.8, .136], [.83, HALF], [F, HALF]];
+  const seg = 128, pos = [], nor = [], uv = [], side = [], idx = [];
+  const ring = (r, z, nr, nz, edge, across) => {
+    for (let j = 0; j <= seg; j++) {
+      const th = j / seg * TAU, c = Math.cos(th), s = Math.sin(th);
+      pos.push(r * c, r * s, z); nor.push(nr * c, nr * s, nz); side.push(edge);
+      if (edge) uv.push(across, .5 + s * .497); else uv.push(.5 + c * r / F * .492, .5 + s * r / F * .492);
+    }
+  };
+  const strip = (from, rows, flip) => {
+    for (let i = 0; i < rows - 1; i++) for (let j = 0; j < seg; j++) {
+      const a = from + i * (seg + 1) + j, b = a + seg + 1;
+      flip ? idx.push(a, a + 1, b, b, a + 1, b + 1) : idx.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  };
+  let at = 0; const add = (rows, flip) => { strip(at, rows, flip); at += rows * (seg + 1); };
+  for (const d of [1, -1]) { for (const [r, z] of prof) ring(r, z * d, 0, d, 0, 0); add(prof.length, d < 0); }
+  for (const d of [1, -1]) { ring(F, HALF * d, .6, .8 * d, 1, .985); ring(1, REED * d, .95, .3 * d, 1, .81); add(2, d < 0); }
+  ring(1, REED, 1, 0, 1, .79); ring(1, -REED, 1, 0, 1, .01); add(2, false);
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setAttribute('side', new T.Float32BufferAttribute(side, 1)); g.setIndex(idx);
+  return g;
+}
+
+/* Puts the coins into a scene. Resolves to null if it was taken away while the artwork loaded. */
+export async function makeCoins(renderer, scene, gone = () => false) {
+  const texture = async (src) => { const i = new Image(); i.src = src; await i.decode(); const t = new T.Texture(i); t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; return t; };
+  const [faceTex, edgeTex] = await Promise.all([texture(faceUrl), texture(edgeUrl)]);
+  if (gone()) return null;
+  const coins = new T.InstancedMesh(coinGeometry(), new T.ShaderMaterial({
+    uniforms: { face: { value: faceTex }, edge: { value: edgeTex } },
+    vertexShader: `attribute float front; attribute float side; varying vec2 u; varying vec3 n; varying vec3 w; varying float e;
+      void main(){ u=uv; e=side; mat3 m=mat3(instanceMatrix); n=normalize(m*normal); vec4 q=instanceMatrix*vec4(position,1.); w=normalize(m*vec3(position.xy,0.)+vec3(0.,0.,1e-3))*length(position.xy);
+        gl_Position=projectionMatrix*viewMatrix*q; gl_Position.z-=front*.01*gl_Position.w; }`,
+    fragmentShader: `uniform sampler2D face,edge; varying vec2 u; varying vec3 n; varying vec3 w; varying float e;
+      void main(){ vec3 N=normalize(n); vec3 c=e>.5?texture2D(edge,u).rgb:texture2D(face,u).rgb;
+        // a soft light sweeps each face as it turns through the angle that catches it
+        vec3 S=normalize(N+w*.16);
+        float a=pow(max(dot(S,normalize(vec3(-.42,.3,1.))),0.),42.), b=pow(max(dot(S,normalize(vec3(.62,.12,1.))),0.),70.);
+        float lit=(1.-e)*(a*.5+b*.4);
+        c*=mix(mix(vec3(.96,.88,.78),vec3(1.02),smoothstep(0.,.7,N.z)),vec3(1.02),e);
+        c=mix(c,vec3(1.,.945,.7),clamp(lit,0.,1.)*.62);
+        gl_FragColor=vec4(min(c,1.),1.); }`,
+  }), MAX);
+  const front = new T.InstancedBufferAttribute(new Float32Array(MAX), 1); coins.geometry.setAttribute('front', front);
+  coins.frustumCulled = false; scene.add(coins);
+
+  /* ---------- Shadows. A tilted disc casts an ellipse, so each one is worked
+     out exactly and softened with its distance from the wall. ---------- */
+  const sA = new T.InstancedBufferAttribute(new Float32Array(MAX * 4), 4), sB = new T.InstancedBufferAttribute(new Float32Array(MAX * 3), 3);
+  const shadowGeo = new T.InstancedBufferGeometry();
+  shadowGeo.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
+  shadowGeo.setIndex([0, 1, 2, 0, 2, 3]); shadowGeo.setAttribute('a', sA); shadowGeo.setAttribute('b', sB);
+  const shadows = new T.Mesh(shadowGeo, new T.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    vertexShader: `attribute vec4 a; attribute vec3 b; varying vec2 p; varying vec4 s;
+      void main(){ vec2 e=a.zw+b.y; p=position.xy*e; s=vec4(a.zw,b.yz);
+        float c=cos(b.x),n=sin(b.x); vec2 q=vec2(c*p.x-n*p.y,n*p.x+c*p.y)+a.xy;
+        gl_Position=projectionMatrix*viewMatrix*vec4(q,0.,1.); }`,
+    fragmentShader: `varying vec2 p; varying vec4 s;
+      void main(){ vec2 o=s.xy+s.z; float q=length(p/o), m=min(s.x,s.y); float v=1.-smoothstep(max(0.,(m-s.z)/(m+s.z)),1.,q);
+        gl_FragColor=vec4(.24,0.,.045,v*s.w); }`,
+  }));
+  shadows.frustumCulled = false; shadows.renderOrder = -1; scene.add(shadows);
+
+  /* ---------- Glints ----------
+     A small star where the light catches the bevel of the rim. It is not on a
+     timer: it appears when a coin turns through the angle that reflects the light. */
+  const gA = new T.InstancedBufferAttribute(new Float32Array(MAX * 4), 4), gB = new T.InstancedBufferAttribute(new Float32Array(MAX * 2), 2);
+  const glintGeo = new T.InstancedBufferGeometry();
+  glintGeo.setAttribute('position', shadowGeo.getAttribute('position')); glintGeo.setIndex(shadowGeo.getIndex());
+  glintGeo.setAttribute('a', gA); glintGeo.setAttribute('b', gB);
+  const glints = new T.Mesh(glintGeo, new T.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: T.CustomBlending,      // light is added to whatever is behind, page included
+    blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
+    vertexShader: `attribute vec4 a; attribute vec2 b; varying vec2 p; varying float g;
+      void main(){ p=position.xy; g=b.x; gl_Position=projectionMatrix*viewMatrix*vec4(a.xy+p*a.w,a.z,1.); gl_Position.z-=(b.y*.01+.004)*gl_Position.w; }`,
+    fragmentShader: `varying vec2 p; varying float g;
+      void main(){ vec2 q=abs(p); vec2 f=pow(max(1.-q,0.),vec2(2.6));
+        float ray=f.x*exp(-q.y*q.y*1500.)+f.y*exp(-q.x*q.x*1500.), d=dot(p,p);
+        float core=exp(-d*190.), halo=exp(-d*16.)*max(0.,1.-d)*.2;
+        gl_FragColor=vec4((vec3(1.,.97,.86)*(ray*.95+core)+vec3(1.,.74,.3)*halo)*g,0.); }`,
+  }));
+  glints.frustumCulled = false; glints.renderOrder = 1; scene.add(glints);
+  const SUN = new T.Vector3(-.34, .5, 1).normalize();
+
+  /* ---------- One coin put in its place ---------- */
+  const X = new T.Vector3(1, 0, 0), Y = new T.Vector3(0, 1, 0), Zv = new T.Vector3(0, 0, 1), M = new T.Matrix4(), P = new T.Vector3(), SC = new T.Vector3(), ex = new T.Vector3(), ey = new T.Vector3(), ez = new T.Vector3();
+  const LX = .03, LY = -.32;         // where the light throws a shadow, per px of height
+  return {
+    set count(n) { coins.count = shadowGeo.instanceCount = glintGeo.instanceCount = n; },
+    /* k: { i, x, y, z, q, layer, glint }, D: its diameter, dt: seconds since the last frame */
+    place(k, D, dt) {
+      const r = D / 2;
+      front.array[k.i] = k.layer; P.set(k.x, k.y, k.z); SC.setScalar(r); M.compose(P, k.q, SC); coins.setMatrixAt(k.i, M);
+
+      ex.copy(X).applyQuaternion(k.q); ey.copy(Y).applyQuaternion(k.q); ez.copy(Zv).applyQuaternion(k.q);
+      // the point of the visible rim that faces the light most squarely, and how squarely
+      const d = ez.z < 0 ? -1 : 1, hx = SUN.dot(ex), hy = SUN.dot(ey), hz = SUN.dot(ez) * d, hl = Math.hypot(hx, hy) || 1;
+      const hit = clamp((.6 * hl + .8 * hz - .972) / .026, 0, 1), want = hit * hit * (3 - 2 * hit);
+      k.glint += (want - k.glint) * (1 - Math.exp(-dt * 16));                // eased, so a fast spin shimmers rather than strobes
+      P.copy(ex).multiplyScalar(hx / hl * .955).addScaledVector(ey, hy / hl * .955).addScaledVector(ez, d * HALF).multiplyScalar(r);
+      gA.setXYZW(k.i, k.x + P.x, k.y + P.y, k.z + P.z, r * (.42 + .4 * k.glint)); gB.setXY(k.i, k.glint, k.layer);
+      let a = 0, b = 0, c = 0;
+      for (const [v, m] of [[ex, r], [ey, r], [ez, r * HALF]]) { const px = (v.x + v.z * LX) * m, py = (v.y + v.z * LY) * m; a += px * px; b += px * py; c += py * py; }
+      const t = (a + c) / 2, g = Math.sqrt(Math.max(0, (a - c) * (a - c) / 4 + b * b)), e1 = Math.sqrt(t + g), e2 = Math.sqrt(Math.max(1, t - g));
+      const soft = r * .1 + k.z * .25, o = k.i;
+      sA.setXYZW(o, k.x + k.z * LX, k.y + k.z * LY, e1, e2);
+      sB.setXYZ(o, .5 * Math.atan2(2 * b, a - c), soft, .34 * clamp(1.3 - k.z / D * .32, .4, 1) * clamp(.45 + e2 / soft * .55, 0, 1));
+    },
+    /* once every coin is placed */
+    placed() { coins.instanceMatrix.needsUpdate = front.needsUpdate = gA.needsUpdate = gB.needsUpdate = sA.needsUpdate = sB.needsUpdate = true; },
+  };
+}
