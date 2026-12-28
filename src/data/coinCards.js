@@ -1,9 +1,44 @@
-/* The Coin Cards (play/coin-cards.html): one coin, cropped a different way on each.
+/* The Coin Cards (play/coin-cards.html). Each is one large struck coin, one phrase as big
+   as the card, and one thing a hand does.
 
-   words   big: the one large phrase; small: the one small line
-   scene   what arch/arch.js is asked for. Sizes are shares of the card, so a card
-           is the same picture at any width. */
+   words   big: the phrase, a line at a time; small: what to do
+   scene   what arch/hand.js is asked for. Sizes are shares of the card, so a card is the
+           same picture at any width. */
 export const CARDS = [
+    {
+        id: 'find-me',
+        title: 'Find me',
+        ground: 'black',
+        words: { big: 'Find me.', small: 'Move the light' },
+        press: 'Flare the light',
+        alt: 'A gold coin wider than the card, almost lost in the dark. One small light moves over it, and the words Find me show black against the gold wherever it falls.',
+        scene: { act: 'lamp', size: 1.22, at: [0.5, 0.5], shade: false, medal: { room: [0, 0, 0], studio: 0, lamp: 3, plain: true }, enter: true },
+    },
+    {
+        id: 'call-it',
+        title: 'Call it',
+        ground: 'red',
+        words: { big: 'Call it.', small: 'Flick the coin' },
+        says: { heads: 'Heads.', tails: 'Tails.' },
+        press: 'Toss the coin',
+        alt: 'The words Call it across a red card, and a struck gold coin standing in front of them, ready to be tossed.',
+        scene: { act: 'toss', size: 0.45, at: [0.5, 0.8], medal: { room: [0.80, 0.05, 0.10], studio: 1.5 }, enter: true },
+    },
+    {
+        id: 'excuse-me',
+        title: 'Excuse me',
+        ground: 'paper',
+        words: { small: 'Throw the coin' },
+        letters: ['Excuse', 'me.'],
+        press: 'Shove the coin',
+        alt: 'The words Excuse me, filling a white card in black. A large gold coin has pushed its way into the middle of them, and the letters lean out of its way.',
+        scene: { act: 'shove', size: 0.4, at: [0.63, 0.6], medal: { room: [0.55, 0.48, 0.38], studio: 1.75 }, letters: '.card__letter', enter: true },
+    },
+];
+
+/* The first ten, made to a layout sheet and put aside. They are not on the page; their
+   scenes are arch/arch.js, and the clock card is the jar's own engine. */
+export const FIRST_TEN = [
     {
         id: 'arch-title',
         title: 'Arch title',

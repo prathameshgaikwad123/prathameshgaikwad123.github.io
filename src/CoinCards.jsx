@@ -14,14 +14,15 @@ const Lines = ({ of }) => [].concat(of).map((line) => <span className="card__lin
 function Card({ card, live, sound, quick, onIn }) {
     const stage = useRef(null);
     const arch = useRef(null);
+    const [said, setSaid] = useState(null);             /* the toss: 'up', then 'heads' or 'tails' */
     const [state, setState] = useState('waiting');      /* 'in' once its coins are there: the words arrive with them */
 
     useEffect(() => {
         if (!live || card.jar) return undefined;
         const leave = new AbortController();
         /* the words are measured and drawn in their own type from the first frame */
-        Promise.all([import('./arch/arch.js'), document.fonts ? document.fonts.ready : null])
-            .then(([m]) => m.mountArch(stage.current, { ...card.scene, ...(quick && { enter: undefined }), signal: leave.signal }))
+        Promise.all([card.scene.act ? import('./arch/hand.js') : import('./arch/arch.js'), document.fonts ? document.fonts.ready : null])
+            .then(([m]) => (m.mountCoin || m.mountArch)(stage.current, { ...card.scene, ...(quick && { enter: undefined }), onSay: setSaid, signal: leave.signal }))
             .then((a) => { if (!leave.signal.aborted) { arch.current = a; setState('in'); } })
             .catch(() => { if (!leave.signal.aborted) setState('failed'); });
         return () => {
@@ -36,7 +37,8 @@ function Card({ card, live, sound, quick, onIn }) {
     useEffect(() => { SFX.setMuted(!sound); }, [sound]);
 
     const press = () => { if (arch.current && !arch.current.busy) arch.current.bounce(); };
-    const { big, small } = card.words;
+    const { small } = card.words;
+    const big = said ? card.says[said] : card.words.big;
 
     return (
         <article className={`card card--${card.id} card--${card.ground} is-${state}${quick ? ' is-quick' : ''}`} aria-label={card.title}>
@@ -55,7 +57,8 @@ function Card({ card, live, sound, quick, onIn }) {
                 {card.id === 'arch-title'
                     ? <button type="button" className="card__big" aria-label={card.press} onClick={press}><Lines of={big} /></button>
                     : null}
-                {big && card.id !== 'arch-title' ? <p className="card__big"><Lines of={big} /></p> : null}
+                {big && card.id !== 'arch-title' ? <p className={`card__big${said ? ` is-said is-${said}` : ''}`} aria-live={card.says ? 'polite' : undefined}><Lines of={big} /></p> : null}
+                {card.letters ? <p className="card__letters" aria-hidden="true">{card.letters.map((line) => <span className="card__row" key={line}>{[...line].map((l, n) => <span className="card__letter" key={n}>{l}</span>)}</span>)}</p> : null}
                 {card.jar ? <JarCard live={live} sound={sound} press={card.press} onState={setState} /> : null}
                 {/* the coins, for the keyboard: a pointer takes hold of the real ones */}
                 {card.jar || card.id === 'arch-title' ? null : <button type="button" className="card__coin" aria-label={card.press} onClick={press} />}
@@ -134,7 +137,7 @@ const GROW = 520;
 const EASE = 'cubic-bezier(0.3, 0.75, 0.15, 1)';
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const useLatest = typeof window === 'undefined' ? useEffect : useLayoutEffect;
-const fetchScene = (card) => { (card.jar ? import('./preloader/engine.js') : import('./arch/arch.js')).catch(() => {}); };
+const fetchScene = (card) => { (card.jar ? import('./preloader/engine.js') : card.scene.act ? import('./arch/hand.js') : import('./arch/arch.js')).catch(() => {}); };
 
 /* One card opened, over the grid. It grows out of its picture there, and goes back into
    it. The engine starts once it is in place and stops before it leaves, so the
@@ -243,7 +246,7 @@ function Tile({ card, n, away, alive, onOpen, onOver, set }) {
     return (
         <li className="tile">
             <button type="button" className="tile__open" onClick={onOpen} onPointerEnter={(e) => { fetchScene(card); if (e.pointerType === 'mouse') onOver(true); }} onPointerLeave={() => onOver(false)} onFocus={() => fetchScene(card)}>
-                <span className={`tile__frame${away ? ' is-away' : ''}`} ref={set}><Still card={card} alt={card.alt} lazy={n > 3} /></span>
+                <span className={`tile__frame${away ? ' is-away' : ''}`} ref={set}><Still card={card} alt={card.alt} lazy={n > 0} /></span>
                 <span className="tile__name"><span>{n + 1}</span> {card.title}</span>
             </button>
             {alive ? <div className={`tile__live${shown ? ' is-shown' : ''}`} inert aria-hidden="true"><Card card={card} live quick sound={false} onIn={isIn} /></div> : null}
@@ -253,7 +256,7 @@ function Tile({ card, n, away, alive, onOpen, onOver, set }) {
 
 const fromHash = () => CARDS.find((c) => `#${c.id}` === window.location.hash) || null;
 
-/* Coin Cards: one coin, ten crops, as a grid of pictures. One opens at full size, live,
+/* Coin Cards: three coins to put a hand on, as a grid of pictures. One opens at full size, live,
    at its own address. Never more than one engine: the card that is open, or else the one
    under the mouse. */
 export default function CoinCards() {
@@ -344,7 +347,7 @@ export default function CoinCards() {
                 <main id="main">
                     <div className="cards__title">
                         <h1>Coin Cards</h1>
-                        <p>One coin, ten crops. Open one and pull it.</p>
+                        <p>One coin, three things to do with it.</p>
                     </div>
                     <ul className="cards__grid">
                         {CARDS.map((c, n) => (

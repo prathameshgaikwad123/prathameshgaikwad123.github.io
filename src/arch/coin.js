@@ -9,6 +9,9 @@ import edgeUrl from './assets/coin-edge.webp';
 import largeUrl from './assets/coin-face-large.webp';
 import ridgesUrl from './assets/coin-ridges.webp';
 import struckUrl from './assets/coin-struck.webp';
+import headsUrl from './assets/coin-heads.webp';
+import tailsUrl from './assets/coin-tails.webp';
+import raysUrl from './assets/coin-rays.webp';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -21,9 +24,9 @@ const HALF = 0.14, REED = 0.095;
 /* The surface is the Coin Jar artwork itself: the face un-tilted into a flat
    disc, the ridges taken from the side view. The side view was lit from above,
    so it is laid on by height, and the ridges keep that light as the coin turns. */
-function coinGeometry(fine) {
+function coinGeometry(fine, medal) {
   const F = .975;                                        // radius the face artwork covers
-  const prof = fine ? [[0, .118], [.4, .118], [.765, .118], [.79, .112], [.825, .136], [.85, HALF], [F, HALF]]
+  const prof = medal ? [[0, HALF], [.5, HALF], [F, HALF]] : fine ? [[0, .118], [.4, .118], [.765, .118], [.79, .112], [.825, .136], [.85, HALF], [F, HALF]]
     : [[0, .118], [.4, .118], [.735, .118], [.765, .112], [.8, .136], [.83, HALF], [F, HALF]];
   const seg = 128, pos = [], nor = [], uv = [], side = [], idx = [];
   const ring = (r, z, nr, nz, edge, across) => {
@@ -88,15 +91,70 @@ const STRUCK = `
     return c*(1.+max(d,0.)*.55)+vec3(1.,.86,.5)*max(d,0.)*.22;
   }`;
 
+/* ---------- The struck coin ----------
+   The other coins are photographs of gold with their light in them. This one is a
+   shape: rays, beads, words round the edge, and a different side to turn over to. Its
+   light is worked out as it moves, from a room of soft lamps the colour of the card it
+   is on, or from a single lamp held over it. coin-heads.webp and coin-tails.webp hold
+   its slopes in red and green, and how deep each place lies in blue. */
+const MEDAL = `
+  uniform sampler2D heads,tails; uniform vec3 room; uniform float studio; uniform vec4 lamp; uniform float reach;
+  varying vec2 u; varying float e; varying vec3 n; varying vec3 o; varying vec3 at; varying vec3 tx; varying vec3 ty; varying vec3 tz; varying float ro;
+  const float STEP=6.2831853/90.;
+  float soft(vec3 d,vec3 c,vec2 s,float k){ vec3 r=normalize(cross(vec3(0.,1.,0.),c)), v=cross(c,r); float f=dot(d,c); vec2 q=abs(vec2(dot(d,r),dot(d,v))/max(f,.05))-s;
+    return f<=0.?0.:(1.-smoothstep(-k,k,q.x))*(1.-smoothstep(-k,k,q.y)); }
+  float around(vec3 d){
+    float c=.10+.16*smoothstep(-.5,.9,d.y);
+    c+=1.9*soft(d,normalize(vec3(-.62,.62,.62)),vec2(.42,.34),.22);        // the big lamp, up on the left
+    c+=.95*soft(d,normalize(vec3(.95,.06,.42)),vec2(.16,.9),.14);         // a tall one on the right
+    c+=.6*soft(d,normalize(vec3(-.12,-.72,.55)),vec2(.95,.10),.12);         // a strip below
+    c+=.50*soft(d,normalize(vec3(-.10,.22,1.)),vec2(.30,.24),.55);
+    return c;
+  }
+  // how bright it is decides which gold it is: brown in the shade, then deep, then pale, then nearly white
+  vec3 gold(float i){
+    vec3 c=mix(vec3(.055,.018,.002),vec3(.50,.25,.035),smoothstep(0.,.26,i));
+    c=mix(c,vec3(.90,.60,.16),smoothstep(.18,.62,i)); c=mix(c,vec3(1.,.83,.42),smoothstep(.55,1.1,i)); return mix(c,vec3(1.,.97,.82),smoothstep(1.05,2.1,i));
+  }
+  void main(){
+    vec3 N=normalize(n), V=normalize(cameraPosition-at); float deep=1., grain=0.;
+    if(e<.5){
+      float s=o.z<0.?-1.:1.; vec2 q=vec2(.5+(u.x-.5)*s,u.y); vec3 h=s>0.?texture2D(heads,q).rgb:texture2D(tails,q).rgb;
+      vec2 g=(h.rg-.5)*2.8; deep=clamp(h.b*2.,0.,1.35);
+      vec2 dome=o.xy*.15;                                                     // a coin is never quite flat
+      N=normalize(N+(-g.x*s+dome.x)*tx+(g.y+dome.y)*ty);
+    } else if(u.x<.8){
+      float a=atan(o.y,o.x), c=(a+ro)/STEP, p=fract(c), w=max(fwidth(o.x)+fwidth(o.y),1e-4)/STEP, k=1.-smoothstep(.25,.7,w);
+      float lean=(p<.36?mix(-1.,1.,smoothstep(.06,.30,p)):(p-.68)*.9)*k, m=(floor(c)+.5)*STEP-ro+lean*.75;
+      N=normalize(cos(m)*tx+sin(m)*ty); deep=mix(1.,mix(.45,1.,smoothstep(0.,.12,abs(p-.38))),k);
+    }
+    float i=0.; vec3 R=reflect(-V,N);
+    if(studio>0.) i+=around(R)*deep*studio;
+    if(lamp.w>0.){
+      vec3 L=lamp.xyz-at; float far=length(L); L/=far; vec3 H=normalize(L+V); float nh=max(dot(N,H),0.), nl=max(dot(N,L),0.);
+      float fall=1./(1.+pow(far/reach,4.)), a1=.028, a2=.22, d1=nh*nh*(a1-1.)+1., d2=nh*nh*(a2-1.)+1.;
+      i+=lamp.w*fall*nl*(.045*a1/(d1*d1)*3.2+.36*a2/(d2*d2)+.10)*deep;
+    }
+    vec3 c=studio>0.?gold(i):gold(i)*smoothstep(0.,.10,i);
+    c+=room*.20*(1.-smoothstep(.1,.6,i))*(.4+.6*smoothstep(.2,-.8,R.y));         // the card gives its colour to the shaded side
+    gl_FragColor=vec4(min(c,1.),1.);
+  }`;
+
 /* Puts the coins into a scene. Resolves to null if it was taken away while the artwork loaded.
    fine: drawn to be seen close to. struck: PG on both faces, for a fine coin.
+   medal: the struck coin instead, { room: the colour round it, studio, lamp, plain: only rays, no letters }.
    light: the way across the screen a fine rim's light runs. shade: whether there is a wall for shadows.
    panel: whether a flat panel stands among the coins, to pass before and behind (setPanel) */
-export async function makeCoins(renderer, scene, gone = () => false, { fine = false, struck = false, light = [0, 1], shade = true, panel = false } = {}) {
+export async function makeCoins(renderer, scene, gone = () => false, { fine = false, struck = false, light = [0, 1], shade = true, panel = false, medal = null } = {}) {
   const texture = async (src) => { const i = new Image(); i.src = src; await i.decode(); const t = new T.Texture(i); t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; return t; };
-  const [faceTex, edgeTex, struckTex] = await Promise.all([texture(fine ? largeUrl : faceUrl), texture(fine ? ridgesUrl : edgeUrl), struck && texture(struckUrl)]);
+  const [faceTex, edgeTex, struckTex] = await Promise.all([texture(medal ? (medal.plain ? raysUrl : headsUrl) : fine ? largeUrl : faceUrl), texture(medal ? (medal.plain ? raysUrl : tailsUrl) : fine ? ridgesUrl : edgeUrl), struck && texture(struckUrl)]);
   if (gone()) return null;
-  const coins = new T.InstancedMesh(coinGeometry(fine), new T.ShaderMaterial({
+  const coins = new T.InstancedMesh(coinGeometry(fine, medal), medal ? new T.ShaderMaterial({
+    uniforms: { heads: { value: faceTex }, tails: { value: edgeTex }, room: { value: new T.Color().setRGB(...medal.room, T.LinearSRGBColorSpace) }, studio: { value: medal.studio ?? 1 }, lamp: { value: new T.Vector4(0, 0, 0, medal.lamp || 0) }, reach: { value: 1 } },
+    vertexShader: `attribute float front; attribute float side; attribute float roll; varying vec2 u; varying float e; varying vec3 n; varying vec3 o; varying vec3 at; varying vec3 tx; varying vec3 ty; varying vec3 tz; varying float ro;
+      void main(){ u=uv; e=side; o=position; ro=roll; mat3 m=mat3(instanceMatrix); n=normalize(m*normal); tx=normalize(m[0]); ty=normalize(m[1]); tz=normalize(m[2]); vec4 q=instanceMatrix*vec4(position,1.); at=q.xyz; gl_Position=projectionMatrix*viewMatrix*q; }`,
+    fragmentShader: MEDAL,
+  }) : new T.ShaderMaterial({
     defines: { ...(fine && { FINE: 1 }), ...(struck && { STRUCK: 1 }) },
     uniforms: fine ? { face: { value: faceTex }, ridges: { value: edgeTex }, relief: { value: struckTex || null }, axis: { value: new T.Vector2(...light) } } : { face: { value: faceTex }, edge: { value: edgeTex } },
     vertexShader: `attribute float front; attribute float side; varying vec2 u; varying vec3 n; varying vec3 w; varying float e;
@@ -134,7 +192,7 @@ export async function makeCoins(renderer, scene, gone = () => false, { fine = fa
         gl_FragColor=vec4(min(c,1.),1.); }`,
   }), MAX);
   const front = new T.InstancedBufferAttribute(new Float32Array(MAX), 1); coins.geometry.setAttribute('front', front);
-  const roll = new T.InstancedBufferAttribute(new Float32Array(MAX), 1); if (fine) coins.geometry.setAttribute('roll', roll);
+  const roll = new T.InstancedBufferAttribute(new Float32Array(MAX), 1); if (fine || medal) coins.geometry.setAttribute('roll', roll);
   coins.frustumCulled = false; scene.add(coins);
 
   /* ---------- Shadows. A tilted disc casts an ellipse, so each one is worked
@@ -209,6 +267,8 @@ export async function makeCoins(renderer, scene, gone = () => false, { fine = fa
   const LX = .03, LY = -.32;         // where the light throws a shadow, per px of height
   return {
     set count(n) { coins.count = shadowGeo.instanceCount = glintGeo.instanceCount = n; if (panel) onPanel.geometry.instanceCount = n; },
+    /* the struck coin's own light: { lamp, reach } */
+    get light() { return coins.material.uniforms; },
     /* its middle, its size, and how far it stands from the wall */
     setPanel(x, y, w, h, z) { screen.position.set(x, y, z); screen.scale.set(w, h, 1); box.set(x, y, w / 2, h / 2); onPanel.material.uniforms.at.value = z + .5; },
     /* k: { i, x, y, z, q, layer, glint, roll, grow, dull }, D: its diameter, dt: seconds since the last frame,
