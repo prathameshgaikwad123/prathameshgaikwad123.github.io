@@ -58,6 +58,7 @@ The heavy parts load only when they're needed: Three.js on Coin Arch and Coin Ca
 | `src/flowid/` | The FLOWID page's opening, one shot from across a hall to the hand: the hall and the walk (`walk.js`) and the brochure that ends in your hand (`leaf.js`). Where you stand and what each stop says are in `src/data/flowid.js` |
 | `src/arch/`, `src/gravity/` | Coin Arch and Gravity Jar |
 | `src/cards/` | Coin Cards: the ribbon, and what moves on each card |
+| `src/tender/` | Not legal tender: a heap of coins, each a saying about money taken literally, each opening into its own full-screen world. `list.js` names them, `worlds/` has one file each, `host.js` is what a world is given to work with, `gl.js`, `glsl.js` and `sound.js` are shared, `coins.js` and `pile.js` are the front page, `app.js` is the way in and out, `session.js` is what the visit remembers (in the tab only) |
 | `src/Play.jsx` | The four coin games side by side: moving between them slides, and only one runs at a time |
 | `src/styles/style.css` | The design system: type, colour, grid, everything |
 | `api/presence.js` | The only code that runs on a server |

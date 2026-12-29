@@ -31,7 +31,7 @@ export default async function endsMeet(host) {
   function arc(gap) { const span = Math.PI * 2 - gap, R = L / span; for (let i = 0; i < N; i++) { const a = -.62 + gap / 2 + span * i / (N - 1); tx[i] = C[0] + Math.cos(a) * R; ty[i] = C[1] + Math.sin(a) * R; } }
 
   function lay() {
-    const { w, h, narrow } = host; half = narrow ? 19 : clamp(h * .034, 24, 36); L = (narrow ? Math.min(w * .355, h * .22) : Math.min(h * .315, w * .24)) * Math.PI * 2 * shorter; C = narrow ? [w * .5, h * .37] : [w * .635, h * .435];
+    const { w, h, narrow } = host; half = narrow ? 19 : clamp(h * .034, 24, 36); L = (narrow ? Math.min(w * .325, h * .22) : Math.min(h * .315, w * .24)) * Math.PI * 2 * shorter; C = narrow ? [w * .5, h * .37] : [w * .635, h * .435];
 arc(1.15); for (let i = 0; i < N; i++) { x[i] = ox[i] = tx[i]; y[i] = oy[i] = ty[i]; }
   }
   function open_() { state = 'open'; ring = 0; since = 0; near = 0; tired = 0; months++; shorter = Math.max(.72, shorter * .95); L *= .95; const e = Math.PI * .5; for (let i = 0; i < N; i++) { const u = i / (N - 1) - .5, k = Math.abs(u) ** 1.5 * 78 * (host.narrow ? .5 : 1); ox[i] = x[i] - Math.sign(u) * Math.cos(e) * k - Math.sign(u) * k; oy[i] = y[i] + k * .55; } pop = 1; sound.tone(300, { to: 90, decay: .5, gain: .12, type: 'triangle' }); sound.tone(760, { to: 150, decay: .3, gain: .05 }); host.shake(.5); host.later(1.5, () => host.say(months === 1 ? 'It’s shorter this month.' : `Month ${months + 1}. Shorter again.`)); first = false; }

@@ -12,7 +12,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* ---------- a world ---------- */
-.world { position: absolute; inset: 0; overflow: hidden; background: var(--ground); color: var(--ink); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; outline-offset: -6px; }
+.world { position: absolute; inset: 0; isolation: isolate; overflow: hidden; background: var(--ground); color: var(--ink); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; outline: 0; }
 .world__canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .world__words { position: absolute; z-index: 2; left: var(--edge); right: calc(var(--edge) + var(--dock) + 1.25rem); bottom: max(var(--edge), env(safe-area-inset-bottom)); pointer-events: none; }
 .world__name { font-size: clamp(2.9rem, 8.4vw, 8.75rem); font-weight: 600; line-height: 0.88; letter-spacing: -0.058em; margin-left: -0.045em; text-wrap: balance; }
@@ -50,20 +50,26 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .is-running .tender__bar > * { pointer-events: auto; }
 .is-running .is-moving .tender__bar { opacity: 0; }
 .bar__sound { margin-left: auto; }
-.stage { position: fixed; inset: 0; overflow: hidden; background: radial-gradient(85% 90% at 40% 18%, #dd1f3a, #cb132f 46%, #ab0e29 86%, #930b23); }
-.is-running .tender__plain { position: fixed; inset: 0; z-index: 2; padding: 0; pointer-events: none; }
+.is-running .tender { position: fixed; inset: 0; background: radial-gradient(85% 90% at 40% 18%, #dd1f3a, #cb132f 46%, #ab0e29 86%, #930b23); }
+.stage { position: fixed; z-index: 2; inset: 0; overflow: hidden; }
+.is-plain .stage { pointer-events: none; }
+.is-plain .is-in .stage { pointer-events: auto; }
+.is-running .tender__plain { position: fixed; inset: 0; z-index: 1; padding: 0; pointer-events: none; }
 .is-running .is-in .tender__plain { visibility: hidden; }
 .is-running .tender h1 { position: absolute; left: var(--edge); bottom: 1.6vh; margin-left: -0.045em; font-size: min(22.5vw, 37vh); }
 .is-running .tender__intro { position: absolute; left: var(--edge); top: 4.1rem; margin: 0; max-width: 17rem; }
 .is-running .tender__plain ol { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
-.is-plain .tender__plain ol { display: block; }
+.is-plain .tender__plain { overflow: auto; padding: 5rem var(--edge) 3rem; pointer-events: auto; }
+.is-plain.is-running .tender h1, .is-plain.is-running .tender__intro, .is-plain.is-running .tender__plain ol { position: static; width: auto; height: auto; max-width: none; overflow: visible; clip-path: none; }
+.is-plain .tender__intro { margin-block: 2rem; }
+.is-plain .heap { display: none; }
 .heap { position: absolute; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
 .heap[hidden] { display: none; }
 .heap__coins, .guests { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .guests { z-index: 6; }
 .heap__label { position: absolute; z-index: 4; left: 0; top: 0; padding: 0.42rem 0.85rem 0.48rem; border-radius: 2rem; background: #2a0509; color: #fff6f1; font-weight: 600; font-size: 1.1rem; letter-spacing: -0.02em; line-height: 1.1; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.12s; }
 .heap__label.is-on { opacity: 1; }
-.rim { position: absolute; z-index: 7; left: 0; top: 0; width: 400px; height: 400px; border-radius: 50%; opacity: 0; pointer-events: none; transform-origin: 50% 50%; background: repeating-conic-gradient(#fff3c4 0 1deg, #d9992c 1deg 2deg, #7a4a10 2deg 3deg); mask: radial-gradient(closest-side, #0000 95.5%, #000 96%); -webkit-mask: radial-gradient(closest-side, #0000 95.5%, #000 96%); will-change: transform; }
+.rim { position: absolute; z-index: 7; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
 .dock { position: fixed; z-index: 30; right: var(--edge); bottom: max(var(--edge), env(safe-area-inset-bottom)); width: var(--dock); height: var(--dock); border-radius: 50%; transform-origin: 70% 70%; color: var(--bar); }
 .dock[hidden] { display: none; }
 .dock canvas { position: absolute; left: -25%; top: -25%; width: 150%; height: 150%; pointer-events: none; transition: transform 0.3s var(--out); }

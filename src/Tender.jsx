@@ -9,9 +9,12 @@ export default function Tender() {
     useEffect(() => {
         let gone = false, stop = null;
         const q = new URLSearchParams(window.location.search);
-        const start = import.meta.env.DEV && q.has('solo') ? import('./tender/solo.js').then((m) => m.solo(root.current, q)) : import('./tender/app.js').then((m) => m.open(root.current));
-        start.then((s) => { if (gone) s?.(); else stop = s; }).catch((e) => { document.documentElement.classList.add('is-plain'); throw e; });
-        return () => { gone = true; if (stop) stop(); };
+        /* on the next turn, so that development's trial run of every effect starts nothing */
+        const soon = setTimeout(() => {
+            const start = import.meta.env.DEV && q.has('solo') ? import('./tender/solo.js').then((m) => m.solo(root.current, q)) : import('./tender/app.js').then((m) => m.open(root.current));
+            start.then((s) => { if (gone) s?.(); else stop = s; }).catch((e) => { document.documentElement.classList.add('is-plain'); throw e; });
+        }, 0);
+        return () => { clearTimeout(soon); gone = true; if (stop) stop(); };
     }, []);
     return (
         <div className="tender" ref={root}>
