@@ -126,18 +126,20 @@ export function makeGl(canvas, { alpha = false, antialias = false, depth = false
   }
 
   /* draw a program. to: a target, or the canvas. mesh: a shape, or the whole of it. count, copies: fewer than all.
-     mode: 'triangles', 'strip', 'lines', 'line', 'points'. blend: 'over' (premultiplied), 'add', 'multiply', 'screen'.
-     depth: test and write depth (ask for the canvas with { depth: true }). clear: [r, g, b, a] first. box: [x, y, w, h] in pixels */
+     mode: 'triangles', 'strip', 'lines', 'line', 'points'. blend: 'over' (premultiplied), 'add', 'multiply', 'screen',
+     'max' (the larger of the two), 'shade' (takes the colour away, but only from what has been given alpha).
+     depth: test and write depth (ask for the canvas with { depth: true }); write: false only tests it. clear: [r, g, b, a] first. box: [x, y, w, h] in pixels */
   const MODE = { triangles: gl.TRIANGLES, strip: gl.TRIANGLE_STRIP, lines: gl.LINES, line: gl.LINE_STRIP, points: gl.POINTS };
-  function draw(prog, values, { to = null, mesh: m = null, count, copies, mode = 'triangles', blend = null, depth: deep = false, clear = null, box = null } = {}) {
+  function draw(prog, values, { to = null, mesh: m = null, count, copies, mode = 'triangles', blend = null, depth: deep = false, write = true, clear = null, box = null } = {}) {
     if (lost) return;
     gl.bindFramebuffer(gl.FRAMEBUFFER, to ? to.fb : null);
     if (box) gl.viewport(...box); else gl.viewport(0, 0, to ? to.w : canvas.width, to ? to.h : canvas.height);
     if (clear) { gl.clearColor(...clear); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); }
-    if (deep) { gl.enable(gl.DEPTH_TEST); gl.depthMask(true); } else gl.disable(gl.DEPTH_TEST);
+    if (deep) { gl.enable(gl.DEPTH_TEST); gl.depthMask(write); } else gl.disable(gl.DEPTH_TEST);
     if (blend) {
-      gl.enable(gl.BLEND);
-      if (blend === 'add') gl.blendFunc(gl.ONE, gl.ONE); else if (blend === 'multiply') gl.blendFunc(gl.DST_COLOR, gl.ZERO); else if (blend === 'screen') gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR); else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.enable(gl.BLEND); if (blend !== 'max' && blend !== 'shade') gl.blendEquation(gl.FUNC_ADD);
+      if (blend === 'add') gl.blendFunc(gl.ONE, gl.ONE); else if (blend === 'multiply') gl.blendFunc(gl.DST_COLOR, gl.ZERO); else if (blend === 'max') { gl.blendEquation(gl.MAX); gl.blendFunc(gl.ONE, gl.ONE); }
+      else if (blend === 'shade') { gl.blendEquationSeparate(gl.FUNC_REVERSE_SUBTRACT, gl.FUNC_ADD); gl.blendFuncSeparate(gl.DST_ALPHA, gl.ONE, gl.ZERO, gl.ONE); } else if (blend === 'screen') gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR); else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     } else gl.disable(gl.BLEND);
     gl.useProgram(prog.p); give(prog, values || {});
     if (!m) { gl.bindVertexArray(empty); gl.drawArrays(gl.TRIANGLES, 0, 3); return; }
