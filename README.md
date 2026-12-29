@@ -29,6 +29,8 @@ The cake is Fuji-san. It insisted on going first.
 <a href="https://flowid-reimagined.netlify.app/"><img src="public/assets/images/side-quests/03-flowid-reimagined-red.webp" alt="FLOWID, reimagined" width="24%"></a>
 <a href="https://prathameshg.vercel.app/play/coin-arch"><img src="public/assets/images/side-quests/04-coin-jar-red.webp" alt="Play with the coins" width="24%"></a>
 
+<a href="https://prathameshg.vercel.app/play/not-legal-tender"><img src="public/assets/not-legal-tender-og.jpg" alt="Not legal tender: a heap of coins you can’t spend" width="60%"></a>
+
 <br>
 
 ### before you go

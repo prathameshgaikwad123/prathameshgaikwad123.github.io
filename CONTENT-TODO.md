@@ -24,8 +24,9 @@ named `…-900.webp`. The list order is the order on the rail. Read
 
 ## 1b. Side quests — two hidden until their pictures are ready
 
-Bloomkeep, Nashik Tourism, FLOWID, reimagined and Coin Jar are live, in a grid of
-two by two. "Illustration doodles" and "AI experiments" are still in
+Bloomkeep, Nashik Tourism, FLOWID, reimagined, Coin Arch and Not legal tender are
+live, two to a row; an odd last one takes the whole row. The working notes for the
+last two, and what is still open on them, are in `notes/coins/`. "Illustration doodles" and "AI experiments" are still in
 `src/data/sideQuests.js` with `hidden: true`, so they are not on the page. To show
 one, give it a real title, note, 1600×1200 cover and link, then delete its
 `hidden` line. `href: null` renders a plate with no link. The filter above the

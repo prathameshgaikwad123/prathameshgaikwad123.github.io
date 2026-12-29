@@ -63,6 +63,7 @@ The heavy parts load only when they're needed: Three.js on Coin Arch and Coin Ca
 | `src/styles/style.css` | The design system: type, colour, grid, everything |
 | `api/presence.js` | The only code that runs on a server |
 | `public/` | Images, icons, the résumé, `sitemap.xml`, `robots.txt` |
+| `notes/coins/` | Where Coin Cards and Not legal tender stand, what is still open, the briefs and the test tools. Not part of the site |
 | `game/` | The original brief and source artwork for the coin games. Not part of the site |
 
 `src/motion/` and `src/components/Reticle.jsx` are parked: written, not in use.

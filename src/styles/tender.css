@@ -49,7 +49,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .is-running .tender__bar { position: fixed; inset: 0 0 auto; pointer-events: none; transition: color 0.35s; }
 .is-running .tender__bar > * { pointer-events: auto; }
 .is-running .is-moving .tender__bar { opacity: 0; }
-.bar__sound { margin-left: auto; }
+.bar__cards { margin-left: auto; margin-right: 1.6rem; }
+.bar__cards[hidden] + .bar__sound { margin-left: auto; }
 .is-running .tender { position: fixed; inset: 0; background: radial-gradient(85% 90% at 40% 18%, #dd1f3a, #cb132f 46%, #ab0e29 86%, #930b23); }
 .stage { position: fixed; z-index: 2; inset: 0; overflow: hidden; }
 .is-plain .stage { pointer-events: none; }

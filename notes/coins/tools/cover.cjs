@@ -1,0 +1,12 @@
+// the Side Quests cover: the coins, piled on the words, in the middle of the site's red. 2400 x 1800, and it may be cropped to its middle half
+const { chromium } = require('playwright');
+(async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 1200, height: 900 }, deviceScaleFactor: 2 }); p.on('pageerror', (e) => console.log('ERR', e.message));
+  await p.goto('http://127.0.0.1:4200/play/not-legal-tender.html?solo=corners&test=1'); await p.waitForFunction(() => document.documentElement.dataset.ready);
+  await p.evaluate(async () => {
+    const { makeGl } = await import('/src/tender/gl.js'), { makePile } = await import('/src/tender/pile.js'); document.body.replaceChildren(); document.body.style.cssText = 'margin:0;height:900px;background:radial-gradient(75% 85% at 48% 28%, #d31831, #cb132f 45%, #b50f2a 78%, #9c0c25)';
+    const S = 118, L = ['Not legal', 'tender'], X = 600, Y = 478, c = document.createElement('canvas'), t = document.createElement('canvas'); for (const e of [t, c]) { e.width = 2400; e.height = 1800; e.style.cssText = 'position:absolute;left:0;top:0;width:1200px;height:900px'; document.body.append(e); }
+    const words = (k, ink) => { k.font = `700 ${S}px 'Google Sans', sans-serif`; k.letterSpacing = `${-.065 * S}px`; k.textAlign = 'left'; k.fillStyle = ink; const w = k.measureText(L[0]).width; L.forEach((l, i) => k.fillText(l, X - w / 2, Y + i * S * .80)); return w; }, k = t.getContext('2d'); k.scale(2, 2); k.shadowColor = 'rgba(70,0,16,.45)'; k.shadowBlur = 26; k.shadowOffsetX = 8; k.shadowOffsetY = 18; const w = words(k, '#fff3ec');
+    const g = makeGl(c, { alpha: true }); let n = 5; const rand = (a = 0, z = 1) => { n = (n * 16807) % 2147483647; return a + n / 2147483647 * (z - a); }, pile = makePile(g, { sound: new Proxy({}, { get: () => () => {} }), calm: true, rand, onOpen() {}, onName() {} });
+    pile.size(1200, 900, (q) => { words(q, '#000'); const l = X - w / 2 - 22, r = X + w / 2 + 104; q.fillRect(l - 60, 0, 60, 900); q.fillRect(r, 0, 60, 900); q.fillRect(l, Y + S * .80 + 12, r - l, 60); });
+    pile.list.forEach((q, i) => { q.r *= .50; q.x = q.px = X - w / 2 + 20 + (w + 60) * ((i * .381966 + .1) % 1); q.y = q.py = 300 - i * 74; }); pile.settle(9); pile.move(700, 330); pile.leave(); pile.draw([0, 0]); });
+  await p.waitForTimeout(300); await p.screenshot({ path: __dirname + '/out/cover.png' }); await b.close(); })();
