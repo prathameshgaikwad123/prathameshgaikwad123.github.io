@@ -1,0 +1,7 @@
+<!doctype html><meta charset=utf8><style>@font-face{font-family:GS;src:url(../../src/fonts/google-sans-normal-latin.woff2);font-weight:400 700}@font-face{font-family:PF;src:url(../../src/fonts/playfair-display-500-italic-latin.woff2);font-style:italic;font-weight:500}body{margin:0}canvas{width:2400px;height:1350px;display:block}</style><canvas id=c></canvas><script type=module>
+import * as X from './engrave.js';const{W,H,clamp,mix}=X;await Promise.all([document.fonts.load('500 40px GS'),document.fonts.load('italic 500 40px PF'),document.fonts.load('700 40px GS')]);
+const E=await(await fetch('edges.json')).json(),lum=await X.picture('lum.png',1400),g=X.sheet(c);
+const RED='#c01230',DEEP='#5c0615',PAPER='#f7eddc';
+g.fillStyle=PAPER;g.fillRect(0,0,W,H);let t=g.createRadialGradient(1200,675,100,1200,675,1400);t.addColorStop(0,'rgba(255,214,190,.45)');t.addColorStop(1,'rgba(236,180,110,.28)');g.fillStyle=t;g.fillRect(0,0,W,H);
+g.strokeStyle='rgba(203,19,47,.17)';g.lineWidth=.9;for(let k=-20;k<190;k++){g.beginPath();for(let x=0;x<=W;x+=8){const y=k*8+26*Math.sin(x/210+k*.09)+10*Math.sin(x/71-k*.06);x?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}
+document.title='done'</script>

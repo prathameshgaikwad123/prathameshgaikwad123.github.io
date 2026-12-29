@@ -1,0 +1,2 @@
+.w-happiness .world__name { max-width: 5.6em; }
+@media (min-width: 43.76rem) { .w-happiness .world__name { font-size: clamp(2.6rem, 5.6vw, 5.8rem); } }

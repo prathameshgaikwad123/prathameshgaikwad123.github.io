@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+<title>Coin Cards — Prathamesh Gaikwad</title>
+<meta name="description" content="One gold coin, rolled once. Every line it leaves is a ridge on its edge. Twelve live cards by Prathamesh Gaikwad.">
+<!-- until it is finished -->
+<meta name="robots" content="noindex">
+<meta name="author" content="Prathamesh Gaikwad">
+<link rel="canonical" href="https://prathameshg.vercel.app/play/coin-cards">
+
+<meta name="theme-color" content="#ffffff">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Prathamesh Gaikwad">
+<meta property="og:title" content="Coin Cards">
+<meta property="og:description" content="One gold coin, rolled once. Every line it leaves is a ridge on its edge. Twelve live cards by Prathamesh Gaikwad.">
+<meta property="og:url" content="https://prathameshg.vercel.app/play/coin-cards">
+<meta property="og:image" content="https://prathameshg.vercel.app/assets/coin-cards-og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="2027 in large white figures on black. A ribbon of red ridges runs through the nought, and a gold coin stands at the end of it.">
+<meta name="twitter:card" content="summary_large_image">
+
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/assets/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="apple-mobile-web-app-title" content="PG">
+
+<link rel="preload" href="/src/fonts/google-sans-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/src/styles/cards.css">
+
+<style>html,body{background:#ffffff}</style>
+<script>
+/* Arriving here first counts as the visit's first page, so going on to the
+   home page does not play the same jar again as a preloader. */
+document.documentElement.setAttribute('data-theme', 'light');
+document.documentElement.classList.add('js');
+try { sessionStorage.setItem('pg-intro', 'seen'); } catch (e) {}
+</script>
+</head>
+
+<body id="top" class="cards-page">
+<div id="root"></div>
+<script type="module" src="/src/coin-cards.jsx"></script>
+</body>
+</html>

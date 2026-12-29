@@ -1,0 +1,2 @@
+.w-problem .world__name { max-width: 5.4em; }
+@media (min-width: 43.76rem) { .w-problem .world__name { font-size: clamp(2.6rem, 5.8vw, 6rem); } }

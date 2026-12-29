@@ -1,0 +1,4 @@
+.w-shadow .shadow__cast { filter: blur(9px); opacity: 0.44; mix-blend-mode: multiply; }
+.w-shadow .shadow__core { filter: blur(3px); opacity: 0.30; mix-blend-mode: multiply; }
+.w-shadow .world__name { max-width: 6em; }
+@media (min-width: 43.76rem) { .w-shadow .world__name { max-width: none; font-size: clamp(2.6rem, 6.6vw, 7rem); } }

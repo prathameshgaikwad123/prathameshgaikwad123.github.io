@@ -7,7 +7,7 @@
    the page, so nothing here creates the AudioContext until it is asked to,
    which the engine only does after a tap, a key press or the sound button. */
 
-const CX = 350;
+const CX = 350, TAU = Math.PI * 2;
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -54,7 +54,44 @@ export const SFX = (() => {
     const g = ac.createGain(); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     s.connect(b); b.connect(g); out(g, pan, .1); s.start(t, Math.random()); s.stop(t + dur + .02);
   }
+  /* A coin rolling on its edge: a second and a half of its ridges ticking by over a low hiss, looped.
+     How fast it is played is how fast the coin goes. */
+  let rollBuf = null, rolling = null;
+  function rollSound() {
+    const sr = ac.sampleRate, n = Math.floor(sr * 1.5), b = ac.createBuffer(1, n, sr), d = b.getChannelData(0); let low = 0;
+    for (let i = 0; i < n; i++) { low += ((Math.random() * 2 - 1) - low) * .06; d[i] = low * .34; }
+    const ticks = 63; for (let k = 0; k < ticks; k++) {
+      const from = Math.floor((k + rand(-.12, .12) + .2) / ticks * n), v = rand(.35, 1), f = rand(3300, 3700), len = Math.floor(sr * .022);
+      for (let i = 0; i < len; i++) { const t = i / sr, e = Math.exp(-t * 260) * v; d[(from + i + n) % n] += e * (.20 * Math.sin(TAU * f * t) + .11 * Math.sin(TAU * f * 1.72 * t) + .07 * (Math.random() * 2 - 1)); }
+    }
+    return b;
+  }
+  /* a struck string: a burst of noise going round a loop as long as the note, losing its edge each time */
+  const strings = new Map();
+  function string(f) {
+    if (strings.has(f)) return strings.get(f);
+    const sr = ac.sampleRate, n = Math.floor(sr * 1.7), b = ac.createBuffer(1, n, sr), d = b.getChannelData(0), len = Math.max(2, Math.round(sr / f)), keep = f > 1200 ? .990 : .9965;
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * .8;
+    for (let i = len; i < n; i++) d[i] = keep * (.62 * d[i - len] + .38 * d[i - len + 1]);
+    for (let i = 0; i < 400; i++) d[n - 1 - i] *= i / 400;
+    strings.set(f, b); return b;
+  }
   return {
+    pluck(f, v = .6, pan = 0) {
+      if (!live() || voices > cap) return; voices++; setTimeout(() => voices--, 160);
+      const t = ac.currentTime, s = ac.createBufferSource(), g = ac.createGain(); s.buffer = string(f); g.gain.value = .10 + .26 * v; s.connect(g); out(g, clamp(pan, -.8, .8), .3); s.start(t);
+      bell(t, f * 2, { gain: .018 * v, decay: .5, ratios: [1, 2.01], amps: [1, .3], pan, send: .4 });
+    },
+    // speed 0..1; call it again as the speed changes, and with 0 to stop
+    roll(speed, pan = 0) {
+      if (!live()) return; const t = ac.currentTime;
+      if (speed <= 0) { if (rolling) { const r = rolling; rolling = null; r.g.gain.setTargetAtTime(0, t, .03); r.s.stop(t + .25); } return; }
+      if (!rolling) {
+        rollBuf = rollBuf || rollSound(); const s = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner ? ac.createStereoPanner() : null; s.buffer = rollBuf; s.loop = true; g.gain.value = 0;
+        s.connect(g); if (p) { g.connect(p); out(p, 0, .12); } else out(g, 0, .12); s.start(t, Math.random()); rolling = { s, g, p };
+      }
+      rolling.s.playbackRate.setTargetAtTime(.45 + .75 * speed, t, .05); rolling.g.gain.setTargetAtTime(.2 + .9 * speed, t, .04); if (rolling.p) rolling.p.pan.setTargetAtTime(clamp(pan, -.8, .8), t, .05);
+    },
     setCap(n) { cap = n; },
     init, get on() { return !!ac; }, get running() { return live(); },
     resume() { return ac && ac.state !== 'running' ? ac.resume().catch(() => { /* closed before anyone let it speak */ }) : Promise.resolve(); },
@@ -132,7 +169,7 @@ export const SFX = (() => {
     },
     // hand the audio device back once the tails have rung out
     dispose() {
-      this.humStop(); const a = ac; if (!a) return; ac = null;
+      this.humStop(); rolling = rollBuf = null; strings.clear(); const a = ac; if (!a) return; ac = null;
       setTimeout(() => { try { a.close(); } catch (e) { /* already closed */ } }, 3200);
     },
     // curtain lifts

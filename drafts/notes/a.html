@@ -1,0 +1,32 @@
+<!doctype html><meta charset=utf8><style>@font-face{font-family:GS;src:url(../../src/fonts/google-sans-normal-latin.woff2);font-weight:400 700}@font-face{font-family:PF;src:url(../../src/fonts/playfair-display-500-italic-latin.woff2);font-style:italic;font-weight:500}body{margin:0}canvas{width:2400px;height:1350px;display:block}</style><canvas id=c></canvas><script type=module>
+import * as X from './engrave.js';const{W,H,clamp,mix}=X;await Promise.all([document.fonts.load('500 40px GS'),document.fonts.load('italic 500 40px PF'),document.fonts.load('700 40px GS')]);
+const E=await(await fetch('edges.json')).json(),lum=await X.picture('lum.png',1400),g=X.sheet(c);
+const NAME='Prathamesh',RED='#b0102b',DEEP='#6d0719',PAPER='#f7eddc',OCH='#b27a1e';
+g.fillStyle='#cb132f';g.fillRect(0,0,W,H);
+const nx=110,ny=150,nw=2180,nh=1050;g.save();g.shadowColor='rgba(60,0,12,.5)';g.shadowBlur=70;g.shadowOffsetY=60;g.fillStyle=PAPER;g.fillRect(nx,ny,nw,nh);g.restore();
+g.save();g.beginPath();g.rect(nx,ny,nw,nh);g.clip();
+// tint behind: warm to blush
+let t=g.createLinearGradient(nx,0,nx+nw,0);t.addColorStop(0,'rgba(240,170,120,.20)');t.addColorStop(.5,'rgba(255,205,190,.30)');t.addColorStop(1,'rgba(240,190,110,.26)');g.fillStyle=t;g.fillRect(nx,ny,nw,nh);
+// ground of fine waves
+g.strokeStyle='rgba(203,19,47,.20)';g.lineWidth=.8;for(let k=-20;k<150;k++){g.beginPath();for(let x=nx;x<=nx+nw;x+=8){const y=ny+k*8+20*Math.sin(x/170+k*.11)+9*Math.sin(x/61-k*.07);x===nx?g.moveTo(x,y):g.lineTo(x,y)}g.stroke()}
+g.strokeStyle='rgba(178,122,30,.50)';X.rosette(g,1745,640,[[430,46,24,12],[372,30,36,9]],1.1);
+g.strokeStyle='rgba(203,19,47,.38)';X.rosette(g,1745,640,[[402,58,12,14],[474,22,48,6]],1);
+// ribbon with the name in its ridges
+const WD=[.28,.55,1,1.8,3,4.6],l=[...NAME.toUpperCase()].map(ch=>ch.charCodeAt(0)-65),w=[1];for(let i=0;i<12;i++){const n=l[i%l.length];w.push(WD[Math.floor(n/6)],WD[n%6])}w.push(1);const all=w.reduce((a,b)=>a+b),cuts=[0];w.forEach(v=>cuts.push(cuts[cuts.length-1]+v/all));
+const N=E.name.map(p=>[p[0]*.80-30,p[1]*.70+110,p[2]*.80-30,p[3]*.70+110]);
+g.save();g.beginPath();g.rect(nx+62,ny+62,nw-124,nh-124);g.clip();X.ribbon(g,N,cuts,{ink:RED,paper:PAPER,fine:5});
+g.fillStyle=DEEP;X.arcText(g,N,-.045,`${NAME}  made to be played with  `,2,13);g.restore();
+// portrait
+const px=1745,py=640,pr=318;g.fillStyle=PAPER;g.beginPath();g.arc(px,py,pr+16,0,7);g.fill();g.save();g.translate(px,py);g.fillStyle=g.strokeStyle=DEEP;X.coin(g,lum,pr,4.4);g.restore();
+g.strokeStyle=DEEP;g.lineWidth=1.4;g.beginPath();g.arc(px,py,pr+15,0,7);g.stroke();
+// border
+g.strokeStyle=RED;g.lineWidth=1.1;X.weave(g,nx+44,ny+44,nw-88,nh-88,13,44,6);g.lineWidth=2;g.strokeRect(nx+26,ny+26,nw-52,nh-52);g.lineWidth=1;g.strokeRect(nx+62,ny+62,nw-124,nh-124);
+// thread
+const tx=1322;for(let y=ny;y<ny+nh;y+=7){g.fillStyle=['#8a5a10','#e2b04a','#f6dc8c','#c78d28'][Math.floor((y-ny)/7)%4];g.fillRect(tx,y,20,5.4)}
+// words
+g.fillStyle=DEEP;g.font='italic 500 218px PF';g.letterSpacing='-5px';g.lineJoin='round';g.strokeStyle=PAPER;g.lineWidth=22;g.strokeText(NAME,200,1010);g.fillText(NAME,200,1010);g.letterSpacing='0px';
+g.font='italic 500 45px PF';g.strokeStyle=PAPER;g.lineWidth=12;g.strokeText('I promise to play with the bearer',214,1086);g.fillText('I promise to play with the bearer',214,1086);
+g.font='500 27px GS';g.fillText('House of Play, Nashik',1376,1086);
+g.fillStyle=RED;g.font='600 34px GS';g.letterSpacing='3px';const no='PG '+String(l.reduce((a,n)=>(a*31+n+7)%99999989,17)).padStart(8,'0').replace(/(\d{4})/,'$1 ');g.textAlign='right';g.strokeStyle=PAPER;g.lineWidth=12;g.strokeText(no,2200,270);g.fillText(no,2200,270);g.textAlign='left';g.letterSpacing='0px';
+g.fillStyle=DEEP;g.textAlign='right';g.font='italic 500 130px PF';g.lineWidth=16;g.strokeText('1',2196,1090);g.fillText('1',2196,1090);g.font='500 27px GS';g.lineWidth=10;g.strokeText('One coin',2110,1086);g.fillText('One coin',2110,1086);g.textAlign='left';
+g.restore();document.title='done'</script>

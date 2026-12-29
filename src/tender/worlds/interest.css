@@ -1,0 +1,3 @@
+.w-interest .world__words::before { content: ''; position: absolute; z-index: -1; inset: -14rem -100vw -10rem -4rem; background: radial-gradient(closest-side at 26% 72%, rgb(40 3 10 / 0.86), rgb(40 3 10 / 0.5) 55%, transparent); }
+.w-interest .interest__sum { font-size: clamp(1.7rem, 3.4vw, 3.5rem); font-weight: 600; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; margin-bottom: 0.35em; }
+.w-interest.is-flat { background: repeating-radial-gradient(circle at 62% 45%, #e0a83a 0 2.2vmin, #7a4a10 2.6vmin 3vmin, #cb132f 3.4vmin 8vmin, #5b0a16 8.6vmin 9.4vmin); }

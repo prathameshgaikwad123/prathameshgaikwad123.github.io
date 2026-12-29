@@ -1,0 +1,2 @@
+import { IDS, makeCoins } from '../coins.js';
+export default function proof(host) { const g = host.gl({ alpha: true }), c = makeCoins(g); return { draw(t) { const n = host.narrow ? 3 : 5, s = host.w / n, list = IDS.map((id, i) => ({ id, x: (i % n + .5) * s, y: (Math.floor(i / n) + .5) * host.h / Math.ceil(IDS.length / n), r: Math.min(s, host.h / 3.2) * .40, a: Math.sin(i) * .4, hot: i % 5 === 4 ? .0 : 0 })); c.draw(list, { w: host.w, h: host.h, look: [700, 400], t }); } }; }

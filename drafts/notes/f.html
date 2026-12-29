@@ -1,0 +1,20 @@
+<!doctype html><meta charset=utf8><style>@font-face{font-family:GS;src:url(../../src/fonts/google-sans-normal-latin.woff2);font-weight:400 700}@font-face{font-family:PF;src:url(../../src/fonts/playfair-display-500-italic-latin.woff2);font-style:italic;font-weight:500}body{margin:0;background:transparent}canvas{width:2400px;height:1350px;display:block}</style><canvas id=c></canvas><script type=module>
+import * as X from './engrave.js';const{W,H,clamp,mix}=X;await Promise.all([document.fonts.load('500 40px GS'),document.fonts.load('italic 500 40px PF'),document.fonts.load('700 40px GS')]);
+const E=await(await fetch('edges.json')).json(),lum=await X.picture('lum.png',1400),g=X.sheet(c);
+const RED='#c01230',DEEP='#5c0615',PAPER='#f7eddc';
+// the figures: a raised letter, lit from the top left, all in lines
+const m=document.createElement('canvas');m.width=W;m.height=H;const q=m.getContext('2d',{willReadFrequently:true});q.font='700 941px GS';q.letterSpacing='-52px';q.textAlign='center';q.fillText('2027',1200+26,1012);const M=q.getImageData(0,0,W,H).data;
+const soft=(r)=>{const k=document.createElement('canvas');k.width=W;k.height=H;const s=k.getContext('2d',{willReadFrequently:true});s.filter=`blur(${r}px)`;s.drawImage(m,0,0);return s.getImageData(0,0,W,H).data};const B=soft(15),IN=(d,x,y)=>{x=Math.round(x);y=Math.round(y);return x<0||y<0||x>=W||y>=H?0:d[(y*W+x)*4+3]/255};
+// cast shade
+g.fillStyle=DEEP;X.hatch(g,0,0,W,H,7,.785,(x,y)=>{for(let k=1;k<=5;k++)if(IN(M,x-k*4.4,y-k*4.4)>.5)return IN(M,x,y)>.5?0:.62;return 0},{step:2.5});
+const clip=new Path2D();g.save();
+// paper under the figures
+const pm=document.createElement('canvas');pm.width=W;pm.height=H;const pg=pm.getContext('2d');pg.drawImage(m,0,0);pg.globalCompositeOperation='source-in';pg.fillStyle=PAPER;pg.fillRect(0,0,W,H);g.drawImage(pm,0,0);
+g.fillStyle=RED;X.hatch(g,0,150,W,1150,7.4,0,(x,y)=>{if(IN(M,x,y)<.5)return 0;const dx=IN(B,x+9,y)-IN(B,x-9,y),dy=IN(B,x,y+9)-IN(B,x,y-9),lit=(dx+dy)*.95;return clamp(.60-lit+.10*Math.sin(x/260+y/150))},{wave:7,long:46,step:2.2,most:.92});
+g.restore();
+g.font='700 941px GS';g.letterSpacing='-52px';g.textAlign='center';g.strokeStyle=DEEP;g.lineWidth=4.5;
+const cuts=Array.from({length:27},(_,i)=>i/26),split=.597;
+// what is behind is covered again by the figures
+const over=document.createElement('canvas');over.width=W*2;over.height=H*2;const o=over.getContext('2d');o.scale(2,2);o.drawImage(pm,0,0);o.globalCompositeOperation='source-atop';o.fillStyle=RED;X.hatch(o,0,150,W,1150,7.4,0,(x,y)=>{if(IN(M,x,y)<.05)return 0;const dx=IN(B,x+9,y)-IN(B,x-9,y),dy=IN(B,x,y+9)-IN(B,x,y-9);return clamp(.60-(dx+dy)*.95+.10*Math.sin(x/260+y/150))},{wave:7,long:46,step:2.2,most:.92});
+g.drawImage(over,0,0,W,H);g.strokeText('2027',1200+26,1012);g.letterSpacing='0px';
+document.title='done'</script>

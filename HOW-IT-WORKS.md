@@ -24,10 +24,10 @@ No keys or accounts needed. The visitor counter in the footer simply stays hidde
 | **GSAP** | Scroll animation, the menu and the loading screen |
 | **WebGL, no library** | The glass carousel (`src/carousel/`), the cake (`src/amanoya/`), the exhibition hall (`src/flowid/`), the crystal and the drawing (`src/dino/`), and the V made of posts (`src/voepl/`) |
 | **Matter.js** | Coins behaving like coins |
-| **Three.js** | Coin Arch, and only Coin Arch |
+| **Three.js** | Coin Arch and Coin Cards |
 | **Upstash Redis** | Two numbers in the footer |
 
-The heavy parts load only when they're needed: Three.js on Coin Arch, the loading screen on your first visit, the jar in the menu when you first open it. The loading screen's empty jar is in the page itself, so it is there at the first paint, and the build lists what the rest of it needs so that it is all asked for at once (`scripts/prerender.js`). It can be skipped (the button, Escape, or scrolling), and it is left out if it could not start within six seconds. It plays once; after that the same jar stands in the menu beside the time and gets a coin each time the clock turns to a new minute while you're here (counted in your own tab, sent nowhere), and runs only while the menu is open.
+The heavy parts load only when they're needed: Three.js on Coin Arch and Coin Cards, the loading screen on your first visit, the jar in the menu when you first open it. The loading screen's empty jar is in the page itself, so it is there at the first paint, and the build lists what the rest of it needs so that it is all asked for at once (`scripts/prerender.js`). It can be skipped (the button, Escape, or scrolling), and it is left out if it could not start within six seconds. It plays once; after that the same jar stands in the menu beside the time and gets a coin each time the clock turns to a new minute while you're here (counted in your own tab, sent nowhere), and runs only while the menu is open.
 
 ## House rules
 
@@ -57,10 +57,13 @@ The heavy parts load only when they're needed: Three.js on Coin Arch, the loadin
 | `src/opalus/` | The Gem Opalus page's stones. There are no pictures of them: `gem.js` follows light through a cut stone on the graphics card, `stones.js` has the six cuts as planes with each mineral's real optics, and `scene.js` puts the chosen one large on the page, in the top of the letter, on its certificate and in its box |
 | `src/flowid/` | The FLOWID page's opening, one shot from across a hall to the hand: the hall and the walk (`walk.js`) and the brochure that ends in your hand (`leaf.js`). Where you stand and what each stop says are in `src/data/flowid.js` |
 | `src/arch/`, `src/gravity/` | Coin Arch and Gravity Jar |
+| `src/cards/` | Coin Cards: the ribbon, and what moves on each card |
+| `src/tender/` | Not legal tender: a heap of coins, each a saying about money taken literally, each opening into its own full-screen world. `list.js` names them, `worlds/` has one file each, `host.js` is what a world is given to work with, `gl.js`, `glsl.js` and `sound.js` are shared, `coins.js` and `pile.js` are the front page, `app.js` is the way in and out, `session.js` is what the visit remembers (in the tab only) |
 | `src/Play.jsx` | The four coin games side by side: moving between them slides, and only one runs at a time |
 | `src/styles/style.css` | The design system: type, colour, grid, everything |
 | `api/presence.js` | The only code that runs on a server |
 | `public/` | Images, icons, the résumé, `sitemap.xml`, `robots.txt` |
+| `notes/coins/` | Where Coin Cards and Not legal tender stand, what is still open, the briefs and the test tools. Not part of the site |
 | `game/` | The original brief and source artwork for the coin games. Not part of the site |
 
 `src/motion/` and `src/components/Reticle.jsx` are parked: written, not in use.

@@ -2403,6 +2403,12 @@ html:not(.js) .menu__foot { padding-top: clamp(1.25rem, 3vh, 1.75rem); }
     .quests { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* An odd one out at the end takes the whole row, and shows the middle half of its picture. */
+@media (min-width: 40rem) {
+    .quest:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .quest:last-child:nth-child(odd) .frame__media img { aspect-ratio: 8 / 3; }
+}
+
 .quest { min-width: 0; }
 
 .quest__link {
@@ -4351,6 +4357,10 @@ html:has(> .coinjar-page) { overflow: hidden; scrollbar-gutter: auto; }     /* o
 .play--arch .play__top .coinjar__btn:not(:hover) { background: none; border-color: rgba(255, 255, 255, .5); }
 .play--arch .playnav a:not([aria-current]):not(:hover) { color: rgba(255, 255, 255, .86); }
 .play--arch .coinjar__btn:focus-visible { outline-color: #fff; }
+.coinarch__cards { position: absolute; z-index: 1; right: max(var(--gutter), env(safe-area-inset-right)); bottom: calc(max(1.75rem, 5vh, env(safe-area-inset-bottom)) - .7rem); display: inline-flex; align-items: center; gap: .35em; min-height: 2.75rem; color: #fff; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, .5); text-decoration-thickness: 1px; text-underline-offset: .35em; }
+.coinarch__cards:hover { text-decoration-color: #fff; }
+.coinarch__cards:focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: 4px; }
+@media (max-width: 47.99rem) { .coinarch__cards { left: 0; right: 0; width: max-content; margin-inline: auto; bottom: calc(max(1.75rem, 5vh, env(safe-area-inset-bottom)) + 2rem); } }
 @media (prefers-reduced-motion: reduce) { .arch__coins { animation: none; } }
 
 /* Coin Clock — play/coin-clock.html. The menu's jar and clock at full size, on .coinjar's page. */

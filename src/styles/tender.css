@@ -1,0 +1,84 @@
+/* Not legal tender (play/not-legal-tender.html) only.
+   A world fills the screen. What is inside it is its own business, in worlds/<id>.css. */
+@font-face { font-family: 'Google Sans'; src: url('../fonts/google-sans-normal-latin-ext.woff2') format('woff2'); font-weight: 400 700; font-display: swap; unicode-range: U+0100-02BA, U+20A0-20AB, U+20AD-20C0; }
+@font-face { font-family: 'Google Sans'; src: url('../fonts/google-sans-normal-latin.woff2') format('woff2'); font-weight: 400 700; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215; }
+:root { --red: #cb132f; --blush: #ffd9d2; --paper: #f6f6f4; --wine: #120306; --gold: #e0a83a; --out: cubic-bezier(0.2, 0.8, 0.2, 1); --in-out: cubic-bezier(0.7, 0, 0.2, 1); --edge: clamp(1rem, 2.4vw, 2.25rem); --dock: clamp(4.5rem, 7vw, 6.5rem); }
+*, ::before, ::after { box-sizing: border-box; margin: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body { background: var(--red); color: var(--paper); font: 500 1rem/1.35 'Google Sans', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- a world ---------- */
+.world { position: absolute; inset: 0; isolation: isolate; overflow: hidden; background: var(--ground); color: var(--ink); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; outline: 0; }
+.world__canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.world__words { position: absolute; z-index: 2; left: var(--edge); right: calc(var(--edge) + var(--dock) + 1.25rem); bottom: max(var(--edge), env(safe-area-inset-bottom)); pointer-events: none; }
+.world__name { font-size: clamp(2.9rem, 8.4vw, 8.75rem); font-weight: 600; line-height: 0.88; letter-spacing: -0.058em; margin-left: -0.045em; text-wrap: balance; }
+.world__line { position: relative; margin-top: clamp(0.7rem, 1.2vw, 1.1rem); min-height: 1.3em; font-size: clamp(1.05rem, 1.5vw, 1.45rem); line-height: 1.25; letter-spacing: -0.015em; text-wrap: balance; }
+.world__line span { display: block; }
+.world__line .is-gone { position: absolute; inset: 0 0 auto; animation: said-out 0.24s ease-in forwards; }
+.world__line .is-new { animation: said-in 0.4s var(--out) 0.1s backwards; }
+@keyframes said-out { to { opacity: 0; transform: translateY(-0.6em); } }
+@keyframes said-in { from { opacity: 0; transform: translateY(0.7em); } }
+.world__acts { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.world__acts:not(:empty) { margin-top: clamp(0.8rem, 1.4vw, 1.25rem); }
+.world__acts > * { pointer-events: auto; }
+.world__btn { min-height: 2.75rem; padding: 0 1.15rem; border-radius: 2rem; background: var(--ink); color: var(--ground); font-size: 1rem; line-height: 1; transition: transform 0.16s var(--out), opacity 0.2s; }
+.world__btn--quiet { background: color-mix(in srgb, var(--ink) 12%, transparent); color: var(--ink); }
+.world__btn:active { transform: scale(0.96); }
+.world__btn[disabled] { opacity: 0.4; cursor: default; }
+@media (hover: hover) { .world__btn:hover { transform: scale(1.03); } .world__btn:active { transform: scale(0.97); } }
+@media (max-width: 43.75rem) { .world__words { right: var(--edge); } .world__line, .world__acts { margin-right: calc(var(--dock) + 0.75rem); } }
+@media (prefers-reduced-motion: reduce) { .world__line .is-gone { display: none; } .world__line .is-new { animation: none; } }
+
+/* ---------- the page as words: what there is before, and without, the rest ---------- */
+.tender__bar { position: relative; z-index: 40; display: flex; justify-content: space-between; padding: 0.55rem var(--edge); color: var(--bar, #fff6f1); }
+.tender__bar a, .tender__bar button { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.tender__bar [hidden] { display: none; }
+.tender__plain { padding: 1rem var(--edge) 4rem; }
+.tender h1 { font-size: clamp(5.4rem, 21vw, 19rem); font-weight: 700; line-height: 0.80; letter-spacing: -0.065em; margin-left: -0.045em; color: #ffe9dc; }
+.tender h1 span { display: block; width: max-content; }
+.tender__intro { max-width: 21rem; margin-top: 2rem; font-size: clamp(1.05rem, 1.35vw, 1.3rem); line-height: 1.3; letter-spacing: -0.015em; }
+.tender__plain ol { margin-top: 2.5rem; padding: 0; list-style: none; font-size: clamp(1.7rem, 4vw, 3.4rem); font-weight: 600; line-height: 1.08; letter-spacing: -0.045em; }
+.tender__plain li a:hover { color: #ffc4bd; }
+
+/* ---------- running ---------- */
+.is-running, .is-running body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+.is-running .tender__bar { position: fixed; inset: 0 0 auto; pointer-events: none; transition: color 0.35s; }
+.is-running .tender__bar > * { pointer-events: auto; }
+.is-running .is-moving .tender__bar { opacity: 0; }
+.bar__cards { margin-left: auto; margin-right: 1.6rem; }
+.bar__cards[hidden] + .bar__sound { margin-left: auto; }
+.is-running .tender { position: fixed; inset: 0; background: radial-gradient(85% 90% at 40% 18%, #dd1f3a, #cb132f 46%, #ab0e29 86%, #930b23); }
+.stage { position: fixed; z-index: 2; inset: 0; overflow: hidden; }
+.is-plain .stage { pointer-events: none; }
+.is-plain .is-in .stage { pointer-events: auto; }
+.is-running .tender__plain { position: fixed; inset: 0; z-index: 1; padding: 0; pointer-events: none; }
+.is-running .is-in .tender__plain { visibility: hidden; }
+.is-running .tender h1 { position: absolute; left: var(--edge); bottom: 1.6vh; margin-left: -0.045em; font-size: min(22.5vw, 37vh); }
+.is-running .tender__intro { position: absolute; left: var(--edge); top: 4.1rem; margin: 0; max-width: 17rem; }
+.is-running .tender__plain ol { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+.is-plain .tender__plain { overflow: auto; padding: 5rem var(--edge) 3rem; pointer-events: auto; }
+.is-plain.is-running .tender h1, .is-plain.is-running .tender__intro, .is-plain.is-running .tender__plain ol { position: static; width: auto; height: auto; max-width: none; overflow: visible; clip-path: none; }
+.is-plain .tender__intro { margin-block: 2rem; }
+.is-plain .heap { display: none; }
+.heap { position: absolute; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+.heap[hidden] { display: none; }
+.heap__coins, .guests { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.guests { z-index: 6; }
+.heap__label { position: absolute; z-index: 4; left: 0; top: 0; padding: 0.42rem 0.85rem 0.48rem; border-radius: 2rem; background: #2a0509; color: #fff6f1; font-weight: 600; font-size: 1.1rem; letter-spacing: -0.02em; line-height: 1.1; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.12s; }
+.heap__label.is-on { opacity: 1; }
+.rim { position: absolute; z-index: 7; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+.dock { position: fixed; z-index: 30; right: var(--edge); bottom: max(var(--edge), env(safe-area-inset-bottom)); width: var(--dock); height: var(--dock); border-radius: 50%; transform-origin: 70% 70%; color: var(--bar); }
+.dock[hidden] { display: none; }
+.dock canvas { position: absolute; left: -25%; top: -25%; width: 150%; height: 150%; pointer-events: none; transition: transform 0.3s var(--out); }
+.dock.is-shown { animation: dock-in 0.55s var(--out) backwards; }
+@keyframes dock-in { from { transform: translateY(160%) rotate(120deg); } }
+.is-moving .dock { visibility: hidden; }
+.dock__name { position: absolute; right: calc(100% + 0.9rem); top: 50%; padding: 0.42rem 0.85rem 0.48rem; border-radius: 2rem; background: #2a0509; color: #fff6f1; font-weight: 600; white-space: nowrap; transform: translateY(-50%); opacity: 0; transition: opacity 0.15s; pointer-events: none; }
+.dock:focus-visible .dock__name { opacity: 1; }
+@media (hover: hover) { .dock:hover .dock__name { opacity: 1; } .dock:hover canvas { transform: scale(1.08) rotate(-6deg); } }
+@media (max-width: 43.75rem) { .is-running .tender h1 { font-size: min(23.4vw, 20vh); bottom: 2vh; } .is-running .tender__intro { top: 3.7rem; max-width: 15.5rem; } }
+@media (prefers-reduced-motion: reduce) { .dock.is-shown { animation: none; } }
