@@ -17,8 +17,8 @@ export default function Tender() {
         <div className="tender" ref={root}>
             <header className="tender__bar"><a href="/#side-quests">Prathamesh Gaikwad</a></header>
             <main className="tender__plain">
-                <h1>Not legal tender</h1>
-                <p>India prints its banknotes in Nashik, where I live. These are not from there.</p>
+                <h1 aria-label="Not legal tender"><span aria-hidden="true">Not legal</span><span aria-hidden="true">tender</span></h1>
+                <p className="tender__intro">India prints its banknotes in Nashik, where I live. These are not from there. Pick one up.</p>
                 <ol>
                     {WORLDS.map((w) => <li key={w.id}><a href={`#${w.id}`}>{w.name}</a></li>)}
                 </ol>

@@ -1,0 +1,10 @@
+.w-time .time__sum { position: absolute; left: calc(var(--edge) - 0.04em); top: 8vh; margin: 0; font-weight: 700; font-size: clamp(8rem, 31vw, 52vh); line-height: 0.82; letter-spacing: -0.07em; font-variant-numeric: tabular-nums; pointer-events: none; transition: opacity 0.4s; }
+.w-time.is-chart .time__sum { opacity: 0.07; }
+.w-time .world__words { max-width: 36vw; }
+.w-time .time__names { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.3s; }
+.w-time .time__names.is-in { opacity: 1; transition-delay: 0.7s; }
+.w-time .time__names p { position: absolute; margin: 0; font-size: 0.72rem; line-height: 1.05; overflow: hidden; }
+.w-time .time__names b { display: block; font-weight: 700; }
+.w-time .time__names span { display: none; }
+@media (min-width: 75rem) { .w-time .time__names span { display: block; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; } }
+@media (max-width: 43.75rem) { .w-time .time__sum { font-size: 46vw; top: 9vh; } .w-time .world__words { max-width: none; } }
