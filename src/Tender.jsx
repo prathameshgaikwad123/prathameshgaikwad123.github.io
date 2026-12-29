@@ -1,0 +1,28 @@
+import { useEffect, useRef } from 'react';
+
+import { WORLDS } from './tender/list.js';
+
+/* Not legal tender (play/not-legal-tender.html): sayings about money, taken too literally.
+   This is the page as words, which is what there is without JavaScript. tender/app.js makes the rest of it. */
+export default function Tender() {
+    const root = useRef(null);
+    useEffect(() => {
+        let gone = false, stop = null;
+        const q = new URLSearchParams(window.location.search);
+        const start = import.meta.env.DEV && q.has('solo') ? import('./tender/solo.js').then((m) => m.solo(root.current, q)) : import('./tender/app.js').then((m) => m.open(root.current));
+        start.then((s) => { if (gone) s?.(); else stop = s; }).catch((e) => { document.documentElement.classList.add('is-plain'); throw e; });
+        return () => { gone = true; if (stop) stop(); };
+    }, []);
+    return (
+        <div className="tender" ref={root}>
+            <header className="tender__bar"><a href="/#side-quests">Prathamesh Gaikwad</a></header>
+            <main className="tender__plain">
+                <h1>Not legal tender</h1>
+                <p>India prints its banknotes in Nashik, where I live. These are not from there.</p>
+                <ol>
+                    {WORLDS.map((w) => <li key={w.id}><a href={`#${w.id}`}>{w.name}</a></li>)}
+                </ol>
+            </main>
+        </div>
+    );
+}
