@@ -16,12 +16,12 @@ export default async function problem(host) {
   function lay(t) {
     const n = Math.floor(clamp(B.len, .02, 2.2) / 2.2 * (MOST - 260)) + 200, r = size(), churn = t * (.30 + anger * .5) + spin, s = B.seed;
     for (let i = 0; i < n; i++) {
-      const u = i * .115 + s, a = u * 1.0 + churn * .5, tilt = u * .137 + Math.sin(u * .021) * 3 + churn * .16, hair = Math.sin(u * .77 + s) * Math.sin(u * .193), k = .80 + .20 * Math.sin(u * .313 + t * .8) + .34 * Math.max(0, hair - .72) * (1 + anger); let X = Math.cos(a) * k, Y = Math.sin(a) * k, Z = Math.sin(u * .41) * .35;
+      const u = i * .205 + s, a = u * 1.0 + churn * .5, tilt = u * .137 + Math.sin(u * .021) * 3 + churn * .16, hair = Math.sin(u * .77 + s) * Math.sin(u * .193), k = .80 + .20 * Math.sin(u * .313 + t * .8) + .34 * Math.max(0, hair - .72) * (1 + anger); let X = Math.cos(a) * k, Y = Math.sin(a) * k, Z = Math.sin(u * .41) * .35;
       const ct = Math.cos(tilt), st = Math.sin(tilt), cy = Math.cos(u * .083 + churn * .3), sy = Math.sin(u * .083 + churn * .3); const Y2 = Y * cy - Z * sy, Z2 = Y * sy + Z * cy; Y = Y2; const X2 = X * ct - Y * st; Y = X * st + Y * ct; X = X2 + Z2 * .12; const j = Math.sin(t * 31 + i * 2.3) * .006 * anger;
       px[i] = B.x + (X + j) * r * (1 + B.sq); py[i] = B.y + (Y + j) * r * (1 - B.sq);
     } return n;
   }
-  const stock = () => { const x0 = host.narrow ? host.w * .13 : host.w * .50, y = host.narrow ? host.h * .665 : floor - rc * 1.2; return Array.from({ length: 5 }, (_, i) => [x0 + i * rc * 2.2, y]); };
+  const stock = () => { const x0 = host.narrow ? host.w * .13 : host.w * .50, y = host.narrow ? host.h * .605 : floor - rc * 1.2; return Array.from({ length: 5 }, (_, i) => [x0 + i * rc * 2.2, y]); };
   function toss(x, y, vx, vy) { flying.push({ x, y, vx, vy, turn: 0, vt: rand(9, 16), a: rand(0, 6), born: host.t }); supply = 0; sound.hiss({ band: 1400, to: 2600, attack: .03, decay: .12, gain: .05 }); host.session.add('coins', 1); }
   function throwAt(X, Y) { if (state !== 'ball') return; const [x, y] = stock()[0], G = 1500, t = .62; toss(x, y, (X - x) / t, (Y - y) / t - G * t / 2); }
   function gulp() {
@@ -34,11 +34,11 @@ export default async function problem(host) {
   function unravel(d) {                                              // d: px of line pulled out of the ball
     B.len -= d / (R0 * 15); pulled += d; spin += d * .010; anger = Math.max(0, anger - d * .0006); B.vs += d * .0009 * Math.sin(host.t * 40); if (told < 1 && pulled > 200) { told = 1; host.say('Keep pulling.'); }
     while (eaten.length && B.len < 1 + eaten.length * .13 - .3) { eaten.pop(); loose.push({ x: B.x, y: B.y + size() * .4, vx: rand(-160, 160), vy: rand(-200, 60), turn: 0, vt: rand(6, 12), a: 0 }); sound.clink(.5); }
-    if (B.len < .035) { state = 'pop'; since = 0; held = null; auto = 0; const r = Math.max(26, R0 * .2); eyes = [-1, 1].map((s) => ({ x: B.x + s * r * .8, y: B.y, vx: s * rand(60, 130), vy: -rand(180, 330), a: 0 })); sound.tone(700, { to: 180, decay: .12, gain: .16 }); host.buzz(30); }
+    if (B.len < .035) { state = 'pop'; since = 0; held = null; auto = 0; const r = Math.max(26, R0 * .2); eyes = [-1, 1].map((s) => ({ x: B.x + s * r * .8, y: B.y, vx: s * rand(.05, .10) * host.w, vy: -rand(180, 330), a: 0 })); sound.tone(700, { to: 180, decay: .12, gain: .16 }); host.buzz(30); }
   }
-  const eyeR = () => Math.max(15, R0 * .155);
+  const eyeR = () => Math.max(19, R0 * .20);
   return {
-    size() { const { w, h, narrow } = host; R0 = narrow ? w * .31 : Math.min(h * .27, w * .20); home = narrow ? [w * .52, h * .30] : [w * .655, h * .41]; floor = narrow ? h * .70 : h - 34; rc = narrow ? 19 : 26; fresh(); B.grow = host.calm ? .7 : 0; },
+    size() { const { w, h, narrow } = host; R0 = narrow ? w * .31 : Math.min(h * .27, w * .20); home = narrow ? [w * .52, h * .30] : [w * .655, h * .41]; floor = narrow ? h * .62 : h - 34; rc = narrow ? 19 : 26; fresh(); B.grow = host.calm ? .7 : 0; },
     step(dt, t) {
       since += dt; supply = Math.min(1, supply + dt * 3); hurt = Math.max(0, hurt - dt); blink -= dt; if (blink < 0) { blink = rand(1.6, 5); shut = .13; } shut = Math.max(0, shut - dt); const h = host.hand;
       B.vs += (-B.sq * 260 - B.vs * 9) * dt; B.sq = clamp(B.sq + B.vs * dt, -.3, .3); anger = ease(anger, .12 + Math.min(.5, spent * .06), .5, dt);
@@ -50,7 +50,7 @@ export default async function problem(host) {
         tx[0] = X; ty[0] = Y; if (grabbed()) { const d = Math.hypot(h.x - X, h.y - Y), slack = T * seg; if (d > slack) unravel((d - slack) * .55 + 120 * dt); tx[T - 1] = h.x; ty[T - 1] = h.y; }
         for (let q = 0; q < 14; q++) for (let i = 0; i < T - 1; i++) { const dx = tx[i + 1] - tx[i], dy = ty[i + 1] - ty[i], l = Math.hypot(dx, dy) || 1, f = (l - seg) / l, a = i === 0 ? 0 : i + 1 === T - 1 && grabbed() ? 1 : .5, b = i + 1 === T - 1 && grabbed() ? 0 : i === 0 ? 1 : .5; tx[i] += dx * f * a; ty[i] += dy * f * a; tx[i + 1] -= dx * f * b; ty[i + 1] -= dy * f * b; }
       } else if (state === 'pop') {
-        for (const e of eyes) { e.vy += 1700 * dt; e.x += e.vx * dt; e.y += e.vy * dt; const f = lineY() - eyeR() - 2; if (e.y > f) { e.y = f; if (Math.abs(e.vy) > 90) { sound.tone(320, { to: 180, decay: .06, gain: .08 }); } e.vy *= -.45; if (Math.abs(e.vy) < 60) e.vy = 0; e.vx *= 1 - 2.4 * dt; } }
+        for (const e of eyes) { e.vy += 1700 * dt; e.x += e.vx * dt; e.y += e.vy * dt; const f = lineY() - eyeR() - 2; if (e.y > f) { e.y = f; if (Math.abs(e.vy) > 90) { sound.tone(320, { to: 180, decay: .06, gain: .08 }); } e.vy *= -.45; if (Math.abs(e.vy) < 60) e.vy = 0; e.vx *= 1 - 2.4 * dt; } e.x = clamp(e.x, eyeR() + 8, host.w - eyeR() - 8); }
         const a = eyes[0], b = eyes[1], d = b.x - a.x, m = eyeR() * 2.1; if (Math.abs(d) < m) { a.x -= (m - d) / 2; b.x += (m - d) / 2; }
         if (since > .55) { if (!taut) { sound.pluck(sound.note(5), .9, 0, { room: .6 }); host.shake(.12); } taut = Math.min(1, taut + dt / .22); } if (since > 1.6 && told < 2) { told = 2; host.say('It was one line all along.'); }
         if (since > 6.6) { round++; told = 0; spent = 0; loose = []; B.seed = rand(0, 90); fresh(); B.grow = 0; anger = .5; host.say('New problem.'); }
@@ -63,8 +63,11 @@ export default async function problem(host) {
     draw(t) {
       sheet.clear(); const heavy = host.narrow ? 2.1 : 3; ctx.lineJoin = ctx.lineCap = 'round'; ctx.strokeStyle = '#111010';
       if (state === 'ball') {
-        const n = lay(t), r = size(); ctx.fillStyle = `rgba(17,16,16,${clamp(.10 + B.len * .22, 0, .55)})`; ctx.beginPath(); ctx.arc(B.x, B.y, r * .74, 0, 7); ctx.fill();
-        for (const [from, to, w] of [[0, .55, heavy], [.55, .85, heavy * 1.5], [.85, 1, heavy * .7]]) { ctx.lineWidth = w; ctx.beginPath(); const a = Math.floor(n * from), b = Math.floor(n * to); ctx.moveTo(px[a], py[a]); for (let i = a + 1; i < b - 1; i++) ctx.quadraticCurveTo(px[i], py[i], (px[i] + px[i + 1]) / 2, (py[i] + py[i + 1]) / 2); ctx.stroke(); }
+        const n = lay(t), r = size();
+        /* the same line again inside itself, twice, turned: wool goes a long way down */
+        const run = (a, b, w) => { ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(px[a], py[a]); for (let i = a + 1; i < b - 1; i++) ctx.quadraticCurveTo(px[i], py[i], (px[i] + px[i + 1]) / 2, (py[i] + py[i + 1]) / 2); ctx.stroke(); };
+        for (const [a, k] of [[1.1, .90], [2.4, .80], [3.9, .68]]) { ctx.save(); ctx.translate(B.x, B.y); ctx.rotate(a); ctx.scale(k, k); ctx.translate(-B.x, -B.y); run(0, n, heavy); ctx.restore(); }
+        run(0, Math.floor(n * .6), heavy); run(Math.floor(n * .6), n, heavy * 1.6);
         for (const c of eaten) coins.draw(ctx, B.x + Math.cos(c.u + spin * .3 + t * .2) * r * c.k, B.y + Math.sin(c.u + spin * .3 + t * .2) * r * c.k, rc * .9, t + c.u, c.u); if (eaten.length) { ctx.lineWidth = heavy; ctx.beginPath(); const a = Math.floor(n * .3); ctx.moveTo(px[a], py[a]); for (let i = a + 1; i < Math.min(n, a + 260); i++) ctx.lineTo(px[i], py[i]); ctx.stroke(); }
         ctx.lineWidth = heavy * 1.5; ctx.beginPath(); ctx.moveTo(tx[0], ty[0] - r * .1); for (let i = 1; i < T - 1; i++) ctx.quadraticCurveTo(tx[i], ty[i], (tx[i] + tx[i + 1]) / 2, (ty[i] + ty[i + 1]) / 2); ctx.stroke(); const ex = tx[T - 1], ey = ty[T - 1]; if (!grabbed()) { ctx.beginPath(); ctx.arc(ex + 9, ey, 9, Math.PI, Math.PI * 2.7); ctx.stroke(); }
         heap(heavy, t); const e = eyeR() * clamp(.45 + size() / R0 * .55, .5, 1.25), wide = held || auto ? 1.18 : 1; eye(B.x - e * 1.18, B.y - e * .2, e * wide, hurt > 0, t); eye(B.x + e * 1.12, B.y - e * .45, e * .88 * wide, false, t);
